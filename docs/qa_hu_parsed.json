@@ -1,0 +1,3202 @@
+{
+  "HU0001": {
+    "rol": "Paciente",
+    "func": "Necesito [registrar mis datos personales]",
+    "cas": [
+      {
+        "hu_id": "HU0001",
+        "rol": "Paciente",
+        "func": "Necesito [registrar mis datos personales]",
+        "razon": "Para [crear una cuenta y acceder a la plataforma]",
+        "scenario": "Éxito",
+        "title": "Dado que el paciente ingresa datos válidos y marca el consentimiento",
+        "context": "Cuando presiona registrar",
+        "event": "Entonces se crea su cuenta exitosamente.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0001",
+        "rol": "Paciente",
+        "func": "Necesito [registrar mis datos personales]",
+        "razon": "Para [crear una cuenta y acceder a la plataforma]",
+        "scenario": "Validación",
+        "title": "Dado que el paciente intenta registrarse",
+        "context": "Cuando omite aceptar el consentimiento informado",
+        "event": "Entonces el botón de registro se deshabilita y muestra una advertencia.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0001",
+        "rol": "Paciente",
+        "func": "Necesito [registrar mis datos personales]",
+        "razon": "Para [crear una cuenta y acceder a la plataforma]",
+        "scenario": "Duplicidad",
+        "title": "Dado que el correo ya existe",
+        "context": "Cuando intenta registrarse",
+        "event": "Entonces el sistema muestra un mensaje de \"Correo ya registrado\".",
+        "result": null
+      },
+      {
+        "hu_id": "HU0001",
+        "rol": "Paciente",
+        "func": "Necesito [registrar mis datos personales]",
+        "razon": "Para [crear una cuenta y acceder a la plataforma]",
+        "scenario": "Navegación",
+        "title": "Dado que el registro es exitoso",
+        "context": "Cuando finaliza la carga",
+        "event": "Entonces la app lo redirige al onboarding/dashboard de la plataforma.",
+        "result": null
+      }
+    ]
+  },
+  "HU0002": {
+    "rol": "Odontólogo",
+    "func": "Necesito [registrar mi identificación COP y los datos de mi clinica]",
+    "cas": [
+      {
+        "hu_id": "HU0002",
+        "rol": "Odontólogo",
+        "func": "Necesito [registrar mi identificación COP y los datos de mi clinica]",
+        "razon": "Para [obtener una cuenta profesional y activar mi plan de prueba]",
+        "scenario": "Registro exitoso",
+        "title": "Dado que el odontólogo completa sus datos personales, COP, clínica y credenciales",
+        "context": "Cuando crea su cuenta",
+        "event": "Entonces el sistema registra el perfil profesional y activa el periodo de prueba configurado.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0002",
+        "rol": "Odontólogo",
+        "func": "Necesito [registrar mi identificación COP y los datos de mi clinica]",
+        "razon": "Para [obtener una cuenta profesional y activar mi plan de prueba]",
+        "scenario": "Validación COP",
+        "title": "Dado que el odontólogo ingresa un COP con formato inválido o incompleto",
+        "context": "Cuando intenta registrarse",
+        "event": "Entonces el sistema bloquea el envío y muestra el campo que debe corregir.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0002",
+        "rol": "Odontólogo",
+        "func": "Necesito [registrar mi identificación COP y los datos de mi clinica]",
+        "razon": "Para [obtener una cuenta profesional y activar mi plan de prueba]",
+        "scenario": "Datos de clínica",
+        "title": "Dado que la cuenta profesional se crea",
+        "context": "Cuando registra nombre, dirección, ubicación en mapa y horario de atención",
+        "event": "Entonces la información queda asociada a su clínica.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0002",
+        "rol": "Odontólogo",
+        "func": "Necesito [registrar mi identificación COP y los datos de mi clinica]",
+        "razon": "Para [obtener una cuenta profesional y activar mi plan de prueba]",
+        "scenario": "Acceso posterior",
+        "title": "Dado que el registro finaliza correctamente",
+        "context": "Cuando el odontólogo ingresa a la aplicación",
+        "event": "Entonces accede al dashboard profesional con las funciones habilitadas según su plan.",
+        "result": null
+      }
+    ]
+  },
+  "HU0003": {
+    "rol": "Paciente",
+    "func": "Necesito [iniciar sesión con mis credenciales]",
+    "cas": [
+      {
+        "hu_id": "HU0003",
+        "rol": "Paciente",
+        "func": "Necesito [iniciar sesión con mis credenciales]",
+        "razon": "Para [acceder a mis escaneos personales y evaluaciones dentales]",
+        "scenario": "Éxito",
+        "title": "Dado que el paciente tiene cuenta activa",
+        "context": "Cuando ingresa correo y clave correctos",
+        "event": "Entonces accede a su expediente privado.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0003",
+        "rol": "Paciente",
+        "func": "Necesito [iniciar sesión con mis credenciales]",
+        "razon": "Para [acceder a mis escaneos personales y evaluaciones dentales]",
+        "scenario": "Credenciales incorrectas",
+        "title": "Dado que el paciente está en el login",
+        "context": "Cuando ingresa una clave errónea",
+        "event": "Entonces el sistema deniega el acceso y alerta del error.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0003",
+        "rol": "Paciente",
+        "func": "Necesito [iniciar sesión con mis credenciales]",
+        "razon": "Para [acceder a mis escaneos personales y evaluaciones dentales]",
+        "scenario": "Bloqueo temporal",
+        "title": "Dado que el paciente olvida su clave",
+        "context": "Cuando falla 3 veces consecutivas",
+        "event": "Entonces su cuenta se bloquea por seguridad temporalmente.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0003",
+        "rol": "Paciente",
+        "func": "Necesito [iniciar sesión con mis credenciales]",
+        "razon": "Para [acceder a mis escaneos personales y evaluaciones dentales]",
+        "scenario": "Sesión segura",
+        "title": "Dado que la sesión inicia",
+        "context": "Cuando el paciente ingresa a la app",
+        "event": "Entonces se genera un token de seguridad encriptado.",
+        "result": null
+      }
+    ]
+  },
+  "HU0004": {
+    "rol": "Odontólogo",
+    "func": "Necesito [iniciar sesión en la plataforma]",
+    "cas": [
+      {
+        "hu_id": "HU0004",
+        "rol": "Odontólogo",
+        "func": "Necesito [iniciar sesión en la plataforma]",
+        "razon": "Para [acceder a los registros y radiografías de mis pacientes]",
+        "scenario": "Éxito",
+        "title": "Dado que el odontólogo ingresa credenciales válidas",
+        "context": "Cuando presiona iniciar sesión",
+        "event": "Entonces ingresa al panel principal del consultorio.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0004",
+        "rol": "Odontólogo",
+        "func": "Necesito [iniciar sesión en la plataforma]",
+        "razon": "Para [acceder a los registros y radiografías de mis pacientes]",
+        "scenario": "Validación de rol",
+        "title": "Dado que es un usuario tipo odontólogo",
+        "context": "Cuando inicia sesión",
+        "event": "Entonces la app le muestra la vista clínica y no la vista de paciente.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0004",
+        "rol": "Odontólogo",
+        "func": "Necesito [iniciar sesión en la plataforma]",
+        "razon": "Para [acceder a los registros y radiografías de mis pacientes]",
+        "scenario": "Error de red",
+        "title": "Dado que no hay conexión a internet",
+        "context": "Cuando intenta loguearse",
+        "event": "Entonces la app muestra un mensaje de \"Error de conexión\".",
+        "result": null
+      },
+      {
+        "hu_id": "HU0004",
+        "rol": "Odontólogo",
+        "func": "Necesito [iniciar sesión en la plataforma]",
+        "razon": "Para [acceder a los registros y radiografías de mis pacientes]",
+        "scenario": "Persistencia",
+        "title": "Dado que el login es exitoso",
+        "context": "Cuando cierra y abre la app nuevamente",
+        "event": "Entonces su sesión se mantiene activa.",
+        "result": null
+      }
+    ]
+  },
+  "HU0005": {
+    "rol": "Paciente",
+    "func": "Necesito [solicitar un código OTP a mi correo]",
+    "cas": [
+      {
+        "hu_id": "HU0005",
+        "rol": "Paciente",
+        "func": "Necesito [solicitar un código OTP a mi correo]",
+        "razon": "Para [restablecer mi acceso si olvido la credencial]",
+        "scenario": "Envío exitoso",
+        "title": "Dado que el paciente olvidó su clave",
+        "context": "Cuando ingresa su correo registrado",
+        "event": "Entonces recibe un código OTP de 4 a 6 dígitos.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0005",
+        "rol": "Paciente",
+        "func": "Necesito [solicitar un código OTP a mi correo]",
+        "razon": "Para [restablecer mi acceso si olvido la credencial]",
+        "scenario": "Correo no existe",
+        "title": "Dado que el usuario ingresa un correo no registrado",
+        "context": "Cuando solicita el OTP",
+        "event": "Entonces el sistema no envía el código y muestra alerta.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0005",
+        "rol": "Paciente",
+        "func": "Necesito [solicitar un código OTP a mi correo]",
+        "razon": "Para [restablecer mi acceso si olvido la credencial]",
+        "scenario": "Validación OTP",
+        "title": "Dado que recibió el código",
+        "context": "Cuando ingresa el OTP correcto en la app",
+        "event": "Entonces se le permite escribir una nueva clave.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0005",
+        "rol": "Paciente",
+        "func": "Necesito [solicitar un código OTP a mi correo]",
+        "razon": "Para [restablecer mi acceso si olvido la credencial]",
+        "scenario": "Expiración OTP",
+        "title": "Dado que el OTP fue enviado hace más de 10 minutos",
+        "context": "Cuando intenta usarlo",
+        "event": "Entonces el sistema lo rechaza por caducidad.",
+        "result": null
+      }
+    ]
+  },
+  "HU0006": {
+    "rol": "Odontólogo",
+    "func": "Necesito [solicitar un código OTP a mi correo]",
+    "cas": [
+      {
+        "hu_id": "HU0006",
+        "rol": "Odontólogo",
+        "func": "Necesito [solicitar un código OTP a mi correo]",
+        "razon": "Para [restablecer mi clave y evitar perder acceso a las historias de mi clínica]",
+        "scenario": "Cambio exitoso",
+        "title": "Dado que el OTP es correcto",
+        "context": "Cuando ingresa su nueva clave",
+        "event": "Entonces se actualiza en el sistema exitosamente.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0006",
+        "rol": "Odontólogo",
+        "func": "Necesito [solicitar un código OTP a mi correo]",
+        "razon": "Para [restablecer mi clave y evitar perder acceso a las historias de mi clínica]",
+        "scenario": "Integridad de datos",
+        "title": "Dado que el odontólogo cambia su clave",
+        "context": "Cuando ingresa con la nueva",
+        "event": "Entonces sus pacientes y radiografías previas siguen intactos.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0006",
+        "rol": "Odontólogo",
+        "func": "Necesito [solicitar un código OTP a mi correo]",
+        "razon": "Para [restablecer mi clave y evitar perder acceso a las historias de mi clínica]",
+        "scenario": "Confirmación visual",
+        "title": "Dado que la clave se actualizó",
+        "context": "Cuando finaliza el proceso",
+        "event": "Entonces recibe un mensaje de éxito.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0006",
+        "rol": "Odontólogo",
+        "func": "Necesito [solicitar un código OTP a mi correo]",
+        "razon": "Para [restablecer mi clave y evitar perder acceso a las historias de mi clínica]",
+        "scenario": "Bloqueo de seguridad",
+        "title": "Dado que se intenta adivinar el OTP",
+        "context": "Cuando se ingresan 5 códigos erróneos",
+        "event": "Entonces la recuperación se bloquea temporalmente.",
+        "result": null
+      }
+    ]
+  },
+  "HU0007": {
+    "rol": "Odontólogo",
+    "func": "Necesito [que se eliminen los metadatos de la radiografía del paciente antes de procesarla]",
+    "cas": [
+      {
+        "hu_id": "HU0007",
+        "rol": "Odontólogo",
+        "func": "Necesito [que se eliminen los metadatos de la radiografía del paciente antes de procesarla]",
+        "razon": "Para [que la IA evalúe el caso de forma anónima]",
+        "scenario": "Limpieza exitosa",
+        "title": "Dado que se sube un archivo DICOM",
+        "context": "Cuando inicia el preprocesamiento",
+        "event": "Entonces el sistema borra el nombre y DNI de las cabeceras del archivo.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0007",
+        "rol": "Odontólogo",
+        "func": "Necesito [que se eliminen los metadatos de la radiografía del paciente antes de procesarla]",
+        "razon": "Para [que la IA evalúe el caso de forma anónima]",
+        "scenario": "Fallo de anonimización",
+        "title": "Dado que un archivo está corrupto y no se puede limpiar",
+        "context": "Cuando el sistema intenta procesarlo",
+        "event": "Entonces bloquea el envío a la IA por seguridad.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0007",
+        "rol": "Odontólogo",
+        "func": "Necesito [que se eliminen los metadatos de la radiografía del paciente antes de procesarla]",
+        "razon": "Para [que la IA evalúe el caso de forma anónima]",
+        "scenario": "Análisis anónimo",
+        "title": "Dado que la imagen está limpia",
+        "context": "Cuando llega al motor de IA",
+        "event": "Entonces la inferencia se realiza exclusivamente sobre los píxeles de la imagen.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0007",
+        "rol": "Odontólogo",
+        "func": "Necesito [que se eliminen los metadatos de la radiografía del paciente antes de procesarla]",
+        "razon": "Para [que la IA evalúe el caso de forma anónima]",
+        "scenario": "Auditoría",
+        "title": "Dado que la radiografía se almacena en el servidor de IA",
+        "context": "Cuando un administrador la revisa",
+        "event": "Entonces no encuentra ningún rastro de la identidad del paciente original.",
+        "result": null
+      }
+    ]
+  },
+  "HU0008": {
+    "rol": "Paciente",
+    "func": "Necesito [capturar fotografías frontal, superior e inferior de mi cavidad oral con una guía visual]",
+    "cas": [
+      {
+        "hu_id": "HU0008",
+        "rol": "Paciente",
+        "func": "Necesito [capturar fotografías frontal, superior e inferior de mi cavidad oral con una guía visual]",
+        "razon": "Para [obtener una evaluación preliminar orientativa de mi salud bucal]",
+        "scenario": "Secuencia de captura",
+        "title": "Dado que el paciente inicia una nueva evaluación preliminar",
+        "context": "Cuando usa la cámara",
+        "event": "Entonces la aplicación solicita y registra las tomas frontal, superior e inferior antes de continuar.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0008",
+        "rol": "Paciente",
+        "func": "Necesito [capturar fotografías frontal, superior e inferior de mi cavidad oral con una guía visual]",
+        "razon": "Para [obtener una evaluación preliminar orientativa de mi salud bucal]",
+        "scenario": "Permisos de cámara",
+        "title": "Dado que es el primer uso",
+        "context": "Cuando el paciente abre la cámara",
+        "event": "Entonces la aplicación solicita el permiso correspondiente y explica por qué es necesario.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0008",
+        "rol": "Paciente",
+        "func": "Necesito [capturar fotografías frontal, superior e inferior de mi cavidad oral con una guía visual]",
+        "razon": "Para [obtener una evaluación preliminar orientativa de mi salud bucal]",
+        "scenario": "Guía de encuadre",
+        "title": "Dado que la cámara está activa",
+        "context": "Cuando el paciente realiza cada toma",
+        "event": "Entonces se muestra una guía visual para orientar la posición de la boca y el encuadre.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0008",
+        "rol": "Paciente",
+        "func": "Necesito [capturar fotografías frontal, superior e inferior de mi cavidad oral con una guía visual]",
+        "razon": "Para [obtener una evaluación preliminar orientativa de mi salud bucal]",
+        "scenario": "Calidad insuficiente",
+        "title": "Dado que una fotografía está oscura, borrosa o incompleta",
+        "context": "Cuando el paciente intenta analizarla",
+        "event": "Entonces la aplicación le solicita repetir únicamente la toma inválida.",
+        "result": null
+      }
+    ]
+  },
+  "HU0009": {
+    "rol": "Paciente",
+    "func": "Necesito [visualizar los hallazgos preliminares generados a partir de mis fotografías intraorales]",
+    "cas": [
+      {
+        "hu_id": "HU0009",
+        "rol": "Paciente",
+        "func": "Necesito [visualizar los hallazgos preliminares generados a partir de mis fotografías intraorales]",
+        "razon": "Para [conocer indicadores orientativos de mi salud bucal y decidir si debo solicitar una evaluación odontológica]",
+        "scenario": "Resultado disponible",
+        "title": "Dado que las tres fotografías fueron procesadas",
+        "context": "Cuando finaliza la evaluación",
+        "event": "Entonces la aplicación muestra las imágenes analizadas, el porcentaje o nivel de riesgo y los hallazgos preliminares.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0009",
+        "rol": "Paciente",
+        "func": "Necesito [visualizar los hallazgos preliminares generados a partir de mis fotografías intraorales]",
+        "razon": "Para [conocer indicadores orientativos de mi salud bucal y decidir si debo solicitar una evaluación odontológica]",
+        "scenario": "Código visual",
+        "title": "Dado que existen zonas detectadas",
+        "context": "Cuando el paciente revisa el resultado",
+        "event": "Entonces se emplea una codificación visual comprensible para diferenciar hallazgos y zonas sin detección.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0009",
+        "rol": "Paciente",
+        "func": "Necesito [visualizar los hallazgos preliminares generados a partir de mis fotografías intraorales]",
+        "razon": "Para [conocer indicadores orientativos de mi salud bucal y decidir si debo solicitar una evaluación odontológica]",
+        "scenario": "Recomendación",
+        "title": "Dado que el análisis preliminar identifica riesgo",
+        "context": "Cuando se muestran los resultados",
+        "event": "Entonces la aplicación presenta una recomendación de acudir o comunicarse con el odontólogo sin emitir un diagnóstico definitivo.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0009",
+        "rol": "Paciente",
+        "func": "Necesito [visualizar los hallazgos preliminares generados a partir de mis fotografías intraorales]",
+        "razon": "Para [conocer indicadores orientativos de mi salud bucal y decidir si debo solicitar una evaluación odontológica]",
+        "scenario": "Nueva toma",
+        "title": "Dado que el paciente considera que una fotografía no representa correctamente su estado",
+        "context": "Cuando pulsa volver a tomar fotos",
+        "event": "Entonces puede repetir la captura y generar una nueva evaluación.",
+        "result": null
+      }
+    ]
+  },
+  "HU0010": {
+    "rol": "Paciente",
+    "func": "Necesito [guardar los resultados de mi evaluación]",
+    "cas": [
+      {
+        "hu_id": "HU0010",
+        "rol": "Paciente",
+        "func": "Necesito [guardar los resultados de mi evaluación]",
+        "razon": "Para [mantener un registro evolutivo que pueda mostrarle a mi odontólogo]",
+        "scenario": "Guardado exitoso",
+        "title": "Dado que el paciente revisó su triaje",
+        "context": "Cuando presiona \"Guardar\"",
+        "event": "Entonces la foto y el resultado se almacenan en su perfil.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0010",
+        "rol": "Paciente",
+        "func": "Necesito [guardar los resultados de mi evaluación]",
+        "razon": "Para [mantener un registro evolutivo que pueda mostrarle a mi odontólogo]",
+        "scenario": "Cancelación",
+        "title": "Dado que el paciente no está conforme con la foto",
+        "context": "Cuando presiona \"Descartar\"",
+        "event": "Entonces la imagen se elimina sin guardarse.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0010",
+        "rol": "Paciente",
+        "func": "Necesito [guardar los resultados de mi evaluación]",
+        "razon": "Para [mantener un registro evolutivo que pueda mostrarle a mi odontólogo]",
+        "scenario": "Visualización posterior",
+        "title": "Dado que el triaje se guardó",
+        "context": "Cuando el paciente entra a su historial",
+        "event": "Entonces puede ver la evaluación con la fecha de captura.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0010",
+        "rol": "Paciente",
+        "func": "Necesito [guardar los resultados de mi evaluación]",
+        "razon": "Para [mantener un registro evolutivo que pueda mostrarle a mi odontólogo]",
+        "scenario": "Persistencia offline",
+        "title": "Dado que el paciente guarda el resultado sin internet",
+        "context": "Cuando recupera la conexión",
+        "event": "Entonces la app sincroniza el registro con la nube de forma segura.",
+        "result": null
+      }
+    ]
+  },
+  "HU0011": {
+    "rol": "Paciente",
+    "func": "Necesito [disponer de una guía de recorrido]",
+    "cas": [
+      {
+        "hu_id": "HU0011",
+        "rol": "Paciente",
+        "func": "Necesito [disponer de una guía de recorrido]",
+        "razon": "Para [navegar sin complicaciones en la plataforma]",
+        "scenario": "Navegación base",
+        "title": "Dado que el paciente está en el Dashboard",
+        "context": "Cuando toca el ícono \"Escaneos\"",
+        "event": "Entonces la pantalla cambia a su historial clínico.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0011",
+        "rol": "Paciente",
+        "func": "Necesito [disponer de una guía de recorrido]",
+        "razon": "Para [navegar sin complicaciones en la plataforma]",
+        "scenario": "Estado activo",
+        "title": "Dado que el paciente selecciona una sección en la barra inferior",
+        "context": "Cuando se carga la pantalla",
+        "event": "Entonces el ícono de esa sección se resalta visualmente.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0011",
+        "rol": "Paciente",
+        "func": "Necesito [disponer de una guía de recorrido]",
+        "razon": "Para [navegar sin complicaciones en la plataforma]",
+        "scenario": "Regreso al inicio",
+        "title": "Dado que el paciente está en una subpantalla",
+        "context": "Cuando presiona el botón atrás",
+        "event": "Entonces regresa al menú principal fluidamente.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0011",
+        "rol": "Paciente",
+        "func": "Necesito [disponer de una guía de recorrido]",
+        "razon": "Para [navegar sin complicaciones en la plataforma]",
+        "scenario": "Accesibilidad",
+        "title": "Dado que el paciente explora la app",
+        "context": "Cuando interactúa con los menús",
+        "event": "Entonces los textos e íconos son lo suficientemente grandes y claros para su lectura.",
+        "result": null
+      }
+    ]
+  },
+  "HU0012": {
+    "rol": "Paciente",
+    "func": "Necesito [visualizar el registro de mis radiografías y fotografías]",
+    "cas": [
+      {
+        "hu_id": "HU0012",
+        "rol": "Paciente",
+        "func": "Necesito [visualizar el registro de mis radiografías y fotografías]",
+        "razon": "Para [monitorear el progreso de mi salud bucal]",
+        "scenario": "Listado cronológico",
+        "title": "Dado que el paciente entra al historial",
+        "context": "Cuando carga la pantalla",
+        "event": "Entonces las imágenes se muestran ordenadas de la más reciente a la más antigua.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0012",
+        "rol": "Paciente",
+        "func": "Necesito [visualizar el registro de mis radiografías y fotografías]",
+        "razon": "Para [monitorear el progreso de mi salud bucal]",
+        "scenario": "Historial vacío",
+        "title": "Dado que es un paciente nuevo sin escaneos",
+        "context": "Cuando entra al historial",
+        "event": "Entonces ve un mensaje amigable indicando que aún no tiene registros.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0012",
+        "rol": "Paciente",
+        "func": "Necesito [visualizar el registro de mis radiografías y fotografías]",
+        "razon": "Para [monitorear el progreso de mi salud bucal]",
+        "scenario": "Miniaturas visuales",
+        "title": "Dado que el paciente tiene muchas placas",
+        "context": "Cuando revisa la lista",
+        "event": "Entonces ve pequeñas miniaturas para identificar rápido de qué foto se trata.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0012",
+        "rol": "Paciente",
+        "func": "Necesito [visualizar el registro de mis radiografías y fotografías]",
+        "razon": "Para [monitorear el progreso de mi salud bucal]",
+        "scenario": "Apertura de detalle",
+        "title": "Dado que el paciente toca un registro",
+        "context": "Cuando hace tap en la tarjeta",
+        "event": "Entonces se abre la pantalla completa con los detalles del escaneo.",
+        "result": null
+      }
+    ]
+  },
+  "HU0013": {
+    "rol": "Paciente",
+    "func": "Necesito [visualizar e interactuar con una representación 3D evolutiva de mi dentadura basada en mis registros clínicos]",
+    "cas": [
+      {
+        "hu_id": "HU0013",
+        "rol": "Paciente",
+        "func": "Necesito [visualizar e interactuar con una representación 3D evolutiva de mi dentadura basada en mis registros clínicos]",
+        "razon": "Para [comprender el estado de mis piezas dentales y el avance de los tratamientos registrados]",
+        "scenario": "Carga del modelo",
+        "title": "Dado que el paciente tiene información de evolución disponible",
+        "context": "Cuando abre el módulo 3D",
+        "event": "Entonces se muestra una representación interactiva de las piezas dentales.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0013",
+        "rol": "Paciente",
+        "func": "Necesito [visualizar e interactuar con una representación 3D evolutiva de mi dentadura basada en mis registros clínicos]",
+        "razon": "Para [comprender el estado de mis piezas dentales y el avance de los tratamientos registrados]",
+        "scenario": "Estados por pieza",
+        "title": "Dado que existen tratamientos registrados",
+        "context": "Cuando el paciente selecciona una pieza",
+        "event": "Entonces visualiza su estado clínico registrado, por ejemplo saludable, en tratamiento, programado o con alerta.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0013",
+        "rol": "Paciente",
+        "func": "Necesito [visualizar e interactuar con una representación 3D evolutiva de mi dentadura basada en mis registros clínicos]",
+        "razon": "Para [comprender el estado de mis piezas dentales y el avance de los tratamientos registrados]",
+        "scenario": "Evolución",
+        "title": "Dado que existen controles en diferentes fechas",
+        "context": "Cuando el paciente consulta el progreso",
+        "event": "Entonces se muestran comparaciones o indicadores de evolución asociados a los registros clínicos.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0013",
+        "rol": "Paciente",
+        "func": "Necesito [visualizar e interactuar con una representación 3D evolutiva de mi dentadura basada en mis registros clínicos]",
+        "razon": "Para [comprender el estado de mis piezas dentales y el avance de los tratamientos registrados]",
+        "scenario": "Alcance del modelo",
+        "title": "Dado que se muestra la representación 3D",
+        "context": "Cuando el usuario consulta su origen",
+        "event": "Entonces la aplicación indica que es una visualización evolutiva basada en registros disponibles y no una reconstrucción anatómica automática derivada únicamente de la radiografía panorámica.",
+        "result": null
+      }
+    ]
+  },
+  "HU0014": {
+    "rol": "Odontólogo",
+    "func": "Necesito [subir una radiografía panorámica desde mi dispositivo]",
+    "cas": [
+      {
+        "hu_id": "HU0014",
+        "rol": "Odontólogo",
+        "func": "Necesito [subir una radiografía panorámica desde mi dispositivo]",
+        "razon": "Para [que la IA la pueda analizar]",
+        "scenario": "Carga exitosa",
+        "title": "Dado que el odontólogo selecciona un archivo válido (DICOM/JPG)",
+        "context": "Cuando confirma la subida",
+        "event": "Entonces la imagen se carga en la interfaz.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0014",
+        "rol": "Odontólogo",
+        "func": "Necesito [subir una radiografía panorámica desde mi dispositivo]",
+        "razon": "Para [que la IA la pueda analizar]",
+        "scenario": "Formato inválido",
+        "title": "Dado que intenta subir un archivo PDF o Word",
+        "context": "Cuando lo selecciona",
+        "event": "Entonces la app rechaza el archivo por formato no compatible.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0014",
+        "rol": "Odontólogo",
+        "func": "Necesito [subir una radiografía panorámica desde mi dispositivo]",
+        "razon": "Para [que la IA la pueda analizar]",
+        "scenario": "Tamaño excesivo",
+        "title": "Dado que selecciona una imagen superior a 20MB",
+        "context": "Cuando intenta cargarla",
+        "event": "Entonces la app le pide comprimir o seleccionar un archivo más ligero.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0014",
+        "rol": "Odontólogo",
+        "func": "Necesito [subir una radiografía panorámica desde mi dispositivo]",
+        "razon": "Para [que la IA la pueda analizar]",
+        "scenario": "Previsualización",
+        "title": "Dado que el archivo se cargó correctamente",
+        "context": "Cuando está en pantalla",
+        "event": "Entonces el odontólogo ve una miniatura para asegurar que seleccionó la placa correcta del paciente.",
+        "result": null
+      }
+    ]
+  },
+  "HU0015": {
+    "rol": "Odontólogo",
+    "func": "Necesito [iniciar el análisis automatizado de la IA sobre la radiografía panorámica]",
+    "cas": [
+      {
+        "hu_id": "HU0015",
+        "rol": "Odontólogo",
+        "func": "Necesito [iniciar el análisis automatizado de la IA sobre la radiografía panorámica]",
+        "razon": "Para [obtener detecciones de posibles lesiones y su severidad como apoyo a mi evaluación clínica]",
+        "scenario": "Inicio de inferencia",
+        "title": "Dado que existe una radiografía panorámica válida",
+        "context": "Cuando el odontólogo presiona Analizar con IA",
+        "event": "Entonces el sistema inicia el procesamiento y muestra el estado del análisis.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0015",
+        "rol": "Odontólogo",
+        "func": "Necesito [iniciar el análisis automatizado de la IA sobre la radiografía panorámica]",
+        "razon": "Para [obtener detecciones de posibles lesiones y su severidad como apoyo a mi evaluación clínica]",
+        "scenario": "Resultado completo",
+        "title": "Dado que la inferencia finaliza correctamente",
+        "context": "Cuando se reciben los resultados",
+        "event": "Entonces se devuelven las regiones detectadas, la severidad estimada y el nivel de confianza.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0015",
+        "rol": "Odontólogo",
+        "func": "Necesito [iniciar el análisis automatizado de la IA sobre la radiografía panorámica]",
+        "razon": "Para [obtener detecciones de posibles lesiones y su severidad como apoyo a mi evaluación clínica]",
+        "scenario": "Fallo controlado",
+        "title": "Dado que el servicio de IA no puede completar el análisis",
+        "context": "Cuando ocurre un error",
+        "event": "Entonces la aplicación informa la falla sin perder la radiografía ni exponer datos sensibles.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0015",
+        "rol": "Odontólogo",
+        "func": "Necesito [iniciar el análisis automatizado de la IA sobre la radiografía panorámica]",
+        "razon": "Para [obtener detecciones de posibles lesiones y su severidad como apoyo a mi evaluación clínica]",
+        "scenario": "Apoyo clínico",
+        "title": "Dado que se muestran las predicciones",
+        "context": "Cuando el odontólogo las revisa",
+        "event": "Entonces la interfaz indica que los resultados son de apoyo diagnóstico y requieren validación profesional.",
+        "result": null
+      }
+    ]
+  },
+  "HU0016": {
+    "rol": "Odontólogo",
+    "func": "Necesito [visualizar de forma interactiva los hallazgos de IA sobre la radiografía panorámica]",
+    "cas": [
+      {
+        "hu_id": "HU0016",
+        "rol": "Odontólogo",
+        "func": "Necesito [visualizar de forma interactiva los hallazgos de IA sobre la radiografía panorámica]",
+        "razon": "Para [revisar la localización, severidad y evidencia visual antes de validar los hallazgos]",
+        "scenario": "Superposición de hallazgos",
+        "title": "Dado que la IA devuelve resultados",
+        "context": "Cuando se abre el visor",
+        "event": "Entonces las zonas detectadas se muestran sobre la radiografía con su pieza, clase de severidad y confianza.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0016",
+        "rol": "Odontólogo",
+        "func": "Necesito [visualizar de forma interactiva los hallazgos de IA sobre la radiografía panorámica]",
+        "razon": "Para [revisar la localización, severidad y evidencia visual antes de validar los hallazgos]",
+        "scenario": "Zoom y pantalla completa",
+        "title": "Dado que el odontólogo necesita revisar una zona",
+        "context": "Cuando usa zoom o pantalla completa",
+        "event": "Entonces puede ampliar la radiografía sin perder la referencia del hallazgo seleccionado.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0016",
+        "rol": "Odontólogo",
+        "func": "Necesito [visualizar de forma interactiva los hallazgos de IA sobre la radiografía panorámica]",
+        "razon": "Para [revisar la localización, severidad y evidencia visual antes de validar los hallazgos]",
+        "scenario": "Capas visuales",
+        "title": "Dado que existen anotaciones y mapa de calor",
+        "context": "Cuando el odontólogo usa los controles del visor",
+        "event": "Entonces puede mostrar u ocultar cada capa de forma independiente.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0016",
+        "rol": "Odontólogo",
+        "func": "Necesito [visualizar de forma interactiva los hallazgos de IA sobre la radiografía panorámica]",
+        "razon": "Para [revisar la localización, severidad y evidencia visual antes de validar los hallazgos]",
+        "scenario": "Selección de hallazgo",
+        "title": "Dado que existen múltiples detecciones",
+        "context": "Cuando el odontólogo selecciona una",
+        "event": "Entonces la aplicación resalta la región correspondiente y muestra sus datos detallados.",
+        "result": null
+      }
+    ]
+  },
+  "HU0017": {
+    "rol": "Odontólogo",
+    "func": "Necesito [que el sistema detalle la clasificación de severidad de cada lesión detectada]",
+    "cas": [
+      {
+        "hu_id": "HU0017",
+        "rol": "Odontólogo",
+        "func": "Necesito [que el sistema detalle la clasificación de severidad de cada lesión detectada]",
+        "razon": "Para [evaluar el nivel de riesgo de los dientes comprometidos]",
+        "scenario": "Muestra de etiquetas",
+        "title": "Dado que hay lesiones detectadas",
+        "context": "Cuando se renderizan las cajas",
+        "event": "Entonces cada una tiene una etiqueta de texto D1, D2 o D3 adjunta.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0017",
+        "rol": "Odontólogo",
+        "func": "Necesito [que el sistema detalle la clasificación de severidad de cada lesión detectada]",
+        "razon": "Para [evaluar el nivel de riesgo de los dientes comprometidos]",
+        "scenario": "Diferenciación visual",
+        "title": "Dado que hay lesiones de distinta severidad",
+        "context": "Cuando se muestran en pantalla",
+        "event": "Entonces una D1 puede tener un color distinto a una D3 (Ej. amarillo vs rojo) para denotar urgencia.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0017",
+        "rol": "Odontólogo",
+        "func": "Necesito [que el sistema detalle la clasificación de severidad de cada lesión detectada]",
+        "razon": "Para [evaluar el nivel de riesgo de los dientes comprometidos]",
+        "scenario": "Ausencia de severidad",
+        "title": "Dado que una detección no pudo ser clasificada por la IA",
+        "context": "Cuando se muestra el recuadro",
+        "event": "Entonces se etiqueta como \"No clasificada\".",
+        "result": null
+      },
+      {
+        "hu_id": "HU0017",
+        "rol": "Odontólogo",
+        "func": "Necesito [que el sistema detalle la clasificación de severidad de cada lesión detectada]",
+        "razon": "Para [evaluar el nivel de riesgo de los dientes comprometidos]",
+        "scenario": "Apertura de detalle",
+        "title": "Dado que el odontólogo toca una etiqueta D3",
+        "context": "Cuando hace tap",
+        "event": "Entonces se abre un recuadro inferior explicando que compromete tercio interno de dentina.",
+        "result": null
+      }
+    ]
+  },
+  "HU0018": {
+    "rol": "Odontólogo",
+    "func": "Necesito [habilitar un mapa de calor sobre la radiografía]",
+    "cas": [
+      {
+        "hu_id": "HU0018",
+        "rol": "Odontólogo",
+        "func": "Necesito [habilitar un mapa de calor sobre la radiografía]",
+        "razon": "Para [comprender las regiones anatómicas y la clasificación de severidad]",
+        "scenario": "Activación exitosa",
+        "title": "Dado que la radiografía está analizada",
+        "context": "Cuando presiona el botón \"Ver mapa de calor\"",
+        "event": "Entonces se superpone la capa Grad-CAM sobre la imagen.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0018",
+        "rol": "Odontólogo",
+        "func": "Necesito [habilitar un mapa de calor sobre la radiografía]",
+        "razon": "Para [comprender las regiones anatómicas y la clasificación de severidad]",
+        "scenario": "Opacidad controlada",
+        "title": "Dado que el mapa de calor está activo",
+        "context": "Cuando oscurece la zona",
+        "event": "Entonces el mapa tiene una opacidad del 50% para dejar ver el diente debajo.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0018",
+        "rol": "Odontólogo",
+        "func": "Necesito [habilitar un mapa de calor sobre la radiografía]",
+        "razon": "Para [comprender las regiones anatómicas y la clasificación de severidad]",
+        "scenario": "Desactivación",
+        "title": "Dado que el odontólogo ya no necesita el mapa",
+        "context": "Cuando vuelve a presionar el botón (Toggle)",
+        "event": "Entonces la capa de colores térmicos desaparece inmediatamente.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0018",
+        "rol": "Odontólogo",
+        "func": "Necesito [habilitar un mapa de calor sobre la radiografía]",
+        "razon": "Para [comprender las regiones anatómicas y la clasificación de severidad]",
+        "scenario": "Generación correcta",
+        "title": "Dado que el mapa se renderiza",
+        "context": "Cuando se muestran los tonos cálidos (rojos/amarillos)",
+        "event": "Entonces estos coinciden exactamente con la zona interproximal o coronal afectada.",
+        "result": null
+      }
+    ]
+  },
+  "HU0019": {
+    "rol": "Odontólogo",
+    "func": "Necesito [visualizar el nivel de confianza asociado a cada predicción de la IA]",
+    "cas": [
+      {
+        "hu_id": "HU0019",
+        "rol": "Odontólogo",
+        "func": "Necesito [visualizar el nivel de confianza asociado a cada predicción de la IA]",
+        "razon": "Para [priorizar los hallazgos que requieren una revisión visual más exhaustiva]",
+        "scenario": "Lectura de confianza",
+        "title": "Dado que hay una lesión detectada",
+        "context": "Cuando el odontólogo toca la lesión",
+        "event": "Entonces la app muestra \"Confianza: 87%\".",
+        "result": null
+      },
+      {
+        "hu_id": "HU0019",
+        "rol": "Odontólogo",
+        "func": "Necesito [visualizar el nivel de confianza asociado a cada predicción de la IA]",
+        "razon": "Para [priorizar los hallazgos que requieren una revisión visual más exhaustiva]",
+        "scenario": "Alerta por baja confianza",
+        "title": "Dado que la IA detecta una caries con solo 55% de confianza",
+        "context": "Cuando se muestra la caja",
+        "event": "Entonces se advierte visualmente que es un hallazgo dudoso.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0019",
+        "rol": "Odontólogo",
+        "func": "Necesito [visualizar el nivel de confianza asociado a cada predicción de la IA]",
+        "razon": "Para [priorizar los hallazgos que requieren una revisión visual más exhaustiva]",
+        "scenario": "Filtro por confianza",
+        "title": "Dado que hay muchos hallazgos",
+        "context": "Cuando el odontólogo ajusta un slider a \"Solo mayor a 80%\"",
+        "event": "Entonces las predicciones de menor porcentaje desaparecen temporalmente.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0019",
+        "rol": "Odontólogo",
+        "func": "Necesito [visualizar el nivel de confianza asociado a cada predicción de la IA]",
+        "razon": "Para [priorizar los hallazgos que requieren una revisión visual más exhaustiva]",
+        "scenario": "Ocultamiento automático",
+        "title": "Dado que el odontólogo deselecciona la lesión",
+        "context": "Cuando toca fuera del recuadro",
+        "event": "Entonces el número de porcentaje se oculta para no saturar la pantalla.",
+        "result": null
+      }
+    ]
+  },
+  "HU0020": {
+    "rol": "Odontólogo",
+    "func": "Necesito [descartar una detección incorrecta de la IA en los resultados]",
+    "cas": [
+      {
+        "hu_id": "HU0020",
+        "rol": "Odontólogo",
+        "func": "Necesito [descartar una detección incorrecta de la IA en los resultados]",
+        "razon": "Para [evitar un sobretratamiento y registrar el error del modelo]",
+        "scenario": "Eliminación exitosa",
+        "title": "Dado que la IA marcó una caries falsa",
+        "context": "Cuando el odontólogo presiona el ícono \"X\" sobre la lesión",
+        "event": "Entonces la marca desaparece de la pantalla y del odontograma.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0020",
+        "rol": "Odontólogo",
+        "func": "Necesito [descartar una detección incorrecta de la IA en los resultados]",
+        "razon": "Para [evitar un sobretratamiento y registrar el error del modelo]",
+        "scenario": "Registro del Delta",
+        "title": "Dado que se elimina el falso positivo",
+        "context": "Cuando la acción se completa",
+        "event": "Entonces el sistema almacena internamente que esa coordenada fue rechazada por el experto.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0020",
+        "rol": "Odontólogo",
+        "func": "Necesito [descartar una detección incorrecta de la IA en los resultados]",
+        "razon": "Para [evitar un sobretratamiento y registrar el error del modelo]",
+        "scenario": "Deshacer eliminación",
+        "title": "Dado que eliminó una marca por accidente",
+        "context": "Cuando presiona el botón \"Deshacer\"",
+        "event": "Entonces la detección original vuelve a aparecer en la placa.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0020",
+        "rol": "Odontólogo",
+        "func": "Necesito [descartar una detección incorrecta de la IA en los resultados]",
+        "razon": "Para [evitar un sobretratamiento y registrar el error del modelo]",
+        "scenario": "Actualización en tiempo real",
+        "title": "Dado que elimina un hallazgo",
+        "context": "Cuando desaparece la marca visual",
+        "event": "Entonces el listado de diagnósticos a tratar se reduce automáticamente.",
+        "result": null
+      }
+    ]
+  },
+  "HU0021": {
+    "rol": "Odontólogo",
+    "func": "Necesito [añadir manualmente una lesión que la IA no detectó y asociarla a una pieza dental]",
+    "cas": [
+      {
+        "hu_id": "HU0021",
+        "rol": "Odontólogo",
+        "func": "Necesito [añadir manualmente una lesión que la IA no detectó y asociarla a una pieza dental]",
+        "razon": "Para [completar mi revisión clínica cuando el modelo omita un hallazgo relevante]",
+        "scenario": "Adición exitosa",
+        "title": "Dado que la IA no detectó una caries visible",
+        "context": "Cuando el odontólogo selecciona la pieza sana y elige \"Agregar lesión\"",
+        "event": "Entonces aparece una nueva marca en el odontograma.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0021",
+        "rol": "Odontólogo",
+        "func": "Necesito [añadir manualmente una lesión que la IA no detectó y asociarla a una pieza dental]",
+        "razon": "Para [completar mi revisión clínica cuando el modelo omita un hallazgo relevante]",
+        "scenario": "Selección de severidad",
+        "title": "Dado que el odontólogo agrega una lesión manual",
+        "context": "Cuando aparece el menú",
+        "event": "Entonces se le obliga a asignarle un grado de severidad (D1, D2 o D3).",
+        "result": null
+      },
+      {
+        "hu_id": "HU0021",
+        "rol": "Odontólogo",
+        "func": "Necesito [añadir manualmente una lesión que la IA no detectó y asociarla a una pieza dental]",
+        "razon": "Para [completar mi revisión clínica cuando el modelo omita un hallazgo relevante]",
+        "scenario": "Registro del Delta",
+        "title": "Dado que se agrega el falso negativo",
+        "context": "Cuando se completa la acción",
+        "event": "Entonces el sistema guarda esta adición como \"Data Curada\" para el reentrenamiento.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0021",
+        "rol": "Odontólogo",
+        "func": "Necesito [añadir manualmente una lesión que la IA no detectó y asociarla a una pieza dental]",
+        "razon": "Para [completar mi revisión clínica cuando el modelo omita un hallazgo relevante]",
+        "scenario": "Visualización diferenciada",
+        "title": "Dado que la lesión fue agregada por un humano",
+        "context": "Cuando se muestra en pantalla",
+        "event": "Entonces tiene un identificador visual leve que la distingue de las detectadas por IA.",
+        "result": null
+      }
+    ]
+  },
+  "HU0022": {
+    "rol": "Odontólogo",
+    "func": "Necesito [validar los hallazgos finales después de revisar las predicciones de IA]",
+    "cas": [
+      {
+        "hu_id": "HU0022",
+        "rol": "Odontólogo",
+        "func": "Necesito [validar los hallazgos finales después de revisar las predicciones de IA]",
+        "razon": "Para [registrar mi decisión clínica y las diferencias respecto de la predicción automatizada]",
+        "scenario": "Validación",
+        "title": "Dado que el odontólogo terminó de revisar los hallazgos",
+        "context": "Cuando confirma la evaluación",
+        "event": "Entonces el sistema guarda únicamente la versión clínica validada como resultado final del caso.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0022",
+        "rol": "Odontólogo",
+        "func": "Necesito [validar los hallazgos finales después de revisar las predicciones de IA]",
+        "razon": "Para [registrar mi decisión clínica y las diferencias respecto de la predicción automatizada]",
+        "scenario": "Trazabilidad",
+        "title": "Dado que hubo cambios respecto de la IA",
+        "context": "Cuando se confirma el caso",
+        "event": "Entonces se registran las predicciones originales y las acciones del odontólogo para fines de auditoría.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0022",
+        "rol": "Odontólogo",
+        "func": "Necesito [validar los hallazgos finales después de revisar las predicciones de IA]",
+        "razon": "Para [registrar mi decisión clínica y las diferencias respecto de la predicción automatizada]",
+        "scenario": "Control de cambios",
+        "title": "Dado que el caso fue validado",
+        "context": "Cuando el odontólogo intenta modificarlo nuevamente",
+        "event": "Entonces la aplicación solicita reabrir la revisión o crear una nueva versión.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0022",
+        "rol": "Odontólogo",
+        "func": "Necesito [validar los hallazgos finales después de revisar las predicciones de IA]",
+        "razon": "Para [registrar mi decisión clínica y las diferencias respecto de la predicción automatizada]",
+        "scenario": "Continuación del flujo",
+        "title": "Dado que los hallazgos están validados",
+        "context": "Cuando finaliza la confirmación",
+        "event": "Entonces se habilita la asignación de tratamientos y la generación del plan.",
+        "result": null
+      }
+    ]
+  },
+  "HU0023": {
+    "rol": "Odontólogo",
+    "func": "Necesito [buscar un tratamiento del catálogo, asociarlo a una o más piezas dentales e indicar precio y nota clínica]",
+    "cas": [
+      {
+        "hu_id": "HU0023",
+        "rol": "Odontólogo",
+        "func": "Necesito [buscar un tratamiento del catálogo, asociarlo a una o más piezas dentales e indicar precio y nota clínica]",
+        "razon": "Para [estructurar el plan terapéutico y preparar el presupuesto del paciente]",
+        "scenario": "Búsqueda en catálogo",
+        "title": "Dado que el odontólogo desea añadir un tratamiento",
+        "context": "Cuando escribe su nombre",
+        "event": "Entonces la aplicación muestra coincidencias del catálogo de procedimientos.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0023",
+        "rol": "Odontólogo",
+        "func": "Necesito [buscar un tratamiento del catálogo, asociarlo a una o más piezas dentales e indicar precio y nota clínica]",
+        "razon": "Para [estructurar el plan terapéutico y preparar el presupuesto del paciente]",
+        "scenario": "Selección de pieza",
+        "title": "Dado que seleccionó un tratamiento",
+        "context": "Cuando abre el odontograma",
+        "event": "Entonces puede elegir una o más piezas dentales y confirmar la selección.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0023",
+        "rol": "Odontólogo",
+        "func": "Necesito [buscar un tratamiento del catálogo, asociarlo a una o más piezas dentales e indicar precio y nota clínica]",
+        "razon": "Para [estructurar el plan terapéutico y preparar el presupuesto del paciente]",
+        "scenario": "Datos obligatorios",
+        "title": "Dado que el odontólogo completa tratamiento, pieza, precio y nota",
+        "context": "Cuando guarda",
+        "event": "Entonces el procedimiento se añade al plan y queda disponible para el presupuesto.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0023",
+        "rol": "Odontólogo",
+        "func": "Necesito [buscar un tratamiento del catálogo, asociarlo a una o más piezas dentales e indicar precio y nota clínica]",
+        "razon": "Para [estructurar el plan terapéutico y preparar el presupuesto del paciente]",
+        "scenario": "Edición del tratamiento",
+        "title": "Dado que un procedimiento fue añadido",
+        "context": "Cuando el odontólogo decide modificarlo o eliminarlo",
+        "event": "Entonces la aplicación actualiza el plan sin perder el historial del caso.",
+        "result": null
+      }
+    ]
+  },
+  "HU0024": {
+    "rol": "Odontólogo",
+    "func": "Necesito [que la aplicación consolide los costos de los tratamientos seleccionados]",
+    "cas": [
+      {
+        "hu_id": "HU0024",
+        "rol": "Odontólogo",
+        "func": "Necesito [que la aplicación consolide los costos de los tratamientos seleccionados]",
+        "razon": "Para [presentar el presupuesto formal al paciente]",
+        "scenario": "Consolidación",
+        "title": "Dado que existen tratamientos validados",
+        "context": "Cuando el odontólogo genera el presupuesto",
+        "event": "Entonces la aplicación suma los costos y muestra el total con el detalle por procedimiento.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0024",
+        "rol": "Odontólogo",
+        "func": "Necesito [que la aplicación consolide los costos de los tratamientos seleccionados]",
+        "razon": "Para [presentar el presupuesto formal al paciente]",
+        "scenario": "Edición de precios",
+        "title": "Dado que un precio predeterminado no corresponde al caso",
+        "context": "Cuando el odontólogo lo modifica",
+        "event": "Entonces el total se recalcula inmediatamente.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0024",
+        "rol": "Odontólogo",
+        "func": "Necesito [que la aplicación consolide los costos de los tratamientos seleccionados]",
+        "razon": "Para [presentar el presupuesto formal al paciente]",
+        "scenario": "Tratamientos manuales",
+        "title": "Dado que el odontólogo agregó un tratamiento adicional",
+        "context": "Cuando se genera el presupuesto",
+        "event": "Entonces dicho tratamiento aparece con su precio y nota.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0024",
+        "rol": "Odontólogo",
+        "func": "Necesito [que la aplicación consolide los costos de los tratamientos seleccionados]",
+        "razon": "Para [presentar el presupuesto formal al paciente]",
+        "scenario": "Versión",
+        "title": "Dado que el presupuesto se modifica después de generado",
+        "context": "Cuando se guarda nuevamente",
+        "event": "Entonces el sistema conserva la versión vigente y registra la actualización.",
+        "result": null
+      }
+    ]
+  },
+  "HU0025": {
+    "rol": "Odontólogo",
+    "func": "Necesito [exportar un reporte del análisis y del plan de tratamiento en formato PDF]",
+    "cas": [
+      {
+        "hu_id": "HU0025",
+        "rol": "Odontólogo",
+        "func": "Necesito [exportar un reporte del análisis y del plan de tratamiento en formato PDF]",
+        "razon": "Para [compartir o conservar una evidencia con resultados de IA, validación odontológica y tratamientos]",
+        "scenario": "Contenido",
+        "title": "Dado que el caso fue validado",
+        "context": "Cuando se genera el PDF",
+        "event": "Entonces incluye identificación del caso, hallazgos de IA, modificaciones del odontólogo, tratamientos y presupuesto correspondiente.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0025",
+        "rol": "Odontólogo",
+        "func": "Necesito [exportar un reporte del análisis y del plan de tratamiento en formato PDF]",
+        "razon": "Para [compartir o conservar una evidencia con resultados de IA, validación odontológica y tratamientos]",
+        "scenario": "Descarga",
+        "title": "Dado que el documento se generó correctamente",
+        "context": "Cuando el odontólogo pulsa descargar",
+        "event": "Entonces el archivo queda disponible para guardarlo en su dispositivo.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0025",
+        "rol": "Odontólogo",
+        "func": "Necesito [exportar un reporte del análisis y del plan de tratamiento en formato PDF]",
+        "razon": "Para [compartir o conservar una evidencia con resultados de IA, validación odontológica y tratamientos]",
+        "scenario": "Compartir",
+        "title": "Dado que el PDF está disponible",
+        "context": "Cuando el odontólogo elige compartir",
+        "event": "Entonces puede enviarlo por las opciones habilitadas sin modificar su contenido.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0025",
+        "rol": "Odontólogo",
+        "func": "Necesito [exportar un reporte del análisis y del plan de tratamiento en formato PDF]",
+        "razon": "Para [compartir o conservar una evidencia con resultados de IA, validación odontológica y tratamientos]",
+        "scenario": "Trazabilidad",
+        "title": "Dado que se genera una nueva versión del plan",
+        "context": "Cuando se emite el PDF",
+        "event": "Entonces el documento indica fecha y versión asociada al caso.",
+        "result": null
+      }
+    ]
+  },
+  "HU0026": {
+    "rol": "Odontólogo",
+    "func": "Necesito [localizar pacientes en mi directorio integrado]",
+    "cas": [
+      {
+        "hu_id": "HU0026",
+        "rol": "Odontólogo",
+        "func": "Necesito [localizar pacientes en mi directorio integrado]",
+        "razon": "Para [acceder de inmediato a sus perfiles clínicos]",
+        "scenario": "Búsqueda exitosa",
+        "title": "Dado que el odontólogo necesita un perfil",
+        "context": "Cuando escribe \"Juan\" en la barra de búsqueda",
+        "event": "Entonces la lista se filtra mostrando solo a los pacientes llamados Juan.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0026",
+        "rol": "Odontólogo",
+        "func": "Necesito [localizar pacientes en mi directorio integrado]",
+        "razon": "Para [acceder de inmediato a sus perfiles clínicos]",
+        "scenario": "Búsqueda sin resultados",
+        "title": "Dado que escribe un nombre inexistente",
+        "context": "Cuando la app filtra",
+        "event": "Entonces muestra un mensaje indicando \"No se encontraron pacientes\".",
+        "result": null
+      },
+      {
+        "hu_id": "HU0026",
+        "rol": "Odontólogo",
+        "func": "Necesito [localizar pacientes en mi directorio integrado]",
+        "razon": "Para [acceder de inmediato a sus perfiles clínicos]",
+        "scenario": "Navegación al perfil",
+        "title": "Dado que ubica al paciente en la lista",
+        "context": "Cuando hace tap en la tarjeta",
+        "event": "Entonces se abre el expediente clínico completo de esa persona.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0026",
+        "rol": "Odontólogo",
+        "func": "Necesito [localizar pacientes en mi directorio integrado]",
+        "razon": "Para [acceder de inmediato a sus perfiles clínicos]",
+        "scenario": "Ordenamiento alfabético",
+        "title": "Dado que entra a la sección de directorio",
+        "context": "Cuando carga por primera vez sin filtros",
+        "event": "Entonces los pacientes aparecen ordenados de la A a la Z.",
+        "result": null
+      }
+    ]
+  },
+  "HU0027": {
+    "rol": "Odontólogo",
+    "func": "Necesito [revisar todas las radiografías previas almacenadas en el perfil de mi paciente]",
+    "cas": [
+      {
+        "hu_id": "HU0027",
+        "rol": "Odontólogo",
+        "func": "Necesito [revisar todas las radiografías previas almacenadas en el perfil de mi paciente]",
+        "razon": "Para [comparar la progresión de sus lesiones a través del tiempo]",
+        "scenario": "Carga de grilla",
+        "title": "Dado que el odontólogo abre el perfil del paciente",
+        "context": "Cuando ingresa a la sección de radiografías",
+        "event": "Entonces ve una cuadrícula con todas las placas subidas históricamente.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0027",
+        "rol": "Odontólogo",
+        "func": "Necesito [revisar todas las radiografías previas almacenadas en el perfil de mi paciente]",
+        "razon": "Para [comparar la progresión de sus lesiones a través del tiempo]",
+        "scenario": "Comparación visual",
+        "title": "Dado que selecciona una radiografía de hace 1 año",
+        "context": "Cuando la abre en pantalla completa",
+        "event": "Entonces puede hacer zoom para revisar el estado previo del diente.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0027",
+        "rol": "Odontólogo",
+        "func": "Necesito [revisar todas las radiografías previas almacenadas en el perfil de mi paciente]",
+        "razon": "Para [comparar la progresión de sus lesiones a través del tiempo]",
+        "scenario": "Filtro por fecha",
+        "title": "Dado que el historial es muy largo",
+        "context": "Cuando usa el filtro de año",
+        "event": "Entonces la grilla solo muestra las radiografías de ese periodo específico.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0027",
+        "rol": "Odontólogo",
+        "func": "Necesito [revisar todas las radiografías previas almacenadas en el perfil de mi paciente]",
+        "razon": "Para [comparar la progresión de sus lesiones a través del tiempo]",
+        "scenario": "Placa sin análisis IA",
+        "title": "Dado que algunas placas son antiguas",
+        "context": "Cuando el odontólogo las ve",
+        "event": "Entonces puede identificar cuáles no tienen odontograma generado por IA y cuáles sí.",
+        "result": null
+      }
+    ]
+  },
+  "HU0028": {
+    "rol": "Odontólogo",
+    "func": "Necesito [enviar mensajes directos y seguros a mi paciente]",
+    "cas": [
+      {
+        "hu_id": "HU0028",
+        "rol": "Odontólogo",
+        "func": "Necesito [enviar mensajes directos y seguros a mi paciente]",
+        "razon": "Para [realizar seguimiento remoto de su tratamiento o recuperación]",
+        "scenario": "Envío de texto",
+        "title": "Dado que el odontólogo está en el chat del paciente",
+        "context": "Cuando escribe un mensaje y presiona enviar",
+        "event": "Entonces el mensaje aparece en la burbuja de chat como enviado.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0028",
+        "rol": "Odontólogo",
+        "func": "Necesito [enviar mensajes directos y seguros a mi paciente]",
+        "razon": "Para [realizar seguimiento remoto de su tratamiento o recuperación]",
+        "scenario": "Recepción en tiempo real",
+        "title": "Dado que el paciente le contestó",
+        "context": "Cuando el odontólogo está en la app",
+        "event": "Entonces el nuevo mensaje aparece inmediatamente en la pantalla.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0028",
+        "rol": "Odontólogo",
+        "func": "Necesito [enviar mensajes directos y seguros a mi paciente]",
+        "razon": "Para [realizar seguimiento remoto de su tratamiento o recuperación]",
+        "scenario": "Notificación no leída",
+        "title": "Dado que el odontólogo no está en el chat",
+        "context": "Cuando un paciente le escribe",
+        "event": "Entonces aparece un globo rojo de notificación en su lista de mensajes.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0028",
+        "rol": "Odontólogo",
+        "func": "Necesito [enviar mensajes directos y seguros a mi paciente]",
+        "razon": "Para [realizar seguimiento remoto de su tratamiento o recuperación]",
+        "scenario": "Historial persistente",
+        "title": "Dado que cierra la app",
+        "context": "Cuando vuelve a entrar al chat días después",
+        "event": "Entonces la conversación histórica sigue guardada y visible.",
+        "result": null
+      }
+    ]
+  },
+  "HU0029": {
+    "rol": "Paciente",
+    "func": "Necesito [tener un canal de chat directo con mi odontólogo]",
+    "cas": [
+      {
+        "hu_id": "HU0029",
+        "rol": "Paciente",
+        "func": "Necesito [tener un canal de chat directo con mi odontólogo]",
+        "razon": "Para [resolver dudas rápidas sobre mis medicamentos o presupuesto]",
+        "scenario": "Acceso al chat",
+        "title": "Dado que el paciente entra a la app",
+        "context": "Cuando toca el botón de \"Mensajes\"",
+        "event": "Entonces se abre el canal de comunicación exclusivo con su clínica.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0029",
+        "rol": "Paciente",
+        "func": "Necesito [tener un canal de chat directo con mi odontólogo]",
+        "razon": "Para [resolver dudas rápidas sobre mis medicamentos o presupuesto]",
+        "scenario": "Envío exitoso",
+        "title": "Dado que el paciente escribe una duda sobre dolor",
+        "context": "Cuando le da a enviar",
+        "event": "Entonces el mensaje se registra con la hora de envío.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0029",
+        "rol": "Paciente",
+        "func": "Necesito [tener un canal de chat directo con mi odontólogo]",
+        "razon": "Para [resolver dudas rápidas sobre mis medicamentos o presupuesto]",
+        "scenario": "Lectura de respuesta",
+        "title": "Dado que el odontólogo contesta",
+        "context": "Cuando el paciente abre el chat",
+        "event": "Entonces ve la indicación médica escrita por su doctor.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0029",
+        "rol": "Paciente",
+        "func": "Necesito [tener un canal de chat directo con mi odontólogo]",
+        "razon": "Para [resolver dudas rápidas sobre mis medicamentos o presupuesto]",
+        "scenario": "Modo offline",
+        "title": "Dado que el paciente pierde conexión",
+        "context": "Cuando intenta enviar un mensaje",
+        "event": "Entonces se queda en estado \"Pendiente de envío\" hasta que recupere el internet.",
+        "result": null
+      }
+    ]
+  },
+  "HU0030": {
+    "rol": "Odontólogo",
+    "func": "Necesito [crear, reprogramar o cancelar citas en el calendario integrado]",
+    "cas": [
+      {
+        "hu_id": "HU0030",
+        "rol": "Odontólogo",
+        "func": "Necesito [crear, reprogramar o cancelar citas en el calendario integrado]",
+        "razon": "Para [organizar los turnos de atención y evitar cruces de horarios]",
+        "scenario": "Nueva cita",
+        "title": "Dado que el odontólogo selecciona un paciente, motivo, fecha y hora disponible",
+        "context": "Cuando confirma",
+        "event": "Entonces la cita se registra y aparece en la agenda.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0030",
+        "rol": "Odontólogo",
+        "func": "Necesito [crear, reprogramar o cancelar citas en el calendario integrado]",
+        "razon": "Para [organizar los turnos de atención y evitar cruces de horarios]",
+        "scenario": "Disponibilidad",
+        "title": "Dado que el odontólogo consulta una fecha",
+        "context": "Cuando se carga el calendario",
+        "event": "Entonces los horarios ocupados y disponibles se diferencian visualmente dentro del horario de atención de la clínica.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0030",
+        "rol": "Odontólogo",
+        "func": "Necesito [crear, reprogramar o cancelar citas en el calendario integrado]",
+        "razon": "Para [organizar los turnos de atención y evitar cruces de horarios]",
+        "scenario": "Conflicto",
+        "title": "Dado que existe una cita en el mismo horario",
+        "context": "Cuando intenta crear otra",
+        "event": "Entonces el sistema bloquea el cruce y solicita seleccionar otro horario.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0030",
+        "rol": "Odontólogo",
+        "func": "Necesito [crear, reprogramar o cancelar citas en el calendario integrado]",
+        "razon": "Para [organizar los turnos de atención y evitar cruces de horarios]",
+        "scenario": "Reprogramación o cancelación",
+        "title": "Dado que una cita existente debe cambiar",
+        "context": "Cuando el odontólogo la reprograma o cancela",
+        "event": "Entonces el calendario y el estado de la cita se actualizan.",
+        "result": null
+      }
+    ]
+  },
+  "HU0031": {
+    "rol": "Odontólogo",
+    "func": "Necesito [actualizar los precios de mis procedimientos clínicos]",
+    "cas": [
+      {
+        "hu_id": "HU0031",
+        "rol": "Odontólogo",
+        "func": "Necesito [actualizar los precios de mis procedimientos clínicos]",
+        "razon": "Para [que la cotización de los planes de tratamiento refleje mis tarifas actuales]",
+        "scenario": "Actualización exitosa",
+        "title": "Dado que el precio de una resina subió",
+        "context": "Cuando el odontólogo edita el valor en \"Ajustes\"",
+        "event": "Entonces el nuevo precio se guarda para futuros presupuestos.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0031",
+        "rol": "Odontólogo",
+        "func": "Necesito [actualizar los precios de mis procedimientos clínicos]",
+        "razon": "Para [que la cotización de los planes de tratamiento refleje mis tarifas actuales]",
+        "scenario": "Retroactividad evitada",
+        "title": "Dado que actualizó un precio",
+        "context": "Cuando revisa presupuestos ya generados el mes pasado",
+        "event": "Entonces los precios históricos no se alteran, respetando el monto original acordado.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0031",
+        "rol": "Odontólogo",
+        "func": "Necesito [actualizar los precios de mis procedimientos clínicos]",
+        "razon": "Para [que la cotización de los planes de tratamiento refleje mis tarifas actuales]",
+        "scenario": "Adición de procedimiento",
+        "title": "Dado que ofrece un nuevo servicio",
+        "context": "Cuando presiona \"Agregar Tratamiento\"",
+        "event": "Entonces puede crear un nuevo ítem con su costo en el catálogo.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0031",
+        "rol": "Odontólogo",
+        "func": "Necesito [actualizar los precios de mis procedimientos clínicos]",
+        "razon": "Para [que la cotización de los planes de tratamiento refleje mis tarifas actuales]",
+        "scenario": "Borrado de ítem",
+        "title": "Dado que ya no ofrece un servicio",
+        "context": "Cuando presiona eliminar",
+        "event": "Entonces este desaparece de las opciones desplegables al armar el plan.",
+        "result": null
+      }
+    ]
+  },
+  "HU0032": {
+    "rol": "Paciente",
+    "func": "Necesito [consultar la lista de mis procedimientos y sus costos pendientes]",
+    "cas": [
+      {
+        "hu_id": "HU0032",
+        "rol": "Paciente",
+        "func": "Necesito [consultar la lista de mis procedimientos y sus costos pendientes]",
+        "razon": "Para [gestionar mis responsabilidades financieras con el consultorio]",
+        "scenario": "Visualización de deuda",
+        "title": "Dado que el paciente tiene cuotas pendientes",
+        "context": "Cuando entra a la sección \"Pagos\"",
+        "event": "Entonces ve una tarjeta detallando el monto a pagar y el concepto.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0032",
+        "rol": "Paciente",
+        "func": "Necesito [consultar la lista de mis procedimientos y sus costos pendientes]",
+        "razon": "Para [gestionar mis responsabilidades financieras con el consultorio]",
+        "scenario": "Estado Pagado",
+        "title": "Dado que el paciente no debe nada",
+        "context": "Cuando ingresa a la sección financiera",
+        "event": "Entonces ve la lista de sus tratamientos pasados con la etiqueta verde de \"Pagado\".",
+        "result": null
+      },
+      {
+        "hu_id": "HU0032",
+        "rol": "Paciente",
+        "func": "Necesito [consultar la lista de mis procedimientos y sus costos pendientes]",
+        "razon": "Para [gestionar mis responsabilidades financieras con el consultorio]",
+        "scenario": "Actualización instantánea",
+        "title": "Dado que el odontólogo acaba de generar un presupuesto",
+        "context": "Cuando el paciente entra a su app",
+        "event": "Entonces el nuevo cobro aparece automáticamente en su estado de cuenta.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0032",
+        "rol": "Paciente",
+        "func": "Necesito [consultar la lista de mis procedimientos y sus costos pendientes]",
+        "razon": "Para [gestionar mis responsabilidades financieras con el consultorio]",
+        "scenario": "Detalle del cobro",
+        "title": "Dado que el paciente toca un ítem de deuda",
+        "context": "Cuando se expande la tarjeta",
+        "event": "Entonces ve el detalle de en qué diente se le realizó el tratamiento cobrado.",
+        "result": null
+      }
+    ]
+  },
+  "HU0033": {
+    "rol": "Paciente",
+    "func": "Necesito [pagar mis tratamientos mediante los métodos de pago habilitados]",
+    "cas": [
+      {
+        "hu_id": "HU0033",
+        "rol": "Paciente",
+        "func": "Necesito [pagar mis tratamientos mediante los métodos de pago habilitados]",
+        "razon": "Para [confirmar mis pagos desde la aplicación y mantener actualizado mi estado de cuenta]",
+        "scenario": "Pago exitoso",
+        "title": "Dado que el paciente selecciona una deuda",
+        "context": "Cuando ingresa su tarjeta y aprueba el pago",
+        "event": "Entonces el estado de cuenta se actualiza a cancelado y la clínica recibe el abono.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0033",
+        "rol": "Paciente",
+        "func": "Necesito [pagar mis tratamientos mediante los métodos de pago habilitados]",
+        "razon": "Para [confirmar mis pagos desde la aplicación y mantener actualizado mi estado de cuenta]",
+        "scenario": "Tarjeta rechazada",
+        "title": "Dado que la tarjeta no tiene fondos",
+        "context": "Cuando procesa el pago",
+        "event": "Entonces la pasarela arroja error y la deuda se mantiene como \"Pendiente\".",
+        "result": null
+      },
+      {
+        "hu_id": "HU0033",
+        "rol": "Paciente",
+        "func": "Necesito [pagar mis tratamientos mediante los métodos de pago habilitados]",
+        "razon": "Para [confirmar mis pagos desde la aplicación y mantener actualizado mi estado de cuenta]",
+        "scenario": "Integración Yape/Plin",
+        "title": "Dado que prefiere usar billetera digital",
+        "context": "Cuando selecciona ese método",
+        "event": "Entonces la app abre la integración o muestra el código para completar la transferencia.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0033",
+        "rol": "Paciente",
+        "func": "Necesito [pagar mis tratamientos mediante los métodos de pago habilitados]",
+        "razon": "Para [confirmar mis pagos desde la aplicación y mantener actualizado mi estado de cuenta]",
+        "scenario": "Confirmación al odontólogo",
+        "title": "Dado que el paciente pagó",
+        "context": "Cuando el sistema verifica el ingreso",
+        "event": "Entonces el dashboard del odontólogo marca la atención del paciente como \"Cobrada\".",
+        "result": null
+      }
+    ]
+  },
+  "HU0034": {
+    "rol": "Odontólogo",
+    "func": "Necesito [visualizar un indicador de días disponibles de mi plan de suscripción]",
+    "cas": [
+      {
+        "hu_id": "HU0034",
+        "rol": "Odontólogo",
+        "func": "Necesito [visualizar un indicador de días disponibles de mi plan de suscripción]",
+        "razon": "Para [evitar bloqueos o restricciones]",
+        "scenario": "Conteo regresivo normal",
+        "title": "Dado que es el mes 2 de prueba",
+        "context": "Cuando entra a ajustes",
+        "event": "Entonces ve un banner verde indicando que le quedan 4 meses gratuitos.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0034",
+        "rol": "Odontólogo",
+        "func": "Necesito [visualizar un indicador de días disponibles de mi plan de suscripción]",
+        "razon": "Para [evitar bloqueos o restricciones]",
+        "scenario": "Alerta de vencimiento",
+        "title": "Dado que le quedan 3 días de prueba",
+        "context": "Cuando abre la app",
+        "event": "Entonces el banner se torna rojo y le sugiere revisar los planes de suscripción.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0034",
+        "rol": "Odontólogo",
+        "func": "Necesito [visualizar un indicador de días disponibles de mi plan de suscripción]",
+        "razon": "Para [evitar bloqueos o restricciones]",
+        "scenario": "Ocultamiento post-pago",
+        "title": "Dado que el odontólogo ya pagó su suscripción",
+        "context": "Cuando entra al dashboard",
+        "event": "Entonces el banner de días de prueba gratuitos desaparece definitivamente.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0034",
+        "rol": "Odontólogo",
+        "func": "Necesito [visualizar un indicador de días disponibles de mi plan de suscripción]",
+        "razon": "Para [evitar bloqueos o restricciones]",
+        "scenario": "Lógica de BD",
+        "title": "Dado que pasan los días",
+        "context": "Cuando el cronjob nocturno se ejecuta",
+        "event": "Entonces el cálculo de días restantes se actualiza sincronizado con la fecha del servidor.",
+        "result": null
+      }
+    ]
+  },
+  "HU0035": {
+    "rol": "Odontólogo",
+    "func": "Necesito [evaluar los planes mensuales de suscripción]",
+    "cas": [
+      {
+        "hu_id": "HU0035",
+        "rol": "Odontólogo",
+        "func": "Necesito [evaluar los planes mensuales de suscripción]",
+        "razon": "Para [contratar un plan que se adapte a mis necesidades]",
+        "scenario": "Comparativa visual",
+        "title": "Dado que entra a la sección \"Planes\"",
+        "context": "Cuando la pantalla carga",
+        "event": "Entonces ve una tabla comparativa con los precios y beneficios de cada nivel de suscripción.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0035",
+        "rol": "Odontólogo",
+        "func": "Necesito [evaluar los planes mensuales de suscripción]",
+        "razon": "Para [contratar un plan que se adapte a mis necesidades]",
+        "scenario": "Selección de plan",
+        "title": "Dado que elige el plan \"Premium\"",
+        "context": "Cuando presiona \"Seleccionar\"",
+        "event": "Entonces la app guarda su elección y lo redirige a la pasarela de pagos.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0035",
+        "rol": "Odontólogo",
+        "func": "Necesito [evaluar los planes mensuales de suscripción]",
+        "razon": "Para [contratar un plan que se adapte a mis necesidades]",
+        "scenario": "Cambio de opinión",
+        "title": "Dado que está en la pasarela",
+        "context": "Cuando presiona atrás",
+        "event": "Entonces puede volver a la lista y seleccionar un plan diferente sin problemas.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0035",
+        "rol": "Odontólogo",
+        "func": "Necesito [evaluar los planes mensuales de suscripción]",
+        "razon": "Para [contratar un plan que se adapte a mis necesidades]",
+        "scenario": "Planes bloqueados",
+        "title": "Dado que no hay conexión a internet para cargar los precios",
+        "context": "Cuando entra a la vista",
+        "event": "Entonces ve una pantalla de error pidiendo que recargue la página.",
+        "result": null
+      }
+    ]
+  },
+  "HU0036": {
+    "rol": "Odontólogo",
+    "func": "Necesito [realizar el pago de mi suscripcion]",
+    "cas": [
+      {
+        "hu_id": "HU0036",
+        "rol": "Odontólogo",
+        "func": "Necesito [realizar el pago de mi suscripcion]",
+        "razon": "Para [acitvar los beneficios del plan]",
+        "scenario": "Transacción aprobada",
+        "title": "Dado que ingresa los datos de su tarjeta",
+        "context": "Cuando procesa el pago",
+        "event": "Entonces su suscripción se activa por 30 días y se habilitan todas sus herramientas de IA.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0036",
+        "rol": "Odontólogo",
+        "func": "Necesito [realizar el pago de mi suscripcion]",
+        "razon": "Para [acitvar los beneficios del plan]",
+        "scenario": "Fallo bancario",
+        "title": "Dado que el banco rechaza la transacción",
+        "context": "Cuando procesa",
+        "event": "Entonces la app le muestra un mensaje de error pidiendo intentar con otra tarjeta y no renueva el plan.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0036",
+        "rol": "Odontólogo",
+        "func": "Necesito [realizar el pago de mi suscripcion]",
+        "razon": "Para [acitvar los beneficios del plan]",
+        "scenario": "Renovación de fecha",
+        "title": "Dado que el pago fue exitoso",
+        "context": "Cuando la BD se actualiza",
+        "event": "Entonces la nueva fecha de caducidad se programa exactamente a 1 mes a partir del día de pago.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0036",
+        "rol": "Odontólogo",
+        "func": "Necesito [realizar el pago de mi suscripcion]",
+        "razon": "Para [acitvar los beneficios del plan]",
+        "scenario": "Tokenización segura",
+        "title": "Dado que ingresa sus datos financieros",
+        "context": "Cuando la app los lee",
+        "event": "Entonces estos datos viajan encriptados hacia la pasarela (Stripe/Niubiz) sin guardarse en los servidores de la tesis.",
+        "result": null
+      }
+    ]
+  },
+  "HU0037": {
+    "rol": "Odontólogo",
+    "func": "Necesito [que la aplicación me envíe un comprobante de pago electrónico]",
+    "cas": [
+      {
+        "hu_id": "HU0037",
+        "rol": "Odontólogo",
+        "func": "Necesito [que la aplicación me envíe un comprobante de pago electrónico]",
+        "razon": "Para [justificar mis gastos profesionales]",
+        "scenario": "Generación exitosa",
+        "title": "Dado que el pago de la suscripción se aprobó",
+        "context": "Cuando el sistema detecta el cobro",
+        "event": "Entonces genera automáticamente un archivo PDF del comprobante/recibo.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0037",
+        "rol": "Odontólogo",
+        "func": "Necesito [que la aplicación me envíe un comprobante de pago electrónico]",
+        "razon": "Para [justificar mis gastos profesionales]",
+        "scenario": "Envío por correo",
+        "title": "Dado que el comprobante existe",
+        "context": "Cuando termina la generación",
+        "event": "Entonces se envía al email del odontólogo registrado.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0037",
+        "rol": "Odontólogo",
+        "func": "Necesito [que la aplicación me envíe un comprobante de pago electrónico]",
+        "razon": "Para [justificar mis gastos profesionales]",
+        "scenario": "Historial de recibos",
+        "title": "Dado que el odontólogo quiere ver pagos antiguos",
+        "context": "Cuando entra a su configuración financiera",
+        "event": "Entonces puede descargar todos sus recibos de meses anteriores.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0037",
+        "rol": "Odontólogo",
+        "func": "Necesito [que la aplicación me envíe un comprobante de pago electrónico]",
+        "razon": "Para [justificar mis gastos profesionales]",
+        "scenario": "Fallo de envío",
+        "title": "Dado que el servidor de correo se cae",
+        "context": "Cuando el pago se procesa",
+        "event": "Entonces el recibo queda guardado en la app para ser descargado manualmente y no se pierde.",
+        "result": null
+      }
+    ]
+  },
+  "HU0038": {
+    "rol": "Odontólogo",
+    "func": "Necesito [mantener el acceso a mis expedientes en modo lectura cuando mi suscripción caduca]",
+    "cas": [
+      {
+        "hu_id": "HU0038",
+        "rol": "Odontólogo",
+        "func": "Necesito [mantener el acceso a mis expedientes en modo lectura cuando mi suscripción caduca]",
+        "razon": "Para [no perder información mientras regularizo mi pago]",
+        "scenario": "Bloqueo de IA",
+        "title": "Dado que la fecha de suscripción expiró",
+        "context": "Cuando el odontólogo intenta presionar \"Analizar con IA\"",
+        "event": "Entonces el botón está deshabilitado (Error 403) y le pide suscribirse.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0038",
+        "rol": "Odontólogo",
+        "func": "Necesito [mantener el acceso a mis expedientes en modo lectura cuando mi suscripción caduca]",
+        "razon": "Para [no perder información mientras regularizo mi pago]",
+        "scenario": "Acceso de lectura",
+        "title": "Dado que su cuenta venció",
+        "context": "Cuando entra al perfil de un paciente que atendió el mes pasado",
+        "event": "Entonces puede leer todo el historial clínico y descargar los PDFs antiguos sin problemas.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0038",
+        "rol": "Odontólogo",
+        "func": "Necesito [mantener el acceso a mis expedientes en modo lectura cuando mi suscripción caduca]",
+        "razon": "Para [no perder información mientras regularizo mi pago]",
+        "scenario": "Bloqueo de agenda",
+        "title": "Dado que su cuenta venció",
+        "context": "Cuando intenta guardar una nueva cita en el calendario",
+        "event": "Entonces la app le bloquea la acción indicando modo lectura.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0038",
+        "rol": "Odontólogo",
+        "func": "Necesito [mantener el acceso a mis expedientes en modo lectura cuando mi suscripción caduca]",
+        "razon": "Para [no perder información mientras regularizo mi pago]",
+        "scenario": "Reactivación inmediata",
+        "title": "Dado que la cuenta estaba bloqueada",
+        "context": "Cuando el odontólogo realiza el pago (US-36)",
+        "event": "Entonces el sistema le levanta el modo lectura instantáneamente sin necesidad de reiniciar la aplicación.",
+        "result": null
+      }
+    ]
+  },
+  "HU0039": {
+    "rol": "Odontólogo",
+    "func": "Necesito [generar un código o QR de vinculación]",
+    "cas": [
+      {
+        "hu_id": "HU0039",
+        "rol": "Odontólogo",
+        "func": "Necesito [generar un código o QR de vinculación]",
+        "razon": "Para [un paciente para permitir que el paciente cree su cuenta asociada a mi clínica]",
+        "scenario": "Generación",
+        "title": "Dado que el odontólogo está en la gestión de pacientes",
+        "context": "Cuando solicita un nuevo código de vinculación",
+        "event": "Entonces el sistema genera un código único y opcionalmente un QR asociado a su clínica.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0039",
+        "rol": "Odontólogo",
+        "func": "Necesito [generar un código o QR de vinculación]",
+        "razon": "Para [un paciente para permitir que el paciente cree su cuenta asociada a mi clínica]",
+        "scenario": "Vigencia",
+        "title": "Dado que el código fue generado",
+        "context": "Cuando se consulta su estado",
+        "event": "Entonces el sistema muestra si está disponible, usado o vencido según la política configurada.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0039",
+        "rol": "Odontólogo",
+        "func": "Necesito [generar un código o QR de vinculación]",
+        "razon": "Para [un paciente para permitir que el paciente cree su cuenta asociada a mi clínica]",
+        "scenario": "Uso único",
+        "title": "Dado que un paciente completa su registro con el código",
+        "context": "Cuando finaliza la vinculación",
+        "event": "Entonces el código no puede asociarse a una segunda cuenta.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0039",
+        "rol": "Odontólogo",
+        "func": "Necesito [generar un código o QR de vinculación]",
+        "razon": "Para [un paciente para permitir que el paciente cree su cuenta asociada a mi clínica]",
+        "scenario": "Trazabilidad",
+        "title": "Dado que el código fue utilizado",
+        "context": "Cuando el odontólogo revisa su directorio",
+        "event": "Entonces el nuevo paciente aparece vinculado a la clínica.",
+        "result": null
+      }
+    ]
+  },
+  "HU0040": {
+    "rol": "Paciente",
+    "func": "Necesito [registrarme mediante el código o QR proporcionado por mi odontólogo]",
+    "cas": [
+      {
+        "hu_id": "HU0040",
+        "rol": "Paciente",
+        "func": "Necesito [registrarme mediante el código o QR proporcionado por mi odontólogo]",
+        "razon": "Para [vincular mi cuenta con la clínica y el profesional que me atiende]",
+        "scenario": "Código válido",
+        "title": "Dado que el paciente ingresa un código o escanea un QR válido",
+        "context": "Cuando confirma",
+        "event": "Entonces la aplicación identifica la clínica y permite continuar con el registro.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0040",
+        "rol": "Paciente",
+        "func": "Necesito [registrarme mediante el código o QR proporcionado por mi odontólogo]",
+        "razon": "Para [vincular mi cuenta con la clínica y el profesional que me atiende]",
+        "scenario": "Datos personales",
+        "title": "Dado que el código fue validado",
+        "context": "Cuando el paciente completa nombre, correo, teléfono y contraseña",
+        "event": "Entonces puede crear su cuenta.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0040",
+        "rol": "Paciente",
+        "func": "Necesito [registrarme mediante el código o QR proporcionado por mi odontólogo]",
+        "razon": "Para [vincular mi cuenta con la clínica y el profesional que me atiende]",
+        "scenario": "Código inválido",
+        "title": "Dado que el código es inexistente, usado o vencido",
+        "context": "Cuando el paciente intenta continuar",
+        "event": "Entonces la aplicación bloquea el registro y muestra un mensaje claro.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0040",
+        "rol": "Paciente",
+        "func": "Necesito [registrarme mediante el código o QR proporcionado por mi odontólogo]",
+        "razon": "Para [vincular mi cuenta con la clínica y el profesional que me atiende]",
+        "scenario": "Vinculación",
+        "title": "Dado que la cuenta se creó correctamente",
+        "context": "Cuando el paciente inicia sesión",
+        "event": "Entonces queda asociado al odontólogo o clínica que emitió el código.",
+        "result": null
+      }
+    ]
+  },
+  "HU0041": {
+    "rol": "Usuario",
+    "func": "Necesito [cerrar mi sesión de forma segura]",
+    "cas": [
+      {
+        "hu_id": "HU0041",
+        "rol": "Usuario",
+        "func": "Necesito [cerrar mi sesión de forma segura]",
+        "razon": "Para [evitar que otra persona acceda a mi información desde el dispositivo]",
+        "scenario": "Cierre exitoso",
+        "title": "Dado que el usuario tiene una sesión activa",
+        "context": "Cuando selecciona Cerrar sesión",
+        "event": "Entonces se invalidan sus credenciales de sesión locales y vuelve al login.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0041",
+        "rol": "Usuario",
+        "func": "Necesito [cerrar mi sesión de forma segura]",
+        "razon": "Para [evitar que otra persona acceda a mi información desde el dispositivo]",
+        "scenario": "Protección de datos",
+        "title": "Dado que la sesión se cerró",
+        "context": "Cuando otra persona abre la aplicación",
+        "event": "Entonces no puede acceder a información clínica sin autenticarse.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0041",
+        "rol": "Usuario",
+        "func": "Necesito [cerrar mi sesión de forma segura]",
+        "razon": "Para [evitar que otra persona acceda a mi información desde el dispositivo]",
+        "scenario": "Remember Me",
+        "title": "Dado que el usuario había activado Recordarme",
+        "context": "Cuando cierra sesión explícitamente",
+        "event": "Entonces la aplicación conserva solo la información permitida y no mantiene una sesión activa.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0041",
+        "rol": "Usuario",
+        "func": "Necesito [cerrar mi sesión de forma segura]",
+        "razon": "Para [evitar que otra persona acceda a mi información desde el dispositivo]",
+        "scenario": "Sesión expirada",
+        "title": "Dado que el token ya expiró",
+        "context": "Cuando la app detecta la condición",
+        "event": "Entonces redirige al login sin mostrar información protegida.",
+        "result": null
+      }
+    ]
+  },
+  "HU0042": {
+    "rol": "Paciente",
+    "func": "Necesito [enviar mi evaluación preliminar al odontólogo o clínica vinculada]",
+    "cas": [
+      {
+        "hu_id": "HU0042",
+        "rol": "Paciente",
+        "func": "Necesito [enviar mi evaluación preliminar al odontólogo o clínica vinculada]",
+        "razon": "Para [permitir que el profesional revise mis resultados antes de la consulta]",
+        "scenario": "Envío",
+        "title": "Dado que el paciente tiene una evaluación preliminar guardada",
+        "context": "Cuando selecciona Enviar a clínica",
+        "event": "Entonces los resultados quedan disponibles para el odontólogo vinculado.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0042",
+        "rol": "Paciente",
+        "func": "Necesito [enviar mi evaluación preliminar al odontólogo o clínica vinculada]",
+        "razon": "Para [permitir que el profesional revise mis resultados antes de la consulta]",
+        "scenario": "Confirmación",
+        "title": "Dado que el envío finaliza",
+        "context": "Cuando vuelve al inicio",
+        "event": "Entonces el paciente visualiza una confirmación y el estado de envío.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0042",
+        "rol": "Paciente",
+        "func": "Necesito [enviar mi evaluación preliminar al odontólogo o clínica vinculada]",
+        "razon": "Para [permitir que el profesional revise mis resultados antes de la consulta]",
+        "scenario": "Datos incluidos",
+        "title": "Dado que se comparte la evaluación",
+        "context": "Cuando el odontólogo la abre",
+        "event": "Entonces puede visualizar las fotografías, indicadores preliminares y recomendación asociada.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0042",
+        "rol": "Paciente",
+        "func": "Necesito [enviar mi evaluación preliminar al odontólogo o clínica vinculada]",
+        "razon": "Para [permitir que el profesional revise mis resultados antes de la consulta]",
+        "scenario": "Fallo de red",
+        "title": "Dado que no existe conectividad",
+        "context": "Cuando el paciente intenta enviar",
+        "event": "Entonces la aplicación conserva la evaluación y permite reintentar posteriormente.",
+        "result": null
+      }
+    ]
+  },
+  "HU0043": {
+    "rol": "Paciente",
+    "func": "Necesito [visualizar en mi inicio mi estado de salud bucal, acciones pendientes, próxima cita y progreso del tratamiento]",
+    "cas": [
+      {
+        "hu_id": "HU0043",
+        "rol": "Paciente",
+        "func": "Necesito [visualizar en mi inicio mi estado de salud bucal, acciones pendientes, próxima cita y progreso del tratamiento]",
+        "razon": "Para [conocer rápidamente mi situación y las acciones que debo realizar]",
+        "scenario": "Resumen",
+        "title": "Dado que el paciente inicia sesión",
+        "context": "Cuando abre Inicio",
+        "event": "Entonces visualiza su indicador de salud bucal, acciones requeridas, próxima cita y progreso del tratamiento.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0043",
+        "rol": "Paciente",
+        "func": "Necesito [visualizar en mi inicio mi estado de salud bucal, acciones pendientes, próxima cita y progreso del tratamiento]",
+        "razon": "Para [conocer rápidamente mi situación y las acciones que debo realizar]",
+        "scenario": "Acciones",
+        "title": "Dado que existe una acción pendiente",
+        "context": "Cuando el paciente la selecciona",
+        "event": "Entonces es dirigido al módulo correspondiente, como chat, escaneos, cita o pagos.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0043",
+        "rol": "Paciente",
+        "func": "Necesito [visualizar en mi inicio mi estado de salud bucal, acciones pendientes, próxima cita y progreso del tratamiento]",
+        "razon": "Para [conocer rápidamente mi situación y las acciones que debo realizar]",
+        "scenario": "Próxima cita",
+        "title": "Dado que existe una cita programada",
+        "context": "Cuando se muestra el inicio",
+        "event": "Entonces aparece fecha, hora y acceso a la información de la clínica.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0043",
+        "rol": "Paciente",
+        "func": "Necesito [visualizar en mi inicio mi estado de salud bucal, acciones pendientes, próxima cita y progreso del tratamiento]",
+        "razon": "Para [conocer rápidamente mi situación y las acciones que debo realizar]",
+        "scenario": "Sin datos",
+        "title": "Dado que el paciente aún no tiene evaluaciones o planes",
+        "context": "Cuando abre el dashboard",
+        "event": "Entonces la aplicación muestra estados vacíos comprensibles y orienta el siguiente paso.",
+        "result": null
+      }
+    ]
+  },
+  "HU0044": {
+    "rol": "Odontólogo",
+    "func": "Necesito [asociar una radiografía panorámica a un paciente y cambiar la asociación antes del análisis]",
+    "cas": [
+      {
+        "hu_id": "HU0044",
+        "rol": "Odontólogo",
+        "func": "Necesito [asociar una radiografía panorámica a un paciente y cambiar la asociación antes del análisis]",
+        "razon": "Para [mantener correctamente organizado el historial radiográfico de cada paciente]",
+        "scenario": "Paciente preseleccionado",
+        "title": "Dado que el odontólogo inició la carga desde el perfil de un paciente",
+        "context": "Cuando abre el módulo de radiografía",
+        "event": "Entonces el paciente aparece asociado automáticamente.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0044",
+        "rol": "Odontólogo",
+        "func": "Necesito [asociar una radiografía panorámica a un paciente y cambiar la asociación antes del análisis]",
+        "razon": "Para [mantener correctamente organizado el historial radiográfico de cada paciente]",
+        "scenario": "Cambio de paciente",
+        "title": "Dado que existe un paciente asociado",
+        "context": "Cuando el odontólogo selecciona Cambiar paciente",
+        "event": "Entonces puede buscar y seleccionar otro antes de analizar.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0044",
+        "rol": "Odontólogo",
+        "func": "Necesito [asociar una radiografía panorámica a un paciente y cambiar la asociación antes del análisis]",
+        "razon": "Para [mantener correctamente organizado el historial radiográfico de cada paciente]",
+        "scenario": "Sin selección",
+        "title": "Dado que la carga se inicia sin paciente",
+        "context": "Cuando el odontólogo continúa",
+        "event": "Entonces el sistema exige seleccionar un paciente o un código de caso antes de guardar el análisis.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0044",
+        "rol": "Odontólogo",
+        "func": "Necesito [asociar una radiografía panorámica a un paciente y cambiar la asociación antes del análisis]",
+        "razon": "Para [mantener correctamente organizado el historial radiográfico de cada paciente]",
+        "scenario": "Persistencia",
+        "title": "Dado que la radiografía fue analizada y guardada",
+        "context": "Cuando se consulta el historial",
+        "event": "Entonces aparece únicamente en el perfil del paciente asociado.",
+        "result": null
+      }
+    ]
+  },
+  "HU0045": {
+    "rol": "Odontólogo",
+    "func": "Necesito [editar un hallazgo generado por la IA]",
+    "cas": [
+      {
+        "hu_id": "HU0045",
+        "rol": "Odontólogo",
+        "func": "Necesito [editar un hallazgo generado por la IA]",
+        "razon": "Para [corregir su pieza dental, localización o severidad antes de validarlo]",
+        "scenario": "Edición",
+        "title": "Dado que existe un hallazgo de IA",
+        "context": "Cuando el odontólogo pulsa Editar",
+        "event": "Entonces puede modificar pieza dental, severidad o anotación clínica según los campos habilitados.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0045",
+        "rol": "Odontólogo",
+        "func": "Necesito [editar un hallazgo generado por la IA]",
+        "razon": "Para [corregir su pieza dental, localización o severidad antes de validarlo]",
+        "scenario": "Validación de datos",
+        "title": "Dado que el odontólogo cambia la severidad",
+        "context": "Cuando intenta guardar",
+        "event": "Entonces el sistema exige un valor permitido y la pieza correspondiente.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0045",
+        "rol": "Odontólogo",
+        "func": "Necesito [editar un hallazgo generado por la IA]",
+        "razon": "Para [corregir su pieza dental, localización o severidad antes de validarlo]",
+        "scenario": "Trazabilidad",
+        "title": "Dado que se guarda la edición",
+        "context": "Cuando se revisa el caso",
+        "event": "Entonces se conserva la predicción original y la versión modificada por el odontólogo.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0045",
+        "rol": "Odontólogo",
+        "func": "Necesito [editar un hallazgo generado por la IA]",
+        "razon": "Para [corregir su pieza dental, localización o severidad antes de validarlo]",
+        "scenario": "Visualización",
+        "title": "Dado que la edición fue guardada",
+        "context": "Cuando vuelve al visor",
+        "event": "Entonces la radiografía y la lista de hallazgos reflejan la modificación.",
+        "result": null
+      }
+    ]
+  },
+  "HU0046": {
+    "rol": "Odontólogo",
+    "func": "Necesito [visualizar un odontograma completo y seleccionar una o varias piezas dentales]",
+    "cas": [
+      {
+        "hu_id": "HU0046",
+        "rol": "Odontólogo",
+        "func": "Necesito [visualizar un odontograma completo y seleccionar una o varias piezas dentales]",
+        "razon": "Para [asociar correctamente hallazgos y tratamientos a la dentición del paciente]",
+        "scenario": "Odontograma completo",
+        "title": "Dado que el odontólogo abre el selector dental",
+        "context": "Cuando se carga el odontograma",
+        "event": "Entonces se muestran todas las piezas permanentes disponibles para selección.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0046",
+        "rol": "Odontólogo",
+        "func": "Necesito [visualizar un odontograma completo y seleccionar una o varias piezas dentales]",
+        "razon": "Para [asociar correctamente hallazgos y tratamientos a la dentición del paciente]",
+        "scenario": "Selección",
+        "title": "Dado que el odontograma está visible",
+        "context": "Cuando selecciona una pieza",
+        "event": "Entonces ésta queda resaltada y disponible para asociarla al hallazgo o tratamiento.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0046",
+        "rol": "Odontólogo",
+        "func": "Necesito [visualizar un odontograma completo y seleccionar una o varias piezas dentales]",
+        "razon": "Para [asociar correctamente hallazgos y tratamientos a la dentición del paciente]",
+        "scenario": "Múltiples piezas",
+        "title": "Dado que un tratamiento aplica a varias piezas",
+        "context": "Cuando el flujo lo permite",
+        "event": "Entonces el odontólogo puede seleccionar más de una antes de confirmar.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0046",
+        "rol": "Odontólogo",
+        "func": "Necesito [visualizar un odontograma completo y seleccionar una o varias piezas dentales]",
+        "razon": "Para [asociar correctamente hallazgos y tratamientos a la dentición del paciente]",
+        "scenario": "Sin pieza",
+        "title": "Dado que el procedimiento requiere una pieza dental",
+        "context": "Cuando intenta guardar sin seleccionarla",
+        "event": "Entonces el sistema informa el dato faltante.",
+        "result": null
+      }
+    ]
+  },
+  "HU0047": {
+    "rol": "Odontólogo",
+    "func": "Necesito [descargar un reporte del análisis radiográfico validado]",
+    "cas": [
+      {
+        "hu_id": "HU0047",
+        "rol": "Odontólogo",
+        "func": "Necesito [descargar un reporte del análisis radiográfico validado]",
+        "razon": "Para [conservar una evidencia de las predicciones de IA y mis modificaciones clínicas]",
+        "scenario": "Generación",
+        "title": "Dado que el análisis fue validado",
+        "context": "Cuando el odontólogo solicita el reporte",
+        "event": "Entonces el sistema genera un documento con radiografía, hallazgos, severidad, confianza y cambios clínicos.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0047",
+        "rol": "Odontólogo",
+        "func": "Necesito [descargar un reporte del análisis radiográfico validado]",
+        "razon": "Para [conservar una evidencia de las predicciones de IA y mis modificaciones clínicas]",
+        "scenario": "Versionado",
+        "title": "Dado que existen modificaciones posteriores",
+        "context": "Cuando se genera un nuevo reporte",
+        "event": "Entonces se registra fecha y versión del documento.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0047",
+        "rol": "Odontólogo",
+        "func": "Necesito [descargar un reporte del análisis radiográfico validado]",
+        "razon": "Para [conservar una evidencia de las predicciones de IA y mis modificaciones clínicas]",
+        "scenario": "Descarga",
+        "title": "Dado que el reporte está disponible",
+        "context": "Cuando el odontólogo pulsa Descargar",
+        "event": "Entonces puede almacenarlo en el dispositivo.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0047",
+        "rol": "Odontólogo",
+        "func": "Necesito [descargar un reporte del análisis radiográfico validado]",
+        "razon": "Para [conservar una evidencia de las predicciones de IA y mis modificaciones clínicas]",
+        "scenario": "Privacidad",
+        "title": "Dado que el reporte contiene información clínica",
+        "context": "Cuando se genera o comparte",
+        "event": "Entonces se respetan los permisos y reglas de protección de datos del sistema.",
+        "result": null
+      }
+    ]
+  },
+  "HU0048": {
+    "rol": "Odontólogo",
+    "func": "Necesito [enviar el plan de tratamiento y presupuesto al paciente mediante el chat]",
+    "cas": [
+      {
+        "hu_id": "HU0048",
+        "rol": "Odontólogo",
+        "func": "Necesito [enviar el plan de tratamiento y presupuesto al paciente mediante el chat]",
+        "razon": "Para [solicitar su revisión y aprobación dentro del mismo flujo de atención]",
+        "scenario": "Envío",
+        "title": "Dado que existe un plan con presupuesto",
+        "context": "Cuando el odontólogo selecciona Enviar al paciente",
+        "event": "Entonces el plan aparece como mensaje estructurado en el chat.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0048",
+        "rol": "Odontólogo",
+        "func": "Necesito [enviar el plan de tratamiento y presupuesto al paciente mediante el chat]",
+        "razon": "Para [solicitar su revisión y aprobación dentro del mismo flujo de atención]",
+        "scenario": "Contenido",
+        "title": "Dado que el paciente abre el mensaje",
+        "context": "Cuando revisa el plan",
+        "event": "Entonces puede ver procedimientos, piezas, precios y total vigente.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0048",
+        "rol": "Odontólogo",
+        "func": "Necesito [enviar el plan de tratamiento y presupuesto al paciente mediante el chat]",
+        "razon": "Para [solicitar su revisión y aprobación dentro del mismo flujo de atención]",
+        "scenario": "PDF",
+        "title": "Dado que existe un PDF asociado al plan",
+        "context": "Cuando el odontólogo lo envía",
+        "event": "Entonces el paciente puede abrirlo o descargarlo desde el chat.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0048",
+        "rol": "Odontólogo",
+        "func": "Necesito [enviar el plan de tratamiento y presupuesto al paciente mediante el chat]",
+        "razon": "Para [solicitar su revisión y aprobación dentro del mismo flujo de atención]",
+        "scenario": "Actualización",
+        "title": "Dado que el odontólogo modifica el presupuesto",
+        "context": "Cuando envía una nueva versión",
+        "event": "Entonces el chat diferencia la versión vigente de las anteriores.",
+        "result": null
+      }
+    ]
+  },
+  "HU0049": {
+    "rol": "Paciente",
+    "func": "Necesito [revisar y aceptar el plan de tratamiento enviado por mi odontólogo]",
+    "cas": [
+      {
+        "hu_id": "HU0049",
+        "rol": "Paciente",
+        "func": "Necesito [revisar y aceptar el plan de tratamiento enviado por mi odontólogo]",
+        "razon": "Para [autorizar los procedimientos y continuar con el proceso de pago]",
+        "scenario": "Revisión",
+        "title": "Dado que el paciente recibió un plan",
+        "context": "Cuando abre el detalle",
+        "event": "Entonces puede revisar procedimientos, precios y condiciones antes de decidir.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0049",
+        "rol": "Paciente",
+        "func": "Necesito [revisar y aceptar el plan de tratamiento enviado por mi odontólogo]",
+        "razon": "Para [autorizar los procedimientos y continuar con el proceso de pago]",
+        "scenario": "Aceptación",
+        "title": "Dado que está conforme con el plan",
+        "context": "Cuando selecciona Aceptar plan",
+        "event": "Entonces el sistema registra fecha, usuario y estado Aceptado.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0049",
+        "rol": "Paciente",
+        "func": "Necesito [revisar y aceptar el plan de tratamiento enviado por mi odontólogo]",
+        "razon": "Para [autorizar los procedimientos y continuar con el proceso de pago]",
+        "scenario": "Continuación a pago",
+        "title": "Dado que el plan fue aceptado",
+        "context": "Cuando el paciente decide continuar",
+        "event": "Entonces se habilita el flujo de pago de acuerdo con las opciones disponibles.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0049",
+        "rol": "Paciente",
+        "func": "Necesito [revisar y aceptar el plan de tratamiento enviado por mi odontólogo]",
+        "razon": "Para [autorizar los procedimientos y continuar con el proceso de pago]",
+        "scenario": "Plan actualizado",
+        "title": "Dado que el odontólogo envía una versión nueva antes de la aceptación",
+        "context": "Cuando el paciente abre el plan",
+        "event": "Entonces se muestra la versión vigente y se evita aceptar una versión obsoleta.",
+        "result": null
+      }
+    ]
+  },
+  "HU0050": {
+    "rol": "Odontólogo",
+    "func": "Necesito [visualizar un panel principal con pacientes clasificados por prioridad, gravedad y estado del plan]",
+    "cas": [
+      {
+        "hu_id": "HU0050",
+        "rol": "Odontólogo",
+        "func": "Necesito [visualizar un panel principal con pacientes clasificados por prioridad, gravedad y estado del plan]",
+        "razon": "Para [identificar rápidamente los casos que requieren atención]",
+        "scenario": "Resumen clínico",
+        "title": "Dado que el odontólogo inicia sesión",
+        "context": "Cuando abre Inicio",
+        "event": "Entonces visualiza los pacientes relevantes con prioridad, gravedad y estado del plan.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0050",
+        "rol": "Odontólogo",
+        "func": "Necesito [visualizar un panel principal con pacientes clasificados por prioridad, gravedad y estado del plan]",
+        "razon": "Para [identificar rápidamente los casos que requieren atención]",
+        "scenario": "Ordenamiento",
+        "title": "Dado que existen casos con diferentes prioridades",
+        "context": "Cuando se carga el dashboard",
+        "event": "Entonces los casos críticos o de alta prioridad pueden mostrarse primero.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0050",
+        "rol": "Odontólogo",
+        "func": "Necesito [visualizar un panel principal con pacientes clasificados por prioridad, gravedad y estado del plan]",
+        "razon": "Para [identificar rápidamente los casos que requieren atención]",
+        "scenario": "Acceso rápido",
+        "title": "Dado que el odontólogo selecciona un paciente del dashboard",
+        "context": "Cuando pulsa su registro",
+        "event": "Entonces accede a su perfil clínico.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0050",
+        "rol": "Odontólogo",
+        "func": "Necesito [visualizar un panel principal con pacientes clasificados por prioridad, gravedad y estado del plan]",
+        "razon": "Para [identificar rápidamente los casos que requieren atención]",
+        "scenario": "Sin casos",
+        "title": "Dado que no existen pacientes que cumplan el filtro activo",
+        "context": "Cuando se carga el panel",
+        "event": "Entonces se muestra un estado vacío y la opción de limpiar filtros.",
+        "result": null
+      }
+    ]
+  },
+  "HU0051": {
+    "rol": "Odontólogo",
+    "func": "Necesito [filtrar pacientes por prioridad, gravedad, estado del tratamiento, periodo de atención y estado de cuenta]",
+    "cas": [
+      {
+        "hu_id": "HU0051",
+        "rol": "Odontólogo",
+        "func": "Necesito [filtrar pacientes por prioridad, gravedad, estado del tratamiento, periodo de atención y estado de cuenta]",
+        "razon": "Para [organizar eficientemente la lista de pacientes según mis necesidades clínicas]",
+        "scenario": "Filtro combinado",
+        "title": "Dado que el odontólogo está en el directorio",
+        "context": "Cuando selecciona prioridad, gravedad y estado del plan",
+        "event": "Entonces la lista muestra solo los pacientes que cumplen la combinación.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0051",
+        "rol": "Odontólogo",
+        "func": "Necesito [filtrar pacientes por prioridad, gravedad, estado del tratamiento, periodo de atención y estado de cuenta]",
+        "razon": "Para [organizar eficientemente la lista de pacientes según mis necesidades clínicas]",
+        "scenario": "Periodo",
+        "title": "Dado que selecciona un rango de atención",
+        "context": "Cuando aplica el filtro",
+        "event": "Entonces se consideran los pacientes con actividad dentro del periodo elegido.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0051",
+        "rol": "Odontólogo",
+        "func": "Necesito [filtrar pacientes por prioridad, gravedad, estado del tratamiento, periodo de atención y estado de cuenta]",
+        "razon": "Para [organizar eficientemente la lista de pacientes según mis necesidades clínicas]",
+        "scenario": "Estado de cuenta",
+        "title": "Dado que selecciona deuda pendiente o pago al día",
+        "context": "Cuando aplica el filtro",
+        "event": "Entonces la lista se ajusta al estado financiero seleccionado.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0051",
+        "rol": "Odontólogo",
+        "func": "Necesito [filtrar pacientes por prioridad, gravedad, estado del tratamiento, periodo de atención y estado de cuenta]",
+        "razon": "Para [organizar eficientemente la lista de pacientes según mis necesidades clínicas]",
+        "scenario": "Restablecer",
+        "title": "Dado que existen varios filtros activos",
+        "context": "Cuando selecciona Limpiar filtros",
+        "event": "Entonces se restaura la lista completa.",
+        "result": null
+      }
+    ]
+  },
+  "HU0052": {
+    "rol": "Odontólogo",
+    "func": "Necesito [consultar el perfil clínico completo de un paciente]",
+    "cas": [
+      {
+        "hu_id": "HU0052",
+        "rol": "Odontólogo",
+        "func": "Necesito [consultar el perfil clínico completo de un paciente]",
+        "razon": "Para [visualizar en un solo lugar su estado, balance, próxima visita, historial y acciones disponibles]",
+        "scenario": "Datos principales",
+        "title": "Dado que el odontólogo abre un paciente",
+        "context": "Cuando carga el perfil",
+        "event": "Entonces visualiza nombre, identificador, estado de tratamiento, balance y próxima visita.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0052",
+        "rol": "Odontólogo",
+        "func": "Necesito [consultar el perfil clínico completo de un paciente]",
+        "razon": "Para [visualizar en un solo lugar su estado, balance, próxima visita, historial y acciones disponibles]",
+        "scenario": "Acciones",
+        "title": "Dado que está en el perfil",
+        "context": "Cuando revisa las acciones disponibles",
+        "event": "Entonces puede acceder al chat, orden clínica, nueva cita, historial y evolución 3D según corresponda.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0052",
+        "rol": "Odontólogo",
+        "func": "Necesito [consultar el perfil clínico completo de un paciente]",
+        "razon": "Para [visualizar en un solo lugar su estado, balance, próxima visita, historial y acciones disponibles]",
+        "scenario": "Resumen clínico",
+        "title": "Dado que existen registros anteriores",
+        "context": "Cuando se muestra el perfil",
+        "event": "Entonces se visualizan los eventos recientes y un acceso a Ver todo.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0052",
+        "rol": "Odontólogo",
+        "func": "Necesito [consultar el perfil clínico completo de un paciente]",
+        "razon": "Para [visualizar en un solo lugar su estado, balance, próxima visita, historial y acciones disponibles]",
+        "scenario": "Permisos",
+        "title": "Dado que el usuario no está autorizado para ese paciente",
+        "context": "Cuando intenta acceder al perfil",
+        "event": "Entonces el sistema bloquea la información clínica.",
+        "result": null
+      }
+    ]
+  },
+  "HU0053": {
+    "rol": "Odontólogo",
+    "func": "Necesito [consultar una línea de tiempo con los eventos clínicos y administrativos del paciente]",
+    "cas": [
+      {
+        "hu_id": "HU0053",
+        "rol": "Odontólogo",
+        "func": "Necesito [consultar una línea de tiempo con los eventos clínicos y administrativos del paciente]",
+        "razon": "Para [revisar cronológicamente evaluaciones, órdenes, radiografías, planes y pagos]",
+        "scenario": "Cronología",
+        "title": "Dado que el paciente posee registros",
+        "context": "Cuando el odontólogo abre Ver historial",
+        "event": "Entonces se muestran los eventos ordenados por fecha.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0053",
+        "rol": "Odontólogo",
+        "func": "Necesito [consultar una línea de tiempo con los eventos clínicos y administrativos del paciente]",
+        "razon": "Para [revisar cronológicamente evaluaciones, órdenes, radiografías, planes y pagos]",
+        "scenario": "Tipos de evento",
+        "title": "Dado que existen distintos registros",
+        "context": "Cuando se carga la línea de tiempo",
+        "event": "Entonces pueden aparecer evaluación preliminar, orden clínica, radiografía, plan de tratamiento, presupuesto y pagos.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0053",
+        "rol": "Odontólogo",
+        "func": "Necesito [consultar una línea de tiempo con los eventos clínicos y administrativos del paciente]",
+        "razon": "Para [revisar cronológicamente evaluaciones, órdenes, radiografías, planes y pagos]",
+        "scenario": "Detalle",
+        "title": "Dado que el odontólogo selecciona un evento",
+        "context": "Cuando abre su detalle",
+        "event": "Entonces navega al registro correspondiente sin perder el contexto del paciente.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0053",
+        "rol": "Odontólogo",
+        "func": "Necesito [consultar una línea de tiempo con los eventos clínicos y administrativos del paciente]",
+        "razon": "Para [revisar cronológicamente evaluaciones, órdenes, radiografías, planes y pagos]",
+        "scenario": "Trazabilidad",
+        "title": "Dado que se agrega un nuevo evento clínico o administrativo",
+        "context": "Cuando se guarda",
+        "event": "Entonces se incorpora automáticamente a la línea de tiempo.",
+        "result": null
+      }
+    ]
+  },
+  "HU0054": {
+    "rol": "Odontólogo",
+    "func": "Necesito [enviar una orden clínica al paciente con el servicio requerido y su costo]",
+    "cas": [
+      {
+        "hu_id": "HU0054",
+        "rol": "Odontólogo",
+        "func": "Necesito [enviar una orden clínica al paciente con el servicio requerido y su costo]",
+        "razon": "Para [solicitar formalmente una evaluación o radiografía necesaria para continuar la atención]",
+        "scenario": "Creación",
+        "title": "Dado que el odontólogo necesita una evaluación o radiografía",
+        "context": "Cuando crea la orden",
+        "event": "Entonces especifica el concepto y el monto correspondiente.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0054",
+        "rol": "Odontólogo",
+        "func": "Necesito [enviar una orden clínica al paciente con el servicio requerido y su costo]",
+        "razon": "Para [solicitar formalmente una evaluación o radiografía necesaria para continuar la atención]",
+        "scenario": "Envío",
+        "title": "Dado que la orden está completa",
+        "context": "Cuando la envía",
+        "event": "Entonces el paciente la recibe en el chat con opción de revisar, agendar o pagar según el flujo.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0054",
+        "rol": "Odontólogo",
+        "func": "Necesito [enviar una orden clínica al paciente con el servicio requerido y su costo]",
+        "razon": "Para [solicitar formalmente una evaluación o radiografía necesaria para continuar la atención]",
+        "scenario": "Estado",
+        "title": "Dado que el paciente paga o completa la orden",
+        "context": "Cuando el odontólogo revisa el historial",
+        "event": "Entonces se muestra el estado actualizado.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0054",
+        "rol": "Odontólogo",
+        "func": "Necesito [enviar una orden clínica al paciente con el servicio requerido y su costo]",
+        "razon": "Para [solicitar formalmente una evaluación o radiografía necesaria para continuar la atención]",
+        "scenario": "Edición previa",
+        "title": "Dado que la orden aún no fue aceptada o pagada",
+        "context": "Cuando el odontólogo necesita corregir el monto",
+        "event": "Entonces puede actualizarla y reenviar la versión vigente.",
+        "result": null
+      }
+    ]
+  },
+  "HU0055": {
+    "rol": "Paciente",
+    "func": "Necesito [seleccionar una fecha y horario disponible]",
+    "cas": [
+      {
+        "hu_id": "HU0055",
+        "rol": "Paciente",
+        "func": "Necesito [seleccionar una fecha y horario disponible]",
+        "razon": "Para [mi cita para agendar mi atención sin generar cruces con otras citas de la clínica]",
+        "scenario": "Horarios disponibles",
+        "title": "Dado que el paciente decide agendar",
+        "context": "Cuando abre el selector de fecha",
+        "event": "Entonces la aplicación muestra únicamente horarios habilitados dentro de la jornada de la clínica.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0055",
+        "rol": "Paciente",
+        "func": "Necesito [seleccionar una fecha y horario disponible]",
+        "razon": "Para [mi cita para agendar mi atención sin generar cruces con otras citas de la clínica]",
+        "scenario": "Selección",
+        "title": "Dado que existe disponibilidad",
+        "context": "Cuando el paciente selecciona fecha y hora y confirma",
+        "event": "Entonces la cita queda registrada.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0055",
+        "rol": "Paciente",
+        "func": "Necesito [seleccionar una fecha y horario disponible]",
+        "razon": "Para [mi cita para agendar mi atención sin generar cruces con otras citas de la clínica]",
+        "scenario": "Horario ocupado",
+        "title": "Dado que otro usuario ocupa el horario antes de la confirmación",
+        "context": "Cuando el paciente intenta reservarlo",
+        "event": "Entonces el sistema informa que ya no está disponible y solicita otra opción.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0055",
+        "rol": "Paciente",
+        "func": "Necesito [seleccionar una fecha y horario disponible]",
+        "razon": "Para [mi cita para agendar mi atención sin generar cruces con otras citas de la clínica]",
+        "scenario": "Confirmación",
+        "title": "Dado que la cita fue creada",
+        "context": "Cuando finaliza el proceso",
+        "event": "Entonces el paciente visualiza fecha, hora, motivo y datos de la clínica.",
+        "result": null
+      }
+    ]
+  },
+  "HU0056": {
+    "rol": "Odontólogo",
+    "func": "Necesito [filtrar mi agenda por tipo de cita, estado y bloque horario]",
+    "cas": [
+      {
+        "hu_id": "HU0056",
+        "rol": "Odontólogo",
+        "func": "Necesito [filtrar mi agenda por tipo de cita, estado y bloque horario]",
+        "razon": "Para [organizar mi jornada de atención y encontrar rápidamente las citas relevantes]",
+        "scenario": "Tipo de cita",
+        "title": "Dado que el odontólogo está en Agenda",
+        "context": "Cuando filtra por tipo de cita",
+        "event": "Entonces se muestran únicamente las citas de las categorías seleccionadas.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0056",
+        "rol": "Odontólogo",
+        "func": "Necesito [filtrar mi agenda por tipo de cita, estado y bloque horario]",
+        "razon": "Para [organizar mi jornada de atención y encontrar rápidamente las citas relevantes]",
+        "scenario": "Estado",
+        "title": "Dado que selecciona confirmada, pendiente, programada o cancelada",
+        "context": "Cuando aplica el filtro",
+        "event": "Entonces la agenda refleja los estados elegidos.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0056",
+        "rol": "Odontólogo",
+        "func": "Necesito [filtrar mi agenda por tipo de cita, estado y bloque horario]",
+        "razon": "Para [organizar mi jornada de atención y encontrar rápidamente las citas relevantes]",
+        "scenario": "Bloque horario",
+        "title": "Dado que selecciona mañana, tarde o noche",
+        "context": "Cuando aplica el filtro",
+        "event": "Entonces solo se muestran las citas dentro del rango correspondiente.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0056",
+        "rol": "Odontólogo",
+        "func": "Necesito [filtrar mi agenda por tipo de cita, estado y bloque horario]",
+        "razon": "Para [organizar mi jornada de atención y encontrar rápidamente las citas relevantes]",
+        "scenario": "Combinación y limpieza",
+        "title": "Dado que existen varios filtros activos",
+        "context": "Cuando los aplica o limpia",
+        "event": "Entonces la vista se actualiza sin duplicar ni perder citas.",
+        "result": null
+      }
+    ]
+  },
+  "HU0057": {
+    "rol": "Odontólogo",
+    "func": "Necesito [visualizar la representación 3D evolutiva del paciente y el estado de sus piezas dentales]",
+    "cas": [
+      {
+        "hu_id": "HU0057",
+        "rol": "Odontólogo",
+        "func": "Necesito [visualizar la representación 3D evolutiva del paciente y el estado de sus piezas dentales]",
+        "razon": "Para [revisar el progreso de los tratamientos y las alertas registradas]",
+        "scenario": "Vista clínica",
+        "title": "Dado que el odontólogo abre la evolución 3D del paciente",
+        "context": "Cuando carga el módulo",
+        "event": "Entonces visualiza las piezas con estados registrados como saludable, en tratamiento, programado o alerta.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0057",
+        "rol": "Odontólogo",
+        "func": "Necesito [visualizar la representación 3D evolutiva del paciente y el estado de sus piezas dentales]",
+        "razon": "Para [revisar el progreso de los tratamientos y las alertas registradas]",
+        "scenario": "Detalle por pieza",
+        "title": "Dado que selecciona una pieza",
+        "context": "Cuando abre su detalle",
+        "event": "Entonces se muestran los tratamientos y eventos asociados.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0057",
+        "rol": "Odontólogo",
+        "func": "Necesito [visualizar la representación 3D evolutiva del paciente y el estado de sus piezas dentales]",
+        "razon": "Para [revisar el progreso de los tratamientos y las alertas registradas]",
+        "scenario": "Información complementaria",
+        "title": "Dado que existen datos del plan",
+        "context": "Cuando se muestra la evolución",
+        "event": "Entonces puede consultar próxima cita y presupuesto aprobado.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0057",
+        "rol": "Odontólogo",
+        "func": "Necesito [visualizar la representación 3D evolutiva del paciente y el estado de sus piezas dentales]",
+        "razon": "Para [revisar el progreso de los tratamientos y las alertas registradas]",
+        "scenario": "Alcance",
+        "title": "Dado que se presenta la representación 3D",
+        "context": "Cuando el odontólogo consulta su origen",
+        "event": "Entonces la aplicación no la presenta como una reconstrucción diagnóstica automática obtenida únicamente de la panorámica.",
+        "result": null
+      }
+    ]
+  },
+  "HU0058": {
+    "rol": "Odontólogo",
+    "func": "Necesito [solicitar un pago y ajustar los tratamientos incluidos antes de enviar el cobro]",
+    "cas": [
+      {
+        "hu_id": "HU0058",
+        "rol": "Odontólogo",
+        "func": "Necesito [solicitar un pago y ajustar los tratamientos incluidos antes de enviar el cobro]",
+        "razon": "Para [adaptar el importe a lo acordado con el paciente]",
+        "scenario": "Selección de cargos",
+        "title": "Dado que existe un plan del paciente",
+        "context": "Cuando el odontólogo solicita un pago",
+        "event": "Entonces puede seleccionar qué tratamientos incluir en el cobro.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0058",
+        "rol": "Odontólogo",
+        "func": "Necesito [solicitar un pago y ajustar los tratamientos incluidos antes de enviar el cobro]",
+        "razon": "Para [adaptar el importe a lo acordado con el paciente]",
+        "scenario": "Edición",
+        "title": "Dado que el paciente y odontólogo acordaron cambios",
+        "context": "Cuando el profesional modifica cantidad, precio o tratamiento antes de enviar",
+        "event": "Entonces se recalcula el importe.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0058",
+        "rol": "Odontólogo",
+        "func": "Necesito [solicitar un pago y ajustar los tratamientos incluidos antes de enviar el cobro]",
+        "razon": "Para [adaptar el importe a lo acordado con el paciente]",
+        "scenario": "Nuevo tratamiento",
+        "title": "Dado que el tratamiento requerido no está en la solicitud",
+        "context": "Cuando el odontólogo lo añade",
+        "event": "Entonces puede indicar pieza, precio y nota antes de incorporarlo.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0058",
+        "rol": "Odontólogo",
+        "func": "Necesito [solicitar un pago y ajustar los tratamientos incluidos antes de enviar el cobro]",
+        "razon": "Para [adaptar el importe a lo acordado con el paciente]",
+        "scenario": "Envío",
+        "title": "Dado que la solicitud está lista",
+        "context": "Cuando el odontólogo envía el enlace o solicitud",
+        "event": "Entonces el paciente recibe el importe vigente para pagar.",
+        "result": null
+      }
+    ]
+  },
+  "HU0059": {
+    "rol": "Odontólogo",
+    "func": "Necesito [consultar el estado financiero de mis pacientes]",
+    "cas": [
+      {
+        "hu_id": "HU0059",
+        "rol": "Odontólogo",
+        "func": "Necesito [consultar el estado financiero de mis pacientes]",
+        "razon": "Para [identificar pagos realizados, deudas, cuotas pendientes y vencimientos]",
+        "scenario": "Resumen",
+        "title": "Dado que el odontólogo abre Pagos",
+        "context": "Cuando se carga la vista",
+        "event": "Entonces visualiza pacientes con monto, estado y progreso de cuotas.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0059",
+        "rol": "Odontólogo",
+        "func": "Necesito [consultar el estado financiero de mis pacientes]",
+        "razon": "Para [identificar pagos realizados, deudas, cuotas pendientes y vencimientos]",
+        "scenario": "Detalle",
+        "title": "Dado que selecciona un paciente",
+        "context": "Cuando abre su estado financiero",
+        "event": "Entonces observa total pagado, deuda pendiente, plan, cuotas y cobros independientes.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0059",
+        "rol": "Odontólogo",
+        "func": "Necesito [consultar el estado financiero de mis pacientes]",
+        "razon": "Para [identificar pagos realizados, deudas, cuotas pendientes y vencimientos]",
+        "scenario": "Método de pago",
+        "title": "Dado que existen pagos registrados",
+        "context": "Cuando consulta el detalle",
+        "event": "Entonces puede ver método, fecha y monto de cada operación.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0059",
+        "rol": "Odontólogo",
+        "func": "Necesito [consultar el estado financiero de mis pacientes]",
+        "razon": "Para [identificar pagos realizados, deudas, cuotas pendientes y vencimientos]",
+        "scenario": "Estados",
+        "title": "Dado que un pago cambia de solicitado a pagado, vencido o cancelado",
+        "context": "Cuando el sistema recibe la actualización",
+        "event": "Entonces la vista financiera refleja el nuevo estado.",
+        "result": null
+      }
+    ]
+  },
+  "HU0060": {
+    "rol": "Paciente",
+    "func": "Necesito [consultar mi historial de pagos, cuotas y comprobantes]",
+    "cas": [
+      {
+        "hu_id": "HU0060",
+        "rol": "Paciente",
+        "func": "Necesito [consultar mi historial de pagos, cuotas y comprobantes]",
+        "razon": "Para [conocer los montos pagados y las obligaciones que aún tengo pendientes]",
+        "scenario": "Historial",
+        "title": "Dado que el paciente abre Pagos",
+        "context": "Cuando consulta el historial",
+        "event": "Entonces visualiza los pagos realizados y las cuotas pendientes o próximas.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0060",
+        "rol": "Paciente",
+        "func": "Necesito [consultar mi historial de pagos, cuotas y comprobantes]",
+        "razon": "Para [conocer los montos pagados y las obligaciones que aún tengo pendientes]",
+        "scenario": "Comprobante",
+        "title": "Dado que selecciona un pago completado",
+        "context": "Cuando abre el detalle",
+        "event": "Entonces puede visualizar o descargar su comprobante si está disponible.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0060",
+        "rol": "Paciente",
+        "func": "Necesito [consultar mi historial de pagos, cuotas y comprobantes]",
+        "razon": "Para [conocer los montos pagados y las obligaciones que aún tengo pendientes]",
+        "scenario": "Progreso",
+        "title": "Dado que un plan tiene varias cuotas",
+        "context": "Cuando consulta el estado",
+        "event": "Entonces la aplicación muestra el avance pagado frente al total.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0060",
+        "rol": "Paciente",
+        "func": "Necesito [consultar mi historial de pagos, cuotas y comprobantes]",
+        "razon": "Para [conocer los montos pagados y las obligaciones que aún tengo pendientes]",
+        "scenario": "Actualización",
+        "title": "Dado que se confirma un nuevo pago",
+        "context": "Cuando el paciente vuelve a la sección",
+        "event": "Entonces el saldo y el historial se actualizan.",
+        "result": null
+      }
+    ]
+  },
+  "HU0061": {
+    "rol": "Usuario",
+    "func": "Necesito [consultar mis notificaciones dentro de la aplicación]",
+    "cas": [
+      {
+        "hu_id": "HU0061",
+        "rol": "Usuario",
+        "func": "Necesito [consultar mis notificaciones dentro de la aplicación]",
+        "razon": "Para [mantenerme informado sobre mensajes, citas, análisis, planes y pagos relevantes]",
+        "scenario": "Listado",
+        "title": "Dado que el usuario abre Notificaciones",
+        "context": "Cuando se carga el módulo",
+        "event": "Entonces visualiza mensajes nuevos, recordatorios de cita, análisis procesados y confirmaciones de pago según corresponda.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0061",
+        "rol": "Usuario",
+        "func": "Necesito [consultar mis notificaciones dentro de la aplicación]",
+        "razon": "Para [mantenerme informado sobre mensajes, citas, análisis, planes y pagos relevantes]",
+        "scenario": "Lectura",
+        "title": "Dado que existe una notificación no leída",
+        "context": "Cuando el usuario la abre",
+        "event": "Entonces queda marcada como leída.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0061",
+        "rol": "Usuario",
+        "func": "Necesito [consultar mis notificaciones dentro de la aplicación]",
+        "razon": "Para [mantenerme informado sobre mensajes, citas, análisis, planes y pagos relevantes]",
+        "scenario": "Navegación",
+        "title": "Dado que la notificación está asociada a un recurso",
+        "context": "Cuando el usuario la selecciona",
+        "event": "Entonces navega al chat, cita, escaneo, plan o pago correspondiente.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0061",
+        "rol": "Usuario",
+        "func": "Necesito [consultar mis notificaciones dentro de la aplicación]",
+        "razon": "Para [mantenerme informado sobre mensajes, citas, análisis, planes y pagos relevantes]",
+        "scenario": "Historial",
+        "title": "Dado que existen notificaciones previas",
+        "context": "Cuando el usuario consulta el módulo",
+        "event": "Entonces puede revisar el historial respetando los límites definidos por el sistema.",
+        "result": null
+      }
+    ]
+  },
+  "HU0062": {
+    "rol": "Odontólogo",
+    "func": "Necesito [actualizar mi perfil profesional, especialidad y datos visibles]",
+    "cas": [
+      {
+        "hu_id": "HU0062",
+        "rol": "Odontólogo",
+        "func": "Necesito [actualizar mi perfil profesional, especialidad y datos visibles]",
+        "razon": "Para [mantener correcta la información que consultan mis pacientes]",
+        "scenario": "Edición",
+        "title": "Dado que el odontólogo abre Ajustes > Perfil",
+        "context": "Cuando modifica nombre visible, especialidad o información profesional",
+        "event": "Entonces puede guardar los cambios.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0062",
+        "rol": "Odontólogo",
+        "func": "Necesito [actualizar mi perfil profesional, especialidad y datos visibles]",
+        "razon": "Para [mantener correcta la información que consultan mis pacientes]",
+        "scenario": "Validación",
+        "title": "Dado que un campo obligatorio está vacío o tiene formato inválido",
+        "context": "Cuando intenta guardar",
+        "event": "Entonces el sistema indica qué debe corregir.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0062",
+        "rol": "Odontólogo",
+        "func": "Necesito [actualizar mi perfil profesional, especialidad y datos visibles]",
+        "razon": "Para [mantener correcta la información que consultan mis pacientes]",
+        "scenario": "Persistencia",
+        "title": "Dado que los cambios se guardaron",
+        "context": "Cuando vuelve a abrir su perfil",
+        "event": "Entonces visualiza la información actualizada.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0062",
+        "rol": "Odontólogo",
+        "func": "Necesito [actualizar mi perfil profesional, especialidad y datos visibles]",
+        "razon": "Para [mantener correcta la información que consultan mis pacientes]",
+        "scenario": "Visibilidad",
+        "title": "Dado que el paciente consulta datos del profesional",
+        "context": "Cuando abre el perfil o clínica",
+        "event": "Entonces ve únicamente la información definida como visible.",
+        "result": null
+      }
+    ]
+  },
+  "HU0063": {
+    "rol": "Odontólogo",
+    "func": "Necesito [administrar la ubicación, dirección y horario de atención de mi clínica]",
+    "cas": [
+      {
+        "hu_id": "HU0063",
+        "rol": "Odontólogo",
+        "func": "Necesito [administrar la ubicación, dirección y horario de atención de mi clínica]",
+        "razon": "Para [mostrar a los pacientes información actualizada para acudir a sus citas]",
+        "scenario": "Ubicación",
+        "title": "Dado que el odontólogo edita su clínica",
+        "context": "Cuando selecciona una posición en el mapa y guarda",
+        "event": "Entonces se almacena la ubicación asociada.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0063",
+        "rol": "Odontólogo",
+        "func": "Necesito [administrar la ubicación, dirección y horario de atención de mi clínica]",
+        "razon": "Para [mostrar a los pacientes información actualizada para acudir a sus citas]",
+        "scenario": "Horario",
+        "title": "Dado que registra horarios de atención",
+        "context": "Cuando configura días y rangos",
+        "event": "Entonces la agenda utiliza dichos horarios para calcular disponibilidad.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0063",
+        "rol": "Odontólogo",
+        "func": "Necesito [administrar la ubicación, dirección y horario de atención de mi clínica]",
+        "razon": "Para [mostrar a los pacientes información actualizada para acudir a sus citas]",
+        "scenario": "Vista del paciente",
+        "title": "Dado que el paciente selecciona Ver clínica",
+        "context": "Cuando abre el mapa",
+        "event": "Entonces visualiza nombre, dirección, horario y ubicación de la clínica.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0063",
+        "rol": "Odontólogo",
+        "func": "Necesito [administrar la ubicación, dirección y horario de atención de mi clínica]",
+        "razon": "Para [mostrar a los pacientes información actualizada para acudir a sus citas]",
+        "scenario": "Actualización",
+        "title": "Dado que la clínica cambia su dirección u horario",
+        "context": "Cuando el odontólogo actualiza los datos",
+        "event": "Entonces la información visible para el paciente refleja la nueva versión.",
+        "result": null
+      }
+    ]
+  },
+  "HU0064": {
+    "rol": "Usuario",
+    "func": "Necesito [configurar preferencias como notificaciones y tema visual]",
+    "cas": [
+      {
+        "hu_id": "HU0064",
+        "rol": "Usuario",
+        "func": "Necesito [configurar preferencias como notificaciones y tema visual]",
+        "razon": "Para [adaptar la experiencia de uso de la aplicación a mis necesidades]",
+        "scenario": "Notificaciones",
+        "title": "Dado que el usuario abre Preferencias",
+        "context": "Cuando activa o desactiva notificaciones",
+        "event": "Entonces la opción queda guardada para su cuenta.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0064",
+        "rol": "Usuario",
+        "func": "Necesito [configurar preferencias como notificaciones y tema visual]",
+        "razon": "Para [adaptar la experiencia de uso de la aplicación a mis necesidades]",
+        "scenario": "Tema visual",
+        "title": "Dado que el usuario selecciona modo claro u oscuro",
+        "context": "Cuando confirma",
+        "event": "Entonces la interfaz aplica la preferencia de forma persistente.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0064",
+        "rol": "Usuario",
+        "func": "Necesito [configurar preferencias como notificaciones y tema visual]",
+        "razon": "Para [adaptar la experiencia de uso de la aplicación a mis necesidades]",
+        "scenario": "Privacidad",
+        "title": "Dado que el usuario consulta las opciones de privacidad",
+        "context": "Cuando abre el protocolo correspondiente",
+        "event": "Entonces puede revisar la información disponible sin alterar sus datos clínicos.",
+        "result": null
+      },
+      {
+        "hu_id": "HU0064",
+        "rol": "Usuario",
+        "func": "Necesito [configurar preferencias como notificaciones y tema visual]",
+        "razon": "Para [adaptar la experiencia de uso de la aplicación a mis necesidades]",
+        "scenario": "Restauración",
+        "title": "Dado que el usuario desea volver a la configuración inicial",
+        "context": "Cuando restablece preferencias",
+        "event": "Entonces la aplicación recupera los valores predeterminados.",
+        "result": null
+      }
+    ]
+  }
+}

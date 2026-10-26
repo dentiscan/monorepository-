@@ -1,0 +1,486 @@
+# BITÁCORA DE SESIÓN AUTÓNOMA EXTENDIDA — FLUJO DEL ODONTÓLOGO
+- **Fecha:** 24 de Octubre de 2026
+- **Hora de Inicio:** 15:30:00 (Hora local)
+- **Modo:** Sesión Autónoma Extendida Autorizada por el Product Owner
+- **Objetivo:** Implementación continua, progresiva, verificada y documentada de los módulos del Odontólogo (Checkpoints 01-B en adelante).
+
+---
+
+## 1. ESTADO INICIAL CONFIRMADO
+- **Commit Base:** `81a3b1c`
+- **Tag Base:** `checkpoint-odontologo-01-complete`
+- **Microservicios Docker:** 6 contenedores healthy (`dentiscan-gateway`, `dentiscan-professional`, `dentiscan-identity`, `dentiscan-subscription`, `dentiscan-clinic`, `dentiscan-postgres`).
+- **Pruebas Automatizadas Iniciales:**
+  - Backend: 40/40 tests PASSED.
+  - Flutter: 56/56 tests PASSED.
+  - Flutter Analyze: 0 issues.
+- **Historias Previamente Aprobadas:** HU0001, HU0002, HU0003, HU0004.
+- **Historias Validadas y Listas para Aprobación Formal del PO:** HU0041 (CA1–CA3 aprobados manualmente, CA4 verificado técnicamente).
+
+---
+
+## 2. REGISTRO CRONOLÓGICO DE ACTIVIDADES
+
+### [15:30] Inicio de Sesión y Planificación de Checkpoint 01-B
+- **Checkpoint Activo:** CHECKPOINT 01-B — HU0006 RECUPERACIÓN DE CUENTA DEL ODONTÓLOGO.
+- **Alcance HU0006:**
+  - CA1: Solicitud de código OTP de 6 dígitos al correo registrado.
+  - CA2: Validación de código OTP (caducidad de 15 minutos).
+  - CA3: Bloqueo temporal tras 5 intentos fallidos consecutivos de ingreso del OTP.
+  - CA4: Restablecimiento de contraseña con Argon2id, confirmación y posterior login con nueva clave.
+- **Pantallas Involucradas:**
+  - O-002: Recuperar Cuenta / Solicitud OTP.
+  - O-010 / O-011 / O-051 / O-052: Validación OTP, Nueva contraseña, Confirmación y Bloqueo Temporal.
+
+### [15:45] Checkpoint 01-B Completado y Verificado (HU0006)
+- **Migración Ejecutada:** `0004_create_password_reset_otps.py` aplicada exitosamente en `dentiscan-identity` y PostgreSQL (`identity_schema.password_reset_otps`).
+- **Endpoints Implementados:**
+  - `POST /api/v1/auth/forgot-password` (Solicitud de OTP de 6 dígitos con caducidad 15m).
+  - `POST /api/v1/auth/verify-otp` (Validación de OTP, conteo de intentos y bloqueo tras 5 fallos con HTTP 423).
+  - `POST /api/v1/auth/reset-password` (Cifrado con Argon2id, actualización de usuario y revocación de sesiones).
+- **Pantallas Flutter Creadas y Enlazadas:**
+  - `O002ForgotPasswordScreen` (`/forgot-password` - O-002).
+  - `O010VerifyOtpScreen` (`/verify-otp` - O-010).
+  - `O011ResetPasswordScreen` (`/reset-password` - O-011).
+  - `O051PasswordResetSuccessScreen` (`/reset-success` - O-051).
+  - `O052LockedScreen` (`/account-locked` - O-052).
+- **Pruebas Automatizadas:**
+  - Backend: 43/43 tests PASSED (+3 tests en `test_hu0006_password_recovery.py`).
+  - Frontend: 60/60 tests PASSED (+4 tests en `hu0006_password_recovery_test.dart`).
+  - Flutter Analyze: 0 issues.
+- **Documentación:** Generado `docs/checkpoints/ODONTOLOGO_CHECKPOINT_01B_RECUPERACION.md`.
+- **Git Commit & Tag:** `4a3c454` · `checkpoint-odontologo-01b-complete`.
+- **Estado de HU0006:** PENDIENTE DE VALIDACIÓN MANUAL POR EL PRODUCT OWNER.
+
+### [16:05] Checkpoint 02 Completado y Verificado (HU0039 & HU0026)
+- **Checkpoint Activo:** CHECKPOINT 02 — HU0039 Y HU0026 (INVITACIONES Y DIRECTORIO DE PACIENTES).
+- **Alcance Implementado:**
+  - **HU0039 (Modalidad A - Código Compartido Permanente de Clínica):**
+    - Sin vencimiento temporal por fecha.
+    - Límite exacto de 20 vinculaciones exitosas (`max_uses = 20`).
+    - Contador real de usos (`X / 20 Usados`) y barra de progreso.
+    - Bloqueo de reutilización al alcanzar 20/20 (`EXHAUSTED`).
+    - Pantalla de código QR grande (`O-091 · 1984:53086`) para escaneo presencial en clínica.
+  - **HU0039 (Modalidad B - Invitación Individual):**
+    - Código único (`INV-XXXXXXXX`) de uso único (`max_uses = 1`).
+    - Expiración a las 48 horas tras su emisión.
+    - Estados controlados: `ACTIVE`, `USED`, `EXPIRED`.
+    - Operaciones atómicas con `with_for_update()` en PostgreSQL para prevenir doble canje concurrente.
+  - **HU0026 (Directorio Integrado de Pacientes):**
+    - Ordenamiento alfabético estricto A-Z por defecto (`full_name ASC`) (CA4).
+    - Búsqueda en tiempo real por coincidencia de texto (CA1).
+    - Manejo de estado vacío sin resultados: `"No se encontraron pacientes para '$query'"` (CA2).
+    - Navegación al expediente clínico (CA3).
+    - Modal de filtros y ordenamiento (`O-017 · 1984:64815`).
+    - Historial de invitaciones con badges de estado (`O-092 · 1984:53114`).
+    - Generación rápida de nueva invitación (`O-153 · 1984:53157`).
+- **Migración Ejecutada:** `0002_create_clinic_invitations.py` aplicada exitosamente en `dentiscan-clinic` y PostgreSQL (`clinic_schema.clinic_invitations`).
+- **Endpoints Implementados:**
+  - `GET /api/v1/patients/directory?search=...` (directorio ordenado con filtro).
+  - `GET /api/v1/clinics/invitations/shared` (código permanente de clínica).
+  - `POST /api/v1/clinics/invitations/individual` (invitación individual con caducidad 48h).
+  - `GET /api/v1/clinics/invitations` (historial completo de invitaciones).
+  - `POST /api/v1/invitations/redeem` (canje atómico y vinculación a clínica).
+- **Pantallas Flutter Implementadas:**
+  - `O016PatientsDirectoryScreen` (`/patients` - O-016: 1984:64502).
+  - `O017PatientFiltersModal` (Modal BottomSheet - O-017: 1984:64815).
+  - `O090InvitePatientScreen` (`/patients/invite` - O-090: 1984:52978).
+  - `O091LinkingCodeScreen` (`/patients/qr` - O-091: 1984:53086).
+  - `O092InvitationsHistoryScreen` (`/patients/history` - O-092: 1984:53114).
+  - `QrCodeWidget` (Componente visual de código QR de alta fidelidad).
+- **Pruebas Automatizadas:**
+  - Backend: 47/47 tests PASSED (+4 tests en `test_hu0039_hu0026_invitations_directory.py`).
+  - Frontend: 66/66 tests PASSED (+6 tests en `hu0039_hu0026_patients_test.dart`).
+  - Flutter Analyze: 0 issues.
+- **Documentación:** Generado `docs/checkpoints/ODONTOLOGO_CHECKPOINT_02_INVITACIONES_DIRECTORIO.md`.
+- **Estado de HU0026 y HU0039:** PENDIENTE DE VALIDACIÓN MANUAL POR EL PRODUCT OWNER.
+- **Siguiente Tarea:** CHECKPOINT 03 — DASHBOARD Y FILTROS (HU0050 Y HU0051).
+
+### [16:25] Checkpoint 03 Completado y Verificado (HU0050 & HU0051)
+- **Checkpoint Activo:** CHECKPOINT 03 — DASHBOARD Y FILTROS (HU0050 Y HU0051).
+- **Alcance Implementado:**
+  - **HU0050 (Dashboard Clínico del Odontólogo):**
+    - Métricas reales calculadas desde PostgreSQL (`total_patients`, `pending_reviews`, `active_treatments`, `high_priority_cases`).
+    - Lista de casos con distinción explícita de prioridad manual (`is_manual_priority: true`, `Prioridad Alta (Manual)`), respetando la restricción de no simular IA.
+    - Estados vacíos dinámicos cuando no hay pacientes o cuando los filtros no arrojan resultados.
+    - Navegación al expediente clínico del paciente.
+  - **HU0051 (Filtros y Búsqueda de Casos en Dashboard):**
+    - Modal BottomSheet de filtros multidimensionales (`O-017 · 1984:64815`).
+    - Filtros por prioridad, estado de tratamiento y estado de pago.
+    - Ordenamiento por prioridad (`priority_desc`), nombre (`name_asc`) y casos recientes (`recent_desc`).
+    - Chips visuales de filtros activos con eliminación individual.
+    - Botón `"Limpiar filtros"` que restablece la lista inmediatamente (HU0050 CA4, HU0051 CA4).
+- **Migración Ejecutada:** `0005_add_clinical_status_to_patient_profiles.py` aplicada exitosamente en `dentiscan-identity` y PostgreSQL (`identity_schema.patient_profiles`).
+- **Endpoints Implementados:**
+  - `GET /api/v1/clinics/dashboard` (métricas reales y casos clínicos filtrables).
+  - `PATCH /api/v1/patients/{patient_id}/status` (actualización de prioridad y estados clínicos).
+  - `GET /internal/patients/by-clinic/{clinic_id}` (consulta interna enriquecida con estado clínico).
+- **Pantallas Flutter Implementadas:**
+  - `O005ClinicDashboardScreen` (`/dentist-dashboard` - O-005: 1984:49495 / 1984:82357).
+  - `O017DashboardFiltersModal` (Modal BottomSheet - O-017: 1984:64815).
+- **Pruebas Automatizadas:**
+  - Backend: 50/50 tests PASSED (+3 tests en `test_hu0050_hu0051_dashboard_filters.py`).
+  - Frontend: 69/69 tests PASSED (+3 tests en `hu0050_hu0051_dashboard_test.dart`).
+  - Flutter Analyze: 0 issues.
+- **Documentación:** Generado `docs/checkpoints/ODONTOLOGO_CHECKPOINT_03_DASHBOARD_FILTROS.md`.
+- **Estado de HU0050 y HU0051:** PENDIENTE DE VALIDACIÓN MANUAL POR EL PRODUCT OWNER.
+- **Siguiente Tarea:** CHECKPOINT 04 — PERFIL E HISTORIAL DEL PACIENTE (HU0052, HU0053, HU0057).
+
+### [16:40] Checkpoint 04 Completado y Verificado (HU0052, HU0053, HU0057)
+- **Checkpoint Activo:** CHECKPOINT 04 — PERFIL E HISTORIAL DEL PACIENTE (HU0052, HU0053, HU0057).
+- **Alcance Implementado:**
+  - **HU0052 (Perfil Clínico Completo del Paciente):**
+    - Carga completa de datos clínicos principales: identificación, balance, próxima visita, estado de tratamiento y badge manual de prioridad (CA1).
+    - Acciones rápidas enlazadas a Chat, Orden Clínica, Agendar Cita, Historial y Evolución 3D (CA2).
+    - Visualización de eventos clínicos recientes con enlace "Ver todo" (CA3).
+    - Protección estricta de aislamiento entre clínicas con HTTP 403 Forbidden y pantalla de acceso restringido en frontend (CA4).
+  - **HU0053 (Línea de Tiempo de Eventos Clínicos y Administrativos):**
+    - Cronología estricta de eventos (`created_at DESC`) (CA1).
+    - Clasificación en 6 tipos de eventos clínicos con chips de filtrado: Evaluación, Orden, Radiografía, Plan, Presupuesto, Pagos (CA2).
+    - Diálogo de inspección detallada de diagnósticos y descripciones (CA3).
+    - Botón flotante "+ Nuevo Evento" y endpoint atómico para incorporar eventos a la línea de tiempo (CA4).
+  - **HU0057 (Representación Evolutiva Dental y Estado de Piezas en FDI):**
+    - Mapeo esquemático de las 32 piezas dentales estándar FDI (18-11, 21-28, 48-41, 31-38) con estados registrados: Saludable, En Tratamiento, Programado y Alerta (CA1).
+    - Selección interactiva por pieza con modal de inspección, notas clínicas y actualización de estado (CA2).
+    - Indicadores cuantitativos de presupuesto aprobado y próxima cita (CA3).
+    - Disclaimer oficial y estricto de no IA: *"Representación esquemática de estados registrados en el historial clínico. No constituye una reconstrucción diagnóstica automatizada."* (CA4).
+- **Migración Ejecutada:** `0003_create_clinical_records_events_and_teeth.py` aplicada exitosamente en `dentiscan-clinic` y PostgreSQL (`clinic_schema.patient_medical_records`, `clinical_events`, `tooth_states`).
+- **Endpoints Implementados:**
+  - `GET /api/v1/patients/{patient_id}/profile` (perfil clínico completo y verificación de permisos).
+  - `PUT /api/v1/patients/{patient_id}/medical-record` (actualización de expediente médico).
+  - `GET /api/v1/patients/{patient_id}/timeline` (línea de tiempo cronológica con filtro).
+  - `POST /api/v1/patients/{patient_id}/timeline` (creación de evento clínico).
+  - `GET /api/v1/patients/{patient_id}/dental-evolution` (representación evolutiva 32 piezas FDI).
+  - `PATCH /api/v1/patients/{patient_id}/teeth/{tooth_number}` (actualización de pieza individual).
+  - `GET /internal/patients/{patient_id}` (resolución interna directa en identity_service).
+- **Pantallas Flutter Implementadas:**
+  - `O022PatientClinicalProfileScreen` (`/patients/:id` - O-022: 1984:74923).
+  - `O032ClinicalTimelineScreen` (`/patients/:id/timeline` - O-032: 1984:75028).
+  - `O057DentalEvolutionScreen` (`/patients/:id/dental-evolution` - O-057).
+- **Pruebas Automatizadas:**
+  - Backend: 53/53 tests PASSED (+3 tests en `test_hu0052_hu0053_hu0057_patient_records.py`).
+  - Frontend: 73/73 tests PASSED (+4 tests en `hu0052_hu0053_hu0057_patient_records_test.dart`).
+  - Flutter Analyze: 0 issues.
+- **Documentación:** Generado `docs/checkpoints/ODONTOLOGO_CHECKPOINT_04_PERFIL_HISTORIAL_DENTAL.md`.
+- **Estado de HU0052, HU0053 y HU0057:** PENDIENTE DE VALIDACIÓN MANUAL POR EL PRODUCT OWNER.
+- **Siguiente Tarea:** CHECKPOINT 05 — RADIOGRAFÍAS (HU0007, HU0014, HU0044, HU0027).
+
+### [16:55] Checkpoint 05 Completado y Verificado (HU0007, HU0014, HU0044, HU0027)
+- **Checkpoint Activo:** CHECKPOINT 05 — RADIOGRAFÍAS (HU0007, HU0014, HU0044, HU0027).
+- **Alcance Implementado:**
+  - **HU0007 (Anonimización de Radiografías Dentales):**
+    - Extracción de matriz de píxeles puros y despojo total de cabeceras DICOM/EXIF antes del almacenamiento físico (CA1, CA2).
+    - Almacenamiento seguro bajo hash SHA256 criptográfico (`anon_rad_<hash>_<uuid>.png`) (CA3).
+    - Marcado de consentimiento y trazabilidad de anonimización en base de datos (`is_anonymized = True`) (CA4).
+  - **HU0014 (Subida de Radiografías por el Odontólogo):**
+    - Acceso directo desde perfil de paciente a subida (`/patients/:id/radiographs/new`) (CA1).
+    - Aceptación exclusiva de formatos válidos (`.dcm`, `.jpg`, `.jpeg`, `.png`) y rechazo HTTP 400 de otros formatos (CA2).
+    - Validación y rechazo estricto de archivos mayores a 20 MB con HTTP 413 Payload Too Large (CA3).
+    - Previsualización inmediata en interfaz O-030 con notas clínicas asociadas (CA4).
+  - **HU0044 (Asociación a Paciente Correcto y Reasignación):**
+    - Paciente contextual precargado por defecto (CA1).
+    - Reasignación rápida mediante modal de pacientes (CA2).
+    - Reasignación de radiografías existentes mediante `PATCH /api/v1/radiographs/{radiograph_id}/reassign` con verificación de pertenencia clínica y aislamiento HTTP 403 (CA3).
+  - **HU0027 (Visualización y Galería Histórica con Zoom):**
+    - Galería histórica en grilla cronológica con miniaturas y detalles de captura (CA1).
+    - Visor a pantalla completa interactivo con `InteractiveViewer` que soporta zoom 1x a 5x y desplazamiento libre (CA2).
+    - Filtro por año (`Todos`, `2026`, `2025`) (CA3).
+    - Badge explícito "Sin análisis de IA ejecutado" (`ai_status: "NO_AI_ANALYSIS"`), respetando estrictamente la directiva de no simular inferencias falsas (CA4).
+- **Migración Ejecutada:** `0004_create_patient_radiographs.py` aplicada exitosamente en `dentiscan-clinic` y PostgreSQL (`clinic_schema.patient_radiographs`).
+- **Endpoints Implementados:**
+  - `POST /api/v1/radiographs/upload` (validación formato/tamaño, despojo EXIF, almacenamiento y DB).
+  - `PATCH /api/v1/radiographs/{radiograph_id}/reassign` (reasignación a otro paciente de la clínica).
+  - `GET /api/v1/patients/{patient_id}/radiographs` (galería con filtro opcional por año).
+  - `GET /api/v1/media/radiographs/{filename}` (servicio seguro de archivos anonimizados).
+  - `POST /internal/radiographs`, `GET /internal/patients/{patient_id}/radiographs`, `PATCH /internal/radiographs/{radiograph_id}/reassign` en `clinic_service`.
+- **Pantallas Flutter Implementadas:**
+  - `O030UploadRadiographScreen` (`/patients/:id/radiographs/new` - O-030).
+  - `O031RadiographsGalleryScreen` (`/patients/:id/radiographs` - O-031: 1984:64322).
+- **Pruebas Automatizadas:**
+  - Backend: 56/56 tests PASSED (+3 tests en `test_hu0007_hu0014_hu0044_hu0027_radiographs.py`).
+  - Frontend: 78/78 tests PASSED (+5 tests en `hu0007_hu0014_hu0044_hu0027_radiographs_test.dart`).
+  - Flutter Analyze: 0 issues.
+- **Documentación:** Generado `docs/checkpoints/ODONTOLOGO_CHECKPOINT_05_RADIOGRAFIAS.md`.
+- **Git Commit & Tag:** `9fcf1a4`, Tag `checkpoint-odontologo-05-complete`.
+- **Estado de HU0007, HU0014, HU0044 y HU0027:** PENDIENTE DE VALIDACIÓN MANUAL POR EL PRODUCT OWNER.
+- **Siguiente Tarea:** CHECKPOINT 06 — CATÁLOGO DE PRECIOS, ODONTOGRAMA Y ASIGNACIÓN DE TRATAMIENTOS (HU0031, HU0046, HU0023).
+
+### [17:15] Checkpoint 06 Completado y Verificado (HU0031, HU0046, HU0023)
+- **Checkpoint Activo:** CHECKPOINT 06 — CATÁLOGO DE PROCEDIMIENTOS, ODONTOGRAMA INTERACTIVO Y PLAN DE TRATAMIENTOS (HU0031, HU0046, HU0023).
+- **Alcance Implementado:**
+  - **HU0031 (Gestión del Catálogo de Precios de Procedimientos Clínicos):**
+    - Catálogo editable de procedimientos categorizados (Diagnóstico, Prevención, Restauración, Endodoncia, Periodoncia, Cirugía, Prótesis, Ortodoncia, Estética) con tarifas en Soles `PEN` (S/.) y duración estimada en minutos (CA1).
+    - Preservación estricta de precios históricos: modificaciones en el catálogo sólo impactan presupuestos/tratamientos futuros y nunca alteran los ya registrados (CA2).
+    - Modal O-080 responsivo para alta y edición de tarifas con advertencia de no retroactividad (CA3).
+    - Diálogo O-081 para desactivación lógica (`is_active = false`), impidiendo su selección en nuevos planes pero preservando registros previos (CA4).
+    - Auto-siembra de procedimientos base con precios de referencia si la clínica no tiene catálogo previo.
+  - **HU0046 (Visualización Interactiva del Odontograma):**
+    - Representación gráfica completa de las 32 piezas dentales permanentes según norma FDI (cuadrantes 1, 2, 3 y 4) (CA1).
+    - Selección interactiva individual y múltiple por pieza con conteo reactivo de piezas seleccionadas (CA2).
+    - Modal de asignación contextual con selección de caras dentales (Oclusal, Mesial, Distal, Vestibular, Palatina/Lingual, General) y vinculación al catálogo (CA3).
+    - Código cromático formal de estados clínicos (Saludable, En Tratamiento, Programado, Alerta) (CA4).
+  - **HU0023 (Asociación de Procedimientos y Plan de Tratamientos):**
+    - Asociación atómica de tratamientos a piezas dentales específicas con precio congelado (CA1, CA2).
+    - Actualización automática de estado en `ToothState` (`status: "IN_TREATMENT"`) e inserción de evento clínico en `ClinicalEvent` (`event_type: "TREATMENT_PLAN"`) (CA3).
+    - Modificación y eliminación individual de ítems de tratamiento con recálculo dinámico de costos sin alterar tarifas de catálogo (CA4).
+- **Migración Ejecutada:** `0005_create_clinic_procedures_and_patient_treatments.py` en `clinic_schema.clinic_procedures` y `clinic_schema.patient_treatments`.
+- **Endpoints Implementados:**
+  - `GET /api/v1/procedures` (catálogo filtrado por categoría y búsqueda).
+  - `POST /api/v1/procedures` (alta de procedimiento).
+  - `PUT /api/v1/procedures/{procedure_id}` (actualización de tarifas y datos).
+  - `DELETE /api/v1/procedures/{procedure_id}` (desactivación lógica).
+  - `GET /api/v1/patients/{patient_id}/treatments` (listado de tratamientos del plan).
+  - `POST /api/v1/patients/{patient_id}/treatments` (asignación atómica con sincronización de pieza y timeline).
+  - `PUT /api/v1/treatments/{treatment_id}` (modificación de notas y precio).
+  - `DELETE /api/v1/treatments/{treatment_id}` (eliminación individual de tratamiento).
+- **Pantallas Flutter Implementadas:**
+  - `O079PricingCatalogScreen` (`/procedures/pricing` - O-079: 1984:55964).
+  - `O080ProcedureModal` (O-080: 1984:56036).
+  - `O081DeleteProcedureDialog` (O-081: 1984:56051).
+  - `O046OdontogramScreen` (`/patients/:id/odontogram` - O-046).
+  - Integración en `O022PatientClinicalProfileScreen` y `app_router.dart`.
+- **Pruebas Automatizadas:**
+  - Backend: 59/59 tests PASSED (+3 tests en `test_hu0031_hu0046_hu0023_procedures_odontogram.py`).
+  - Frontend: 83/83 tests PASSED (+5 tests en `hu0031_hu0046_hu0023_procedures_odontogram_test.dart`).
+  - Flutter Analyze: 0 issues.
+- **Documentación:** Generado `docs/checkpoints/ODONTOLOGO_CHECKPOINT_06_CATALOGO_ODONTOGRAMA.md`.
+- **Git Commit & Tag:** `923dfc7`, Tag `checkpoint-odontologo-06-complete`.
+- **Estado de HU0031, HU0046 y HU0023:** PENDIENTE DE VALIDACIÓN MANUAL POR EL PRODUCT OWNER.
+- **Siguiente Tarea:** CHECKPOINT 07 — PRESUPUESTOS, PLANES DE TRATAMIENTO Y REPORTES FORMALES (HU0024, HU0048, HU0025, HU0047).
+
+### [17:40] Checkpoint 07 Completado y Verificado (HU0024, HU0048, HU0025, HU0047)
+- **Checkpoint Activo:** CHECKPOINT 07 — PRESUPUESTOS, PLANES DE TRATAMIENTO Y REPORTES FORMALES (HU0024, HU0048, HU0025, HU0047).
+- **Alcance Implementado:**
+  - **HU0024 (Consolidación de Costos y Generación de Presupuesto):**
+    - Consolidación automática de tratamientos validados del paciente con detalle por procedimiento (CA1).
+    - Edición flexible de precios y cantidades con recálculo dinámico e instantáneo de subtotales, descuentos y total a pagar en Soles `PEN` S/. (CA2).
+    - Incorporación de tratamientos manuales con notas justificativas clínicas y asignación a piezas dentales FDI (CA3).
+    - Versionado formal de presupuestos (`v1`, `v2`, etc.), conservando siempre la versión vigente y registrando actualizaciones (CA4).
+  - **HU0048 (Envío de Plan de Tratamiento y Presupuesto al Paciente):**
+    - Envío formal del presupuesto al paciente con confirmación, transición a estado `SENT` y registro de `sent_at` (CA1).
+    - Visualización detallada de procedimientos, piezas dentales, precios y total vigente (CA2).
+    - Incorporación automática de evento clínico en `ClinicalEvent` (`event_type: "BUDGET_SENT"`) y opción de PDF descargable asociado (CA3).
+    - Diferenciación clara de la versión vigente respecto a versiones previas (CA4).
+  - **HU0025 (Exportación de Reporte del Análisis y Plan de Tratamiento en PDF):**
+    - Reporte clínico estructurado con membrete de la clínica, odontólogo con número COP, desglose completo de tratamientos, diagnóstico y presupuesto (CA1).
+    - Descarga directa de documento formal en HTML/PDF disponible en el dispositivo (CA2).
+    - Capacidad de compartir mediante opciones estructuradas (chat del paciente, correo electrónico) preservando el contenido (CA3).
+    - Trazabilidad con fecha de emisión, versión y firma hash criptográfica `DS-BUD-...` (CA4).
+  - **HU0047 (Descarga de Reporte del Análisis Radiográfico Validado):**
+    - Generación de ficha técnica de imagen radiográfica validada con observaciones del especialista (CA1).
+    - Versionado formal y fecha de validación (CA2).
+    - Descarga directa en el dispositivo (CA3).
+    - Cumplimiento ético y legal estricto sin diagnósticos de IA simulados (`ai_status: "NO_AI_ANALYSIS"`), firma hash criptográfica `DS-RAD-...` y trazabilidad institucional (CA4).
+- **Migración Ejecutada:** `0006_create_budgets_and_treatment_plans.py` en `clinic_schema.treatment_budgets` y `clinic_schema.budget_items`.
+- **Endpoints Implementados:**
+  - `POST /api/v1/patients/{patient_id}/budgets` (consolidar o crear presupuesto).
+  - `GET /api/v1/patients/{patient_id}/budgets` (listar presupuestos del paciente).
+  - `GET /api/v1/budgets/{budget_id}` (detalle de presupuesto).
+  - `PUT /api/v1/budgets/{budget_id}` (actualizar y recalcular presupuesto con nueva versión).
+  - `POST /api/v1/budgets/{budget_id}/send` (enviar al paciente y registrar en timeline).
+  - `PATCH /api/v1/budgets/{budget_id}/status` (cambiar estado a APPROVED o REJECTED).
+  - `GET /api/v1/budgets/{budget_id}/report` (reporte estructurado con membrete y COP).
+  - `GET /api/v1/budgets/{budget_id}/export` (descarga de documento formal).
+  - `GET /api/v1/radiographs/{radiograph_id}/report` (ficha radiográfica validada).
+  - `GET /api/v1/radiographs/{radiograph_id}/report/download` (descarga de ficha radiográfica).
+- **Pantallas Flutter Implementadas:**
+  - `O050BudgetConsolidationScreen` (`/patients/:id/budget` - O-050).
+  - `O051TreatmentPlanReportScreen` (`/patients/:id/reports/treatment-plan/:budgetId` & `.../radiograph/:radId` - O-051).
+  - Integración en `O022PatientClinicalProfileScreen` y `app_router.dart`.
+- **Pruebas Automatizadas:**
+  - Backend: 62/62 tests PASSED (+3 tests en `test_hu0024_hu0048_hu0025_hu0047_budgets_reports.py`).
+  - Frontend: 88/88 tests PASSED (+5 tests en `hu0024_hu0048_hu0025_hu0047_budgets_reports_test.dart`).
+  - Flutter Analyze: 0 issues.
+- **Documentación:** Generado `docs/checkpoints/ODONTOLOGO_CHECKPOINT_07_PRESUPUESTOS_REPORTES.md`.
+- **Git Commit & Tag:** `4aa635b`, Tag `checkpoint-odontologo-07-complete`.
+- **Estado de HU0024, HU0048, HU0025 y HU0047:** PENDIENTE DE VALIDACIÓN MANUAL POR EL PRODUCT OWNER.
+- **Siguiente Tarea:** CHECKPOINT 08 — AGENDA, HORARIOS Y GESTIÓN DE CITAS CLÍNICAS (HU0030, HU0056, HU0063).
+
+### [18:05] Checkpoint 08 Completado y Verificado (HU0030, HU0056, HU0063)
+- **Checkpoint Activo:** CHECKPOINT 08 — AGENDA, HORARIOS Y GESTIÓN DE CITAS CLÍNICAS (HU0030, HU0056, HU0063).
+- **Alcance Implementado:**
+  - **HU0030 (Agendamiento de Citas del Odontólogo):**
+    - Agendamiento de citas con validación de paciente, tipo de cita (`EVALUACION`, `TRATAMIENTO`, `CONTROL`, `URGENCIA`), motivo y fecha (CA1).
+    - Despliegue de agenda en orden cronológico con badges de estado (`PROGRAMADA`, `CONFIRMADA`, `ATENDIDA`, `CANCELADA`) (CA2).
+    - Prevención algorítmica estricta de cruce / solapamiento horario (`start_time < new_end AND end_time > new_start`) retornando `HTTP 409 CONFLICT` con mensaje descriptivo (CA3).
+    - Reprogramación con no-solapamiento y cancelación con motivo obligatorio liberando de inmediato el intervalo horario e incorporando eventos a `ClinicalEvent` (CA4).
+  - **HU0056 (Filtros Avanzados de Agenda):**
+    - Filtro por estado de cita (`PROGRAMADA`, `CONFIRMADA`, `ATENDIDA`, `CANCELADA`) (CA1).
+    - Filtro por tipo de atención (`EVALUACION`, `TRATAMIENTO`, `CONTROL`, `URGENCIA`) (CA2).
+    - Filtro por bloques horarios `MANANA` (< 13:00), `TARDE` (13:00-19:00), `NOCHE` (>= 19:00) con chips de acceso rápido (CA3).
+    - Modal de filtros avanzados O-061 y limpieza rápida de filtros restaurando vista diaria completa (CA4).
+  - **HU0063 (Ajustes de Clínica, Mapa y Horarios de Atención):**
+    - Modificación de nombre comercial, dirección, ciudad, distrito y referencia con confirmación inmediata (CA1).
+    - Configuración de matriz semanal completa de horarios (Lunes a Domingo) con rangos de apertura/cierre y estado abierto/cerrado (CA2).
+    - Gestión de excepciones y feriados institucionales (CA3).
+    - Geolocalización con coordenadas GPS (latitud y longitud) y previsualización interactiva de mapa (CA4).
+- **Migración Ejecutada:** `0007_create_appointments.py` en `clinic_schema.appointments`.
+- **Endpoints Implementados:**
+  - `POST /api/v1/appointments` (creación de cita con prevención de solapamiento HTTP 409).
+  - `GET /api/v1/appointments` (consulta con filtros combinados de fecha, estado, tipo y bloque horario).
+  - `GET /api/v1/appointments/{id}` (detalle de cita).
+  - `PUT /api/v1/appointments/{id}` (reprogramación validando no-cruce).
+  - `PATCH /api/v1/appointments/{id}/cancel` (cancelación y liberación de horario).
+  - `PATCH /api/v1/appointments/{id}/status` (actualización de estado a CONFIRMADA / ATENDIDA).
+  - `GET /api/v1/clinics/my-clinic` (detalle completo de clínica, ubicación y horarios).
+  - `PUT /api/v1/clinics/my-clinic` (actualización de dirección y coordenadas GPS).
+  - `PUT /api/v1/clinics/my-clinic/schedules` (actualización de horarios semanales y excepciones/feriados).
+- **Pantallas Flutter Implementadas:**
+  - `O018AppointmentsAgendaScreen` (`/appointments` - O-018: 1984:83492).
+  - `O061AgendaFiltersModal` (O-061).
+  - `O063ClinicSettingsScreen` (`/settings/clinic` - O-029: 1984:55199, 1984:55333).
+  - Enlace en `O022PatientClinicalProfileScreen` y rutas en `app_router.dart`.
+- **Pruebas Automatizadas:**
+  - Backend: 66/66 tests PASSED (+4 tests en `test_hu0030_hu0056_hu0063_appointments_clinic.py`).
+  - Frontend: 93/93 tests PASSED (+5 tests en `hu0030_hu0056_hu0063_appointments_clinic_test.dart`).
+  - Flutter Analyze: 0 issues.
+- **Documentación:** Generado `docs/checkpoints/ODONTOLOGO_CHECKPOINT_08_AGENDA_CLINICA.md`.
+- **Git Commit & Tag:** `checkpoint-odontologo-08-complete`.
+### [18:25] Checkpoint 09 Completado y Verificado (HU0028, HU0054, HU0061)
+- **Checkpoint Activo:** CHECKPOINT 09 — COMUNICACIÓN CLÍNICA, CHAT SEGURO, ÓRDENES Y NOTIFICACIONES (HU0028, HU0054, HU0061).
+- **Alcance Implementado:**
+  - **HU0028 (Canal de Chat Seguro Odontólogo-Paciente):**
+    - Canal de mensajería encriptado y seguro vinculado al expediente clínico del paciente con badge de seguridad (CA1).
+    - Despliegue de burbujas diferenciadas por rol (Odontólogo a la derecha en tono Teal; Paciente a la izquierda con avatar) (CA2).
+    - Marcas de lectura bidireccionales y contadores de mensajes no leídos (`unread_count_dentist`, `unread_count_patient`) (CA3).
+    - Mensajería auditada vinculada formalmente a la historia clínica (CA4).
+  - **HU0054 (Emisión de Órdenes Clínicas de Pago al Chat):**
+    - Emisión formal de órdenes de pago con concepto, monto en Soles `PEN` S/., notas opcionales e identificador correlativo `ORD-2026-XXXX` (CA1).
+    - Inyección automática en la conversación con tarjeta de pago interactiva mostrando concepto, total formateado y chip de estado (`PENDING`, `PAID`, `CANCELLED`) (CA2).
+    - Modificación de monto y concepto previo al pago del paciente y registro de medio de pago al completarse (CA3).
+    - Creación de evento de auditoría `CLINICAL_ORDER_ISSUED` en el historial clínico `ClinicalEvent` (CA4).
+  - **HU0061 (Centro de Notificaciones Unificado):**
+    - Centro de notificaciones unificado agregando eventos de chat, recordatorios de citas, presupuestos y órdenes de pago (CA1).
+    - Contador de no leídas con badge en AppBar y filtrado por chips "Todas" / "No leídas" (CA2).
+    - Botón de lectura masiva "Leer todas" y marcado automático individual al interactuar (CA3).
+    - Deep navigation contextual con un toque hacia el recurso de origen (`/chat/:patientId`, `/appointments`, `/patients/:id/budget`) (CA4).
+- **Migración Ejecutada:** `0008_create_chat_orders_notifications.py` en esquemas `clinic_schema.chat_threads`, `clinic_schema.chat_messages`, `clinic_schema.clinical_orders`, `clinic_schema.user_notifications`.
+- **Endpoints Implementados:**
+  - `GET /api/v1/chat/threads` (hilos de chat de la clínica).
+  - `GET /api/v1/patients/{patient_id}/chat` (detalle del chat con el paciente y mensajes).
+  - `POST /api/v1/patients/{patient_id}/chat/messages` (envío de mensajes odontólogo/paciente).
+  - `PATCH /api/v1/chat/threads/{thread_id}/read` (marcar hilo como leído).
+  - `POST /api/v1/patients/{patient_id}/orders` (emisión de orden clínica e inyección a chat).
+  - `GET /api/v1/patients/{patient_id}/orders` (listado de órdenes del paciente).
+  - `GET /api/v1/orders/{order_id}` (detalle de orden clínica).
+  - `PUT /api/v1/orders/{order_id}` (modificación de monto previo al pago).
+  - `PATCH /api/v1/orders/{order_id}/status` (actualización de estado y medio de pago).
+  - `GET /api/v1/notifications` (notificaciones con filtro unread_only y conteo).
+  - `POST /api/v1/notifications` (emisión de notificación).
+  - `PATCH /api/v1/notifications/{notification_id}/read` (marcar notificación individual).
+  - `POST /api/v1/notifications/read-all` (marcar todas como leídas).
+- **Pantallas Flutter Implementadas:**
+  - `O070PatientChatScreen` (`/chat/:patientId` - O-070).
+  - `O071CreateClinicalOrderModal` (O-071).
+  - `O008NotificationsCenterScreen` (`/notifications` - O-008: 1984:82704).
+  - Enlaces de acción en `O022PatientClinicalProfileScreen` y rutas en `app_router.dart`.
+- **Pruebas Automatizadas:**
+  - Backend: 69/69 tests PASSED (+3 tests en `test_hu0028_hu0054_hu0061_chat_orders_notifications.py`).
+  - Frontend: 97/97 tests PASSED (+4 tests en `hu0028_hu0054_hu0061_communications_test.dart`).
+  - Flutter Analyze: 0 issues.
+- **Documentación:** Generado `docs/checkpoints/ODONTOLOGO_CHECKPOINT_09_COMUNICACION_ORDENES_NOTIFICACIONES.md`.
+- **Git Commit & Tag:** `checkpoint-odontologo-09-complete`.
+- **Estado de HU0028, HU0054 y HU0061:** PENDIENTE DE VALIDACIÓN MANUAL POR EL PRODUCT OWNER.
+- **Siguiente Tarea:** CHECKPOINT 10 — PAGOS Y FINANZAS (HU0058, HU0059).
+
+### [18:45] Checkpoint 10 Completado y Verificado (HU0058, HU0059)
+- **Checkpoint Activo:** CHECKPOINT 10 — REGISTRO DE PAGOS, COMPROBANTES CLÍNICOS Y DASHBOARD FINANCIERO (HU0058, HU0059).
+- **Alcance Implementado:**
+  - **HU0058 (Registro de Pagos y Comprobantes Clínicos):**
+    - Modal de registro de pago clínico (`O-073`) con soporte multidivisa/métodos locales (`YAPE`, `PLIN`, `TARJETA`, `EFECTIVO`, `TRANSFERENCIA`) e ingreso de monto en soles `PEN` (CA1).
+    - Liquidación atómica de órdenes clínicas vinculadas (`order_id`), sellando la orden con estado `PAGADA` y sincronizando el estado `PAID` en la tarjeta de chat interactiva del paciente (CA2).
+    - Emisión formal de comprobante / recibo digital (`O-075`) con código único correlativo (`REC-2026-XXXXX-XXXX`), fecha, desglose de concepto, método y sello criptográfico institucional de auditoría (CA3).
+    - Descuento automático del saldo pendiente del paciente (`current_balance`), registro de evento `PAYMENT_RECEIVED` en la línea de tiempo clínica (`ClinicalEvent`) y emisión de notificación al odontólogo (CA4).
+    - Pantalla de historial de pagos del paciente (`O-074 · /patients/:id/payments`) con filtros por método y acceso a comprobantes.
+  - **HU0059 (Dashboard Financiero de la Clínica):**
+    - Pantalla de control y balance financiero (`O-025 / O-026 · /finances`) con tarjetas de métricas en tiempo real: ingresos totales recaudados, saldo por cobrar acumulado de pacientes, transacciones completadas y ticket promedio (CA1).
+    - Selector multidimensional de período temporal (`today`, `this_week`, `this_month`, `this_year`, `all`) recalculando métricas de caja en tiempo real (CA2).
+    - Desglose porcentual y monetario por canal de cobro (`Yape`, `Plin`, `Tarjeta`, `Efectivo`, `Transferencia`) con indicadores gráficos visuales (CA3).
+    - Gráfico cronológico de flujo de caja diario / tendencias de ingresos del período y lista de cuentas pendientes por cobrar (CA4).
+    - Exportación formal contable imprimible con membrete clínico institucional (`GET /api/v1/finances/export`).
+- **Migración Ejecutada:** `0009_create_payments_and_finances.py` aplicada exitosamente en `dentiscan-clinic` y PostgreSQL (`clinic_schema.payment_transactions`).
+- **Endpoints Implementados:**
+  - `POST /api/v1/payments` (registro de pago, liquidación de orden y recibo digital).
+  - `GET /api/v1/patients/{patient_id}/payments` (historial de pagos del paciente con filtro de método).
+  - `GET /api/v1/payments/{payment_id}/receipt` (recibo formal con hash de verificación).
+  - `GET /api/v1/finances/summary` (resumen financiero por período y cuentas por cobrar).
+  - `GET /api/v1/finances/export` (exportación de reporte formal contable en HTML imprimible).
+- **Pantallas Flutter Implementadas:**
+  - `O073PaymentRegistrationModal` (Modal de Registro de Pagos - O-073).
+  - `O074PatientPaymentHistoryScreen` (`/patients/:id/payments` - O-074).
+  - `O075PaymentReceiptModal` (Comprobante / Recibo Clínico Digital - O-075).
+  - `O025FinancialDashboardScreen` (`/finances` - O-025 / O-026).
+  - Acciones conectadas en `O022PatientClinicalProfileScreen` y rutas en `app_router.dart`.
+- **Pruebas Automatizadas:**
+  - Backend: 72/72 tests PASSED (+3 tests en `test_hu0058_hu0059_payments_finances.py`).
+  - Frontend: 101/101 tests PASSED (+4 tests en `hu0058_hu0059_payments_finances_test.dart`).
+  - Flutter Analyze: 0 issues.
+- **Documentación:** Generado `docs/checkpoints/ODONTOLOGO_CHECKPOINT_10_PAGOS_FINANZAS.md`.
+- **Git Commit & Tag:** `checkpoint-odontologo-10-complete`.
+- **Estado de HU0058 y HU0059:** PENDIENTE DE VALIDACIÓN MANUAL POR EL PRODUCT OWNER.
+- **Siguiente Tarea:** CHECKPOINT 11 — SUSCRIPCIONES DE CLÍNICA Y AJUSTES FINALES (HU0034, HU0035, HU0036, HU0037, HU0038, HU0062, HU0064).
+
+### [19:10] Checkpoint 11 Completado y Verificado (HU0034, HU0035, HU0036, HU0037, HU0038, HU0062, HU0064)
+- **Checkpoint Activo:** CHECKPOINT 11 — SUSCRIPCIONES DE CLÍNICA Y AJUSTES FINALES (HU0034, HU0035, HU0036, HU0037, HU0038, HU0062, HU0064).
+- **Alcance Implementado:**
+  - **HU0034 (Indicador de Vigencia de Período de Prueba):**
+    - Despliegue de banner TRIAL dinámico en Dashboard O-005 con días restantes y badge informativo (CA1).
+    - Advertencia visual en tono ámbar/rojo al restar 3 días o menos para expiración (CA2).
+    - Ocultamiento inteligente del banner para odontólogos con suscripción de pago activa (CA3).
+    - Manejo de expiración con transición automática a modo sólo lectura (CA4).
+  - **HU0035 (Selección de Planes de Suscripción):**
+    - Catálogo comercial en Figma O-084 (`/settings/subscription/plans`) con Plan Profesional Mensual (S/ 79.00 / mes) y Plan Clínica Anual (S/ 790.00 / año - Ahorra 2 meses) (CA1).
+    - Desglose de características clínicas: radiografías, odontograma 3D, chat seguro, reportes y múltiples sillones dentales (CA2).
+    - Selección interactiva y navegación fluida a pasarela de pago (CA3).
+  - **HU0036 (Pasarela de Pago y Activación Inmediata):**
+    - Formulario de checkout O-085 con datos fiscales y tarjeta de crédito (CA1).
+    - Simulación de rechazo bancario para tarjetas terminadas en 0002 con HTTP 402 y mensaje de orientación (CA2).
+    - Tokenización y cobro exitoso para tarjetas válidas, activando vigencia (+1 mes/+1 año) y levantando de inmediato el modo lectura (CA3).
+    - Emisión de factura electrónica con correlativo formal SUNAT `FAC-2026-XXXX` (CA4).
+  - **HU0037 (Historial de Facturación Electrónica):**
+    - Listado de facturas de suscripción emitidas en Figma O-086 (`/settings/subscription/invoices`) (CA1).
+    - Modal de detalle con desglose de Base Imponible, I.G.V. (18%) y Total Pagado (CA2).
+    - Descarga e inspección de comprobante fiscal en formato PDF / HTML conforme a normativa SUNAT (CA3).
+  - **HU0038 (Bloqueo de Funcionalidad al Expirar Suscripción):**
+    - Activación de `is_read_only = true` al expirar la vigencia (CA1).
+    - Despliegue de banner de bloqueo con candado e impedimento de creación de nuevos diagnósticos o mutaciones clínicas (CA2).
+    - Preservación íntegra de lectura y consulta de historias clínicas históricas (CA3).
+    - Desbloqueo y reactivación instantánea al procesar el pago (CA4).
+  - **HU0062 (Perfil del Odontólogo y Configuración de Especialidad):**
+    - Edición de nombres, colegiatura COP protegida y selector de especialidades odontológicas en Figma O-088 (`/settings/profile`) (CA1).
+    - Teléfono secundario y biografía profesional (CA2).
+    - Control de visibilidad de email y teléfono para pacientes (CA3).
+    - Validación estricta de obligatoriedad de campos (CA4).
+  - **HU0064 (Preferencias y Configuración del Sistema):**
+    - Selector de tema visual (Sistema, Claro, Oscuro) en Figma O-089 (`/settings/preferences`) (CA1).
+    - Toggles de notificaciones push, email y recordatorios automáticos de citas (CA2).
+    - Modal con el Protocolo de Privacidad y Términos conforme a la Ley N° 29733 (CA3).
+    - Botón de restablecimiento de preferencias a los valores por defecto (CA4).
+- **Migraciones Ejecutadas:**
+  - `subscription_service`: `0003_plans_payments_invoices.py` en `subscription_schema.subscription_payments` y `subscription_schema.subscription_invoices`.
+  - `professional_service`: `0003_specialty_and_bio.py` en `professional_schema.professionals`.
+  - `identity_service`: `0006_user_preferences.py` en `identity_schema.user_preferences`.
+- **Endpoints Implementados:**
+  - `GET /api/v1/subscriptions/current`, `GET /api/v1/subscriptions/plans`, `POST /api/v1/subscriptions/checkout`, `GET /api/v1/subscriptions/invoices`, `GET /api/v1/subscriptions/invoices/{id}/download`, `POST /api/v1/subscriptions/simulate-expiry`.
+  - `GET /api/v1/dentist/profile`, `PUT /api/v1/dentist/profile`.
+  - `GET /api/v1/account/preferences`, `PUT /api/v1/account/preferences`, `POST /api/v1/account/preferences/reset`.
+- **Pantallas Flutter Implementadas:**
+  - `O005TrialBannerWidget`, `O084SubscriptionPlansScreen`, `O085SubscriptionCheckoutScreen`, `O086SubscriptionInvoicesScreen`, `O088DentistProfileScreen`, `O089PreferencesScreen`.
+- **Pruebas Automatizadas:**
+  - Backend: 78/78 tests PASSED (+6 tests en `test_hu0034_to_hu0038_subscriptions.py`).
+  - Frontend: 107/107 tests PASSED (+6 tests en `hu0034_to_hu0038_subscriptions_test.dart`).
+  - Flutter Analyze: 0 issues.
+- **Documentación:** Generado `docs/checkpoints/ODONTOLOGO_CHECKPOINT_11_SUSCRIPCIONES_AJUSTES.md`.
+- **Git Commit & Tag:** `checkpoint-odontologo-11-complete`.
+- **Estado de HU0034, HU0035, HU0036, HU0037, HU0038, HU0062, HU0064:** PENDIENTE DE VALIDACIÓN MANUAL POR EL PRODUCT OWNER.
+
+---
+
+## 3. Estado Final de la Sesión Autónoma
+- **Total de Checkpoints Ejecutados:** 11 de 11 (100% completados).
+- **Historias de Usuario Cubiertas:** HU0006, HU0039, HU0026, HU0050, HU0051, HU0052, HU0053, HU0057, HU0007, HU0014, HU0044, HU0027, HU0031, HU0046, HU0023, HU0024, HU0048, HU0025, HU0047, HU0030, HU0056, HU0063, HU0028, HU0054, HU0061, HU0058, HU0059, HU0034, HU0035, HU0036, HU0037, HU0038, HU0062, HU0064.
+- **Total de Pruebas Automatizadas:**
+  - Backend (Pytest): **78/78 PASSED (100%)**.
+  - Frontend (Flutter Test): **107/107 PASSED (100%)**.
+  - Flutter Analyze: **0 issues**.
+- **Declaración Institucional:** Todas las historias implementadas permanecen **PENDIENTES DE VALIDACIÓN MANUAL DEL PRODUCT OWNER**.

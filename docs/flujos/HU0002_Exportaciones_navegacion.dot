@@ -1,0 +1,28 @@
+digraph G {
+  graph [label="HU0002 — Navegación comprobada en EXPORTACIONES (Figma)", labelloc=t, fontsize=19, fontname="DejaVu Sans", bgcolor="white", pad=0.3, ranksep=0.65, nodesep=0.35];
+  node [shape=box, style="rounded,filled", fillcolor="#EDF4FB", color="#57779A", fontname="DejaVu Sans", fontsize=10, margin="0.15,0.12"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#5B6570"];
+  A [label="O-001 · Acceso 1\n1984:54726"];
+  B [label="O-015 · Registro 2\n1984:54826", fillcolor="#DBEFE9"];
+  C [label="O-015 · Registro 1\nConsentimiento", fillcolor="#DBEFE9"];
+  D [label="O-029 · Consultorio / ubicación"];
+  E [label="Horario de Atención · Mobile"];
+  F [label="O-126 · Periodo de prueba"];
+  G [label="O-005 · Panel clínico"];
+  H [label="O-046 · COP inválido",fillcolor="#FFF3E5"];
+  I [label="O-047 · Clínica incompleta",fillcolor="#FFF3E5"];
+  A -> B [label="Registrarse"];
+  B -> C [label="Consentimiento"];
+  B -> D [label="Mapa"];
+  B -> E [label="Horario"];
+  C -> D [label="Mapa"];
+  C -> E [label="Horario"];
+  D -> B [label="Editar"];
+  E -> B [label="Guardar"];
+  B -> F [label="Crear cuenta"];
+  C -> F [label="Crear cuenta"];
+  F -> G [label="Continuar"];
+  A -> G [label="Login"];
+  H -> B [label="Corregir"];
+  I -> B [label="Completar"];
+}

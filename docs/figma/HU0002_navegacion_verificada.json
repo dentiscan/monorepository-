@@ -1,0 +1,136 @@
+{
+  "file_url": "https://www.figma.com/design/mmLaP2T5yfYsRBc6Z6oshL/TP1-FIGMA?node-id=1984-292",
+  "page_name": "EXPORTACIONES",
+  "page_node": "1984:292",
+  "reviewed_story": "HU0002",
+  "screen_count_in_page": 404,
+  "notes": [
+    "La pagina EXPORTACIONES contiene flujos divididos y botones conectados.",
+    "La revisión cubre el subflujo HU0002 y no todas las pantallas.",
+    "La pantalla PROTOTIPO es secundaria.",
+    "Una reaccion de Figma no reemplaza logica de validacion ni persistencia."
+  ],
+  "nodes": [
+    {
+      "id": "1984:54726",
+      "name": "O-001 · Acceso del odontólogo 1",
+      "url": "https://www.figma.com/design/mmLaP2T5yfYsRBc6Z6oshL/TP1-FIGMA?node-id=1984-54726"
+    },
+    {
+      "id": "1984:54826",
+      "name": "O-015 · Registra tu Clínica 2",
+      "url": "https://www.figma.com/design/mmLaP2T5yfYsRBc6Z6oshL/TP1-FIGMA?node-id=1984-54826"
+    },
+    {
+      "id": "1984:54933",
+      "name": "O-015 · Registra tu Clínica 1",
+      "url": "https://www.figma.com/design/mmLaP2T5yfYsRBc6Z6oshL/TP1-FIGMA?node-id=1984-54933"
+    },
+    {
+      "id": "1984:55199",
+      "name": "O-029 · Consultorio Toñodent 1",
+      "url": "https://www.figma.com/design/mmLaP2T5yfYsRBc6Z6oshL/TP1-FIGMA?node-id=1984-55199"
+    },
+    {
+      "id": "1984:55333",
+      "name": "Horarios de Atención · Mobile 1",
+      "url": "https://www.figma.com/design/mmLaP2T5yfYsRBc6Z6oshL/TP1-FIGMA?node-id=1984-55333"
+    },
+    {
+      "id": "1984:55322",
+      "name": "O-126 · Periodo de prueba 1",
+      "url": "https://www.figma.com/design/mmLaP2T5yfYsRBc6Z6oshL/TP1-FIGMA?node-id=1984-55322"
+    },
+    {
+      "id": "1984:49495",
+      "name": "O-005 · Panel clínico 1",
+      "url": "https://www.figma.com/design/mmLaP2T5yfYsRBc6Z6oshL/TP1-FIGMA?node-id=1984-49495"
+    },
+    {
+      "id": "1984:55225",
+      "name": "O-046 · Validación profesional 1",
+      "url": "https://www.figma.com/design/mmLaP2T5yfYsRBc6Z6oshL/TP1-FIGMA?node-id=1984-55225"
+    },
+    {
+      "id": "1984:55269",
+      "name": "O-047 · Datos de la clínica 1",
+      "url": "https://www.figma.com/design/mmLaP2T5yfYsRBc6Z6oshL/TP1-FIGMA?node-id=1984-55269"
+    }
+  ],
+  "verified_on_click_edges": [
+    {
+      "source_id": "1984:54726",
+      "target_id": "1984:54826",
+      "control": "Registrarse como Odontólogo"
+    },
+    {
+      "source_id": "1984:54826",
+      "target_id": "1984:54933",
+      "control": "Consentimiento informado"
+    },
+    {
+      "source_id": "1984:54826",
+      "target_id": "1984:55199",
+      "control": "selector-pill"
+    },
+    {
+      "source_id": "1984:54826",
+      "target_id": "1984:55333",
+      "control": "input-box"
+    },
+    {
+      "source_id": "1984:54826",
+      "target_id": "1984:55322",
+      "control": "crear-cuenta-btn"
+    },
+    {
+      "source_id": "1984:54933",
+      "target_id": "1984:55199",
+      "control": "selector-pill"
+    },
+    {
+      "source_id": "1984:54933",
+      "target_id": "1984:55333",
+      "control": "input-box"
+    },
+    {
+      "source_id": "1984:54933",
+      "target_id": "1984:55322",
+      "control": "crear-cuenta-btn"
+    },
+    {
+      "source_id": "1984:55199",
+      "target_id": "1984:54826",
+      "control": "Editar ubicación u horarios"
+    },
+    {
+      "source_id": "1984:55333",
+      "target_id": "1984:54826",
+      "control": "Guardar Horarios"
+    },
+    {
+      "source_id": "1984:55322",
+      "target_id": "1984:49495",
+      "control": "crear-cuenta-btn"
+    },
+    {
+      "source_id": "1984:54726",
+      "target_id": "1984:49495",
+      "control": "login-button"
+    },
+    {
+      "source_id": "1984:55225",
+      "target_id": "1984:54826",
+      "control": "Corregir COP"
+    },
+    {
+      "source_id": "1984:55269",
+      "target_id": "1984:54826",
+      "control": "Completar clínica"
+    }
+  ],
+  "unverified_conditional_edges": [
+    "crear-cuenta-btn -> O-046 ante COP invalido",
+    "crear-cuenta-btn -> O-047 ante clinica incompleta"
+  ]
+}

@@ -1,0 +1,214 @@
+name: dentiscan-stack
+
+services:
+  # ============================================================================
+  # PostgreSQL 16 Database
+  # ============================================================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: dentiscan-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      GATEWAY_DB_PASS: ${GATEWAY_DB_PASS}
+      IDENTITY_DB_PASS: ${IDENTITY_DB_PASS}
+      PROF_DB_PASS: ${PROF_DB_PASS}
+      CLINIC_DB_PASS: ${CLINIC_DB_PASS}
+      SUBS_DB_PASS: ${SUBS_DB_PASS}
+    volumes:
+      - dentiscan_pgdata:/var/lib/postgresql/data
+      - ./base_de_datos/01_init.sh:/docker-entrypoint-initdb.d/01_init.sh:ro
+    networks:
+      - dentiscan_db_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ============================================================================
+  # Identity Service (Port 8001 - Internal)
+  # ============================================================================
+  identity-service:
+    build:
+      context: ./backend/identity_service
+      dockerfile: Dockerfile
+    container_name: dentiscan-identity
+    restart: unless-stopped
+    environment:
+      SERVICE_PORT: ${IDENTITY_PORT:-8001}
+      DATABASE_URL: postgresql+psycopg2://identity_user:${IDENTITY_DB_PASS}@postgres:5432/${POSTGRES_DB}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - dentiscan_internal_net
+      - dentiscan_db_net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ============================================================================
+  # Professional Service (Port 8002 - Internal)
+  # ============================================================================
+  professional-service:
+    build:
+      context: ./backend/professional_service
+      dockerfile: Dockerfile
+    container_name: dentiscan-professional
+    restart: unless-stopped
+    environment:
+      SERVICE_PORT: ${PROFESSIONAL_PORT:-8002}
+      DATABASE_URL: postgresql+psycopg2://prof_user:${PROF_DB_PASS}@postgres:5432/${POSTGRES_DB}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET}
+      COP_VALIDATION_REGEX: ${COP_VALIDATION_REGEX:-^[0-9]{4,6}$}
+      STORAGE_PATH: /app/storage/credentials
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+    volumes:
+      - dentiscan_credentials_data:/app/storage/credentials
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - dentiscan_internal_net
+      - dentiscan_db_net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ============================================================================
+  # Clinic Service (Port 8003 - Internal)
+  # ============================================================================
+  clinic-service:
+    build:
+      context: ./backend/clinic_service
+      dockerfile: Dockerfile
+    container_name: dentiscan-clinic
+    restart: unless-stopped
+    environment:
+      SERVICE_PORT: ${CLINIC_PORT:-8003}
+      DATABASE_URL: postgresql+psycopg2://clinic_user:${CLINIC_DB_PASS}@postgres:5432/${POSTGRES_DB}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - dentiscan_internal_net
+      - dentiscan_db_net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8003/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ============================================================================
+  # Subscription Service (Port 8004 - Internal)
+  # ============================================================================
+  subscription-service:
+    build:
+      context: ./backend/subscription_service
+      dockerfile: Dockerfile
+    container_name: dentiscan-subscription
+    restart: unless-stopped
+    environment:
+      SERVICE_PORT: ${SUBSCRIPTION_PORT:-8004}
+      DATABASE_URL: postgresql+psycopg2://subs_user:${SUBS_DB_PASS}@postgres:5432/${POSTGRES_DB}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET}
+      TRIAL_DURATION_VALUE: ${TRIAL_DURATION_VALUE:-6}
+      TRIAL_DURATION_UNIT: ${TRIAL_DURATION_UNIT:-MONTHS}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - dentiscan_internal_net
+      - dentiscan_db_net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8004/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ============================================================================
+  # API Gateway / BFF / Saga Coordinator (Port 8000 - Public Entry Point)
+  # ============================================================================
+  gateway:
+    build:
+      context: ./backend/gateway
+      dockerfile: Dockerfile
+    container_name: dentiscan-gateway
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      SERVICE_PORT: ${GATEWAY_PORT:-8000}
+      DATABASE_URL: postgresql+psycopg2://gateway_user:${GATEWAY_DB_PASS}@postgres:5432/${POSTGRES_DB}
+      IDENTITY_SERVICE_URL: http://identity-service:8001
+      PROFESSIONAL_SERVICE_URL: http://professional-service:8002
+      CLINIC_SERVICE_URL: http://clinic-service:8003
+      SUBSCRIPTION_SERVICE_URL: http://subscription-service:8004
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      identity-service:
+        condition: service_healthy
+      professional-service:
+        condition: service_healthy
+      clinic-service:
+        condition: service_healthy
+      subscription-service:
+        condition: service_healthy
+    volumes:
+      - dentiscan_media_data:/app/media
+    networks:
+      - dentiscan_public_net
+      - dentiscan_internal_net
+      - dentiscan_db_net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+# ==============================================================================
+# Persistent Named Volumes
+# ==============================================================================
+volumes:
+  dentiscan_pgdata:
+    name: dentiscan_pgdata
+  dentiscan_credentials_data:
+    name: dentiscan_credentials_data
+  dentiscan_media_data:
+    name: dentiscan_media_data
+
+# ==============================================================================
+# Isolated Networks
+# ==============================================================================
+networks:
+  dentiscan_public_net:
+    name: dentiscan_public_net
+    driver: bridge
+  dentiscan_internal_net:
+    name: dentiscan_internal_net
+    driver: bridge
+  dentiscan_db_net:
+    name: dentiscan_db_net
+    driver: bridge

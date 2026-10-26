@@ -1,0 +1,71 @@
+# ==============================================================================
+# DentiScan Monorepository - Git Ignore Rules
+# ==============================================================================
+
+# 1. Environment & Secrets (NEVER commit live credentials or local environment files)
+.env
+.env.*
+.env.local
+.env.*.local
+*.local
+*.key
+*.pem
+*.pfx
+*.p12
+
+# Explicitly preserve sanitized environment template
+!.env.example
+
+# 2. Ephemeral Mobile and Flutter Configuration
+*.env
+frontend/ios/Flutter/ephemeral/
+frontend/.flutter-plugins
+frontend/.flutter-plugins-dependencies
+frontend/devtools_options.yaml
+
+# 3. Python Artifacts & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+.venv/
+venv/
+ENV/
+
+# 4. Flutter and Android/iOS Build Outputs
+frontend/build/
+frontend/.dart_tool/
+frontend/android/.kotlin/
+frontend/android/.gradle/
+*.apk
+*.aab
+
+# 5. Local Database Persistence & Mounted Volumes
+base_de_datos/pgdata/
+storage/credentials/
+
+# 6. IDE, Editors and OS Artifacts
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 7. UI Dumps and Transient Screen Captures
+# Note: Native Android resource XMLs are strictly preserved; only debug dumps are excluded.
+docs/*.xml
+docs/*_bounds.xml
+docs/*_dump.xml
+window_dump.xml
+current_screen.png
+screen_*.png
+test_credencial.pdf
+scratch/
