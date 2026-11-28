@@ -3,8 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/constants/app_colors.dart';
 import 'core/router/app_router.dart';
 
-import 'package:firebase_core/firebase_core.dart';
-import 'firebase_options.dart';
+import 'core/config/firebase_bootstrap.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
 import 'core/services/notification_service.dart';
@@ -74,15 +73,7 @@ void main() {
 
 /// Inicialización defensiva de Firebase y Notificaciones en segundo plano
 Future<void> _initializeSecondaryServices() async {
-  try {
-    if (Firebase.apps.isEmpty) {
-      await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      ).timeout(const Duration(seconds: 4));
-    }
-  } catch (e) {
-    debugPrint('[FIREBASE_INIT] Inicialización diferida omitida o error en entorno: $e');
-  }
+  await initializeFirebaseSafely(timeout: const Duration(seconds: 4));
 
   try {
     await NotificationService().initialize().timeout(const Duration(seconds: 5));

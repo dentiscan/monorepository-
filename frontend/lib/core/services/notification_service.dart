@@ -3,13 +3,12 @@ import 'dart:convert';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:dio/dio.dart';
 import 'package:frontend/core/config/api_config.dart';
 import 'package:frontend/core/storage/token_storage.dart';
+import 'package:frontend/core/config/firebase_bootstrap.dart';
 import 'package:frontend/core/router/app_router.dart';
-import 'package:frontend/firebase_options.dart';
 
 /// Top-level background message handler requerido por Firebase Cloud Messaging en Android
 @pragma('vm:entry-point')
@@ -122,11 +121,8 @@ class NotificationService {
     if (kIsWeb || isTesting) return;
 
     try {
-      if (Firebase.apps.isEmpty) {
-        await Firebase.initializeApp(
-          options: DefaultFirebaseOptions.currentPlatform,
-        ).timeout(const Duration(seconds: 3));
-      }
+      final ok = await initializeFirebaseSafely(timeout: const Duration(seconds: 3));
+      if (!ok) return;
       _firebaseReady = true;
 
       // Registrar handler en background

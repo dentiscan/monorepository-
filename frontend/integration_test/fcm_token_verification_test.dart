@@ -1,10 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:frontend/firebase_options.dart';
+import 'package:frontend/core/config/firebase_bootstrap.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -17,12 +16,7 @@ void main() {
 
     // 1. Inicialización de Firebase
     try {
-      if (Firebase.apps.isEmpty) {
-        await Firebase.initializeApp(
-          options: DefaultFirebaseOptions.currentPlatform,
-        );
-      }
-      firebaseInitialized = Firebase.apps.isNotEmpty;
+      firebaseInitialized = await initializeFirebaseSafely();
       debugPrint('[PO_VALIDATION] Firebase inicializado: ${firebaseInitialized ? "SI" : "NO"}');
     } catch (e) {
       debugPrint('[PO_VALIDATION] Error inicializando Firebase: $e');

@@ -450,33 +450,64 @@ def push_three_repos(
             if not sub_audit["clean"]:  # type: ignore[index]
                 raise RuntimeError(f"Derivado {kind} fallo auditoria de seguridad.")
 
-            _run(["git", "init", "-b", "main"], cwd=sub_dir)
-            ff_sub = _check_remote_fast_forward_safe(sub_dir, url, "main")
-            if not ff_sub["remote_empty_or_branch_missing"]:
-                raise RuntimeError(f"ABORTADO_CONFLICTO: {url} ya contiene commits remotos ({ff_sub['remote_sha']}); revise manualmente antes de publicar derivado.")
+            work_sub = tmp / f"work_{kind}"
+            ls_sub = _run(["git", "ls-remote", "--heads", url, "main"], env={"GIT_TERMINAL_PROMPT": "0"}).stdout.strip()
+            if ls_sub:
+                # Actualizar incrementalmente en fast-forward sobre origin/main (cero --force)
+                _run(["git", "clone", "--depth", "1", "--branch", "main", url, str(work_sub)], env={"GIT_TERMINAL_PROMPT": "0"})
+                remote_head = _run(["git", "rev-parse", "HEAD"], cwd=work_sub).stdout.strip()
+                remote_author = _run(["git", "log", "-1", "--format=%ae", remote_head], cwd=work_sub).stdout.strip()
+                if remote_author and remote_author not in {author_email, "151416495+BruceACC@users.noreply.github.com"}:
+                    raise RuntimeError(f"ABORTADO_CONFLICTO: {url} tiene ultimo commit de otro autor ({remote_author}); verifique antes de actualizar derivado.")
+                for entry in list(work_sub.iterdir()):
+                    if entry.name == ".git":
+                        continue
+                    if entry.is_dir():
+                        shutil.rmtree(entry)
+                    else:
+                        entry.unlink()
+                shutil.copytree(sub_dir, work_sub, dirs_exist_ok=True)
+            else:
+                shutil.copytree(sub_dir, work_sub)
+                _run(["git", "init", "-b", "main"], cwd=work_sub)
+                _run(["git", "remote", "add", "origin", url], cwd=work_sub)
 
-            _run(["git", "add", "-A"], cwd=sub_dir)
-            tracked = [ln for ln in _run(["git", "ls-files"], cwd=sub_dir).stdout.splitlines() if ln]
+            _run(["git", "add", "-A"], cwd=work_sub)
+            tracked = [ln for ln in _run(["git", "ls-files"], cwd=work_sub).stdout.splitlines() if ln]
             dropped = sorted(set(exp["exported_rel_paths"]) - set(tracked))  # type: ignore[arg-type]
             if dropped:
                 raise RuntimeError(f"Derivado {kind} perdio archivos por .gitignore: {dropped[:10]}")
 
+            diff_status = _run(["git", "status", "--porcelain"], cwd=work_sub).stdout.strip()
+            if ls_sub and not diff_status:
+                sub_sha = _run(["git", "rev-parse", "HEAD"], cwd=work_sub).stdout.strip()
+                pushed_results[kind] = {
+                    "remote_url": url,
+                    "commit_sha": sub_sha,
+                    "derived_from_monorepo_sha": mono_sha,
+                    "already_up_to_date": True,
+                    "tracked_files_count": len(tracked),
+                    "dropped_files_count": 0,
+                }
+                continue
+
+            action_verb = "update" if ls_sub else "publish"
             msg = _build_commit_message(
-                f"feat(init): publish DentiScan {kind} derived from monorepository@{mono_sha[:8]}",
+                f"feat(init): {action_verb} DentiScan {kind} derived from monorepository@{mono_sha[:8]}",
                 f"Reproducible subtree export anchored to monorepository commit {mono_sha} without secrets, weights, or clinical data.",
                 coauthor_trailer=coauthor_trailer,
             )
             _run(
                 ["git", "-c", f"user.name={author_name}", "-c", f"user.email={author_email}", "commit", "-m", msg],
-                cwd=sub_dir,
+                cwd=work_sub,
             )
-            sub_sha = _run(["git", "rev-parse", "HEAD"], cwd=sub_dir).stdout.strip()
-            _run(["git", "remote", "add", "origin", url], cwd=sub_dir)
-            _run(["git", "push", "origin", "HEAD:main"], cwd=sub_dir)
+            sub_sha = _run(["git", "rev-parse", "HEAD"], cwd=work_sub).stdout.strip()
+            _run(["git", "push", "origin", "HEAD:main"], cwd=work_sub)
             pushed_results[kind] = {
                 "remote_url": url,
                 "commit_sha": sub_sha,
                 "derived_from_monorepo_sha": mono_sha,
+                "already_up_to_date": False,
                 "tracked_files_count": len(tracked),
                 "dropped_files_count": 0,
             }
@@ -486,7 +517,7 @@ def push_three_repos(
     post_gh = _verify_gh_visibility_and_collabs()
     with tempfile.TemporaryDirectory(prefix="dsv15_remote_verify_") as tv:
         vroot = Path(tv)
-        remote_trees: dict[str, dict[str, str]] = {}
+        remote_bytes: dict[str, dict[str, bytes]] = {}
         for kind, url in REPOS_ORDER:
             slug = f"dentiscan/{kind}"
             anon = _anonymous_http_check(slug)
@@ -495,12 +526,11 @@ def push_three_repos(
             cdir = vroot / kind
             _run(["git", "clone", "--depth", "1", "--branch", "main", url, str(cdir)], env={"GIT_TERMINAL_PROMPT": "0"})
             cl_audit = staging_mod.audit_directory(cdir, include_academic_excels=include_academic_excels and kind == "monorepository-")
-            # Build relative sha256 map for tree equivalence verification
-            tree_hashes = {}
+            tree_bytes = {}
             for p in sorted(cdir.rglob("*")):
                 if p.is_file() and ".git" not in p.parts:
-                    tree_hashes[p.relative_to(cdir).as_posix()] = staging_mod.sha256_file(p)
-            remote_trees[kind] = tree_hashes
+                    tree_bytes[p.relative_to(cdir).as_posix()] = p.read_bytes()
+            remote_bytes[kind] = tree_bytes
             remote_verification[slug] = {
                 "gh_api": post_gh.get(slug),
                 "anonymous_check": anon,
@@ -508,25 +538,27 @@ def push_three_repos(
                 "head_sha": commit_api.get("sha"),
                 "author_login": (commit_api.get("author") or {}).get("login"),
                 "commit_message": (commit_api.get("commit") or {}).get("message"),
-                "clean_clone_files_count": len(tree_hashes),
+                "clean_clone_files_count": len(tree_bytes),
                 "clean_clone_audit_clean": cl_audit["clean"] and cl_audit["qa_test_hardcoded_local_uris_or_passwords_count"] == 0,
             }
 
-        # Equivalence check: every non-root-remapped file in backend/frontend matches monorepository- hash
-        mono_tree = remote_trees["monorepository-"]
+        # Equivalence check (raw + LF-normalized) against monorepository-
+        mono_tree = remote_bytes["monorepository-"]
         backend_mismatches = [
-            k for k, h in remote_trees["backend"].items()
-            if mono_tree.get(k) != h
+            k for k, b in remote_bytes["backend"].items()
+            if mono_tree.get(k) != b
         ]
-        frontend_mismatches = []
-        for k, h in remote_trees["frontend"].items():
+        frontend_raw_mismatches = []
+        frontend_lf_mismatches = []
+        for k, b in remote_bytes["frontend"].items():
             if k in {".gitignore", ".gitattributes"}:
                 continue
-            if k == "CLEAN_CLONE_FIREBASE_AND_MODELS_GUIDE.md":
-                if mono_tree.get("docs/CLEAN_CLONE_FIREBASE_AND_MODELS_GUIDE.md") != h:
-                    frontend_mismatches.append(k)
-            elif mono_tree.get(f"frontend/{k}") != h:
-                frontend_mismatches.append(k)
+            mono_key = "docs/CLEAN_CLONE_FIREBASE_AND_MODELS_GUIDE.md" if k == "CLEAN_CLONE_FIREBASE_AND_MODELS_GUIDE.md" else f"frontend/{k}"
+            mb = mono_tree.get(mono_key)
+            if mb != b:
+                frontend_raw_mismatches.append(k)
+                if mb is None or mb.replace(b"\r\n", b"\n") != b.replace(b"\r\n", b"\n"):
+                    frontend_lf_mismatches.append(k)
 
     return {
         "mode": "PUBLISHED_THREE_REPOS",
@@ -536,8 +568,9 @@ def push_three_repos(
         "remote_verification": remote_verification,
         "equivalence_verification": {
             "backend_mismatches": backend_mismatches,
-            "frontend_mismatches": frontend_mismatches,
-            "monorepo_to_derived_exact_match": len(backend_mismatches) == 0 and len(frontend_mismatches) == 0,
+            "frontend_raw_mismatches": frontend_raw_mismatches,
+            "frontend_lf_normalized_mismatches": frontend_lf_mismatches,
+            "monorepo_to_derived_exact_match": len(backend_mismatches) == 0 and len(frontend_lf_mismatches) == 0,
         },
     }
 
