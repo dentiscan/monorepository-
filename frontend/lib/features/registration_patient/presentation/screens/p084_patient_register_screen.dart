@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,7 +10,16 @@ import 'package:frontend/features/registration_patient/presentation/controllers/
 /// - P-084 · Crear mi cuenta 2 (Node ID: 1984:2816)
 /// - P-036 · Registro - consentimiento aceptado 2 (Node ID: 1984:2678)
 class P084PatientRegisterScreen extends ConsumerStatefulWidget {
-  const P084PatientRegisterScreen({super.key});
+  final String? invitationCode;
+  final String? clinicName;
+  final String? clinicId;
+
+  const P084PatientRegisterScreen({
+    super.key,
+    this.invitationCode,
+    this.clinicName,
+    this.clinicId,
+  });
 
   @override
   ConsumerState<P084PatientRegisterScreen> createState() =>
@@ -19,7 +29,8 @@ class P084PatientRegisterScreen extends ConsumerStatefulWidget {
 class _P084PatientRegisterScreenState
     extends ConsumerState<P084PatientRegisterScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
+  final _firstNameController = TextEditingController();
+  final _lastNameController = TextEditingController();
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -29,7 +40,8 @@ class _P084PatientRegisterScreenState
 
   @override
   void dispose() {
-    _nameController.dispose();
+    _firstNameController.dispose();
+    _lastNameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
     _passwordController.dispose();
@@ -55,36 +67,73 @@ class _P084PatientRegisterScreenState
       return;
     }
 
+    final fullName = '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}'.trim();
+    final codeToUse = widget.invitationCode;
+
     final success = await ref
         .read(patientRegistrationControllerProvider.notifier)
         .register(
-          fullName: _nameController.text.trim(),
+          fullName: fullName,
+          firstName: _firstNameController.text.trim(),
+          lastName: _lastNameController.text.trim(),
           email: _emailController.text.trim(),
           password: _passwordController.text,
           phone: _phoneController.text.trim(),
+          clinicId: widget.clinicId,
+          clinicName: widget.clinicName,
+          invitationCode: codeToUse,
           consentAccepted: _consentAccepted,
         );
 
     if (!mounted) return;
 
     if (success) {
-      // CA4: Registro exitoso -> Redirige a pantalla de bienvenida / dashboard
+      // CA4: Registro exitoso -> Redirige a P-057 (si vinculó clínica) o P-033 (si es normal sin clínica)
       final state = ref.read(patientRegistrationControllerProvider);
       final registered = state.registeredData;
-      context.go(
-        '/patient/welcome',
-        extra: {
-          'patient_name': registered?['patient']?['full_name'] ?? _nameController.text.trim(),
-          'clinic_name': registered?['patient']?['clinic_name'] as String?,
-          'email': registered?['email'] ?? _emailController.text.trim(),
-        },
-      );
+      final linkedClinicId = registered?['patient']?['clinic_id'] ?? widget.clinicId;
+      final linkedClinicName = registered?['patient']?['clinic_name'] ?? widget.clinicName;
+
+      if (codeToUse != null && codeToUse.isNotEmpty && linkedClinicId != null) {
+        context.go(
+          '/patient/linking-success',
+          extra: {
+            'clinicId': linkedClinicId.toString(),
+            'clinicName': linkedClinicName?.toString() ?? 'Clínica Odontológica',
+            'invitationCode': codeToUse,
+            'patientName': registered?['patient']?['full_name'] ?? fullName,
+            'isPreRegistration': false,
+          },
+        );
+      } else {
+        context.go(
+          '/patient/welcome',
+          extra: {
+            'patient_name': registered?['patient']?['full_name'] ?? fullName,
+            'clinic_name': registered?['patient']?['clinic_name'] as String?,
+            'email': registered?['email'] ?? _emailController.text.trim(),
+          },
+        );
+      }
     } else {
       // CA3: Duplicidad o error
-      final error = ref.read(patientRegistrationControllerProvider).errorMessage;
+      final error = ref.read(patientRegistrationControllerProvider).errorMessage ?? '';
+      if (error.toLowerCase().contains('correo ya registrado') ||
+          error.contains('409') ||
+          error.toLowerCase().contains('duplicado')) {
+        context.push(
+          '/patient/error/duplicate-email',
+          extra: {
+            'email': _emailController.text.trim(),
+            'pending_invitation_code': widget.invitationCode,
+            'clinic_name': widget.clinicName,
+          },
+        );
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(error ?? 'Error en el registro del paciente.'),
+          content: Text(error.isNotEmpty ? error : 'Error en el registro del paciente.'),
           backgroundColor: AppColors.errorRed,
           behavior: SnackBarBehavior.floating,
         ),
@@ -95,9 +144,15 @@ class _P084PatientRegisterScreenState
   @override
   Widget build(BuildContext context) {
     final regState = ref.watch(patientRegistrationControllerProvider);
+    final isDark = AppColors.isDark(context);
+    final scaffoldBg = isDark ? AppColors.figmaDarkBg : AppColors.lightBg;
+    final textPrimary = isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary;
+    final textSecondary = isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary;
+    final inputBg = isDark ? AppColors.figmaDarkInput : Colors.white;
+    final borderCol = isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder;
 
     return Scaffold(
-      backgroundColor: AppColors.lightBg,
+      backgroundColor: scaffoldBg,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -121,15 +176,15 @@ class _P084PatientRegisterScreenState
                               context.go('/');
                             }
                           },
-                          icon: const Icon(
+                          icon: Icon(
                             Icons.arrow_back_ios_new_rounded,
                             size: 16,
-                            color: AppColors.lightTextPrimary,
+                            color: textPrimary,
                           ),
-                          label: const Text(
+                          label: Text(
                             'Volver',
                             style: TextStyle(
-                              color: AppColors.lightTextPrimary,
+                              color: textPrimary,
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
                             ),
@@ -154,26 +209,68 @@ class _P084PatientRegisterScreenState
                     const SizedBox(height: 28),
 
                     // Title: Crear mi cuenta
-                    const Text(
+                    Text(
                       'Crear mi cuenta',
                       style: TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.lightTextPrimary,
+                        color: textPrimary,
                         letterSpacing: -0.5,
                       ),
                     ),
                     const SizedBox(height: 6),
 
                     // Subtitle: Registro de Paciente
-                    const Text(
+                    Text(
                       'Registro de Paciente · DentiScan',
                       style: TextStyle(
                         fontSize: 14,
-                        color: AppColors.lightTextSecondary,
+                        color: textSecondary,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
+                    if (widget.clinicName != null || widget.invitationCode != null) ...[
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF0F2E22) : AppColors.successGreenLight,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isDark ? const Color(0xFF134E35) : AppColors.tealSuccess.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.verified, color: AppColors.tealSuccess, size: 20),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Vinculando con ${widget.clinicName ?? "Clínica Odontológica"}',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                      color: isDark ? Colors.white : AppColors.lightTextPrimary,
+                                    ),
+                                  ),
+                                  if (widget.invitationCode != null)
+                                    Text(
+                                      'Código de invitación: ${widget.invitationCode}',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: isDark ? Colors.white70 : AppColors.lightTextSecondary,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 24),
 
                     // Inline Error / Duplicity Banner (CA3)
@@ -208,36 +305,38 @@ class _P084PatientRegisterScreenState
                         ),
                       ),
 
-                    // Field 1: Nombre
-                    const Text(
+                    // Field 1: Nombre (Obligatorio - Figma Node 1984:2816)
+                    Text(
                       'Nombre',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.lightTextPrimary,
+                        color: textPrimary,
                       ),
                     ),
                     const SizedBox(height: 8),
                     TextFormField(
-                      controller: _nameController,
+                      key: const Key('p084_first_name_input'),
+                      controller: _firstNameController,
+                      style: TextStyle(color: textPrimary),
                       decoration: InputDecoration(
-                        hintText: 'Anthony Loarte',
+                        hintText: 'Anthony',
                         hintStyle: TextStyle(
-                          color: AppColors.lightTextSecondary.withValues(alpha: 0.6),
+                          color: textSecondary.withValues(alpha: 0.6),
                         ),
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: inputBg,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 14,
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.lightBorder),
+                          borderSide: BorderSide(color: borderCol),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.lightBorder),
+                          borderSide: BorderSide(color: borderCol),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -249,44 +348,95 @@ class _P084PatientRegisterScreenState
                       ),
                       validator: (value) {
                         if (value == null || value.trim().length < 2) {
-                          return 'Ingrese su nombre completo';
+                          return 'Ingrese su nombre';
                         }
                         return null;
                       },
                     ),
                     const SizedBox(height: 18),
 
-                    // Field 2: Correo
-                    const Text(
-                      'Correo',
+                    // Field 2: Apellido (Obligatorio - Figma Node 1984:2816)
+                    Text(
+                      'Apellido',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.lightTextPrimary,
+                        color: textPrimary,
                       ),
                     ),
                     const SizedBox(height: 8),
                     TextFormField(
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
+                      key: const Key('p084_last_name_input'),
+                      controller: _lastNameController,
+                      style: TextStyle(color: textPrimary),
                       decoration: InputDecoration(
-                        hintText: 'anthony@example.com',
+                        hintText: 'Loarte Matos',
                         hintStyle: TextStyle(
-                          color: AppColors.lightTextSecondary.withValues(alpha: 0.6),
+                          color: textSecondary.withValues(alpha: 0.6),
                         ),
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: inputBg,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 14,
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.lightBorder),
+                          borderSide: BorderSide(color: borderCol),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.lightBorder),
+                          borderSide: BorderSide(color: borderCol),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: const BorderSide(
+                            color: AppColors.primaryBlue,
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                      validator: (value) {
+                        if (value == null || value.trim().length < 2) {
+                          return 'Ingrese su apellido';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 18),
+
+                    // Field 3: Correo electrónico
+                    Text(
+                      'Correo',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextFormField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      style: TextStyle(color: textPrimary),
+                      decoration: InputDecoration(
+                        hintText: 'anthony@example.com',
+                        hintStyle: TextStyle(
+                          color: textSecondary.withValues(alpha: 0.6),
+                        ),
+                        filled: true,
+                        fillColor: inputBg,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: borderCol),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: borderCol),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -306,36 +456,37 @@ class _P084PatientRegisterScreenState
                     const SizedBox(height: 18),
 
                     // Field 3: Teléfono
-                    const Text(
+                    Text(
                       'Teléfono',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.lightTextPrimary,
+                        color: textPrimary,
                       ),
                     ),
                     const SizedBox(height: 8),
                     TextFormField(
                       controller: _phoneController,
                       keyboardType: TextInputType.phone,
+                      style: TextStyle(color: textPrimary),
                       decoration: InputDecoration(
                         hintText: '+51 987 654 321',
                         hintStyle: TextStyle(
-                          color: AppColors.lightTextSecondary.withValues(alpha: 0.6),
+                          color: textSecondary.withValues(alpha: 0.6),
                         ),
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: inputBg,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 14,
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.lightBorder),
+                          borderSide: BorderSide(color: borderCol),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.lightBorder),
+                          borderSide: BorderSide(color: borderCol),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -349,25 +500,26 @@ class _P084PatientRegisterScreenState
                     const SizedBox(height: 18),
 
                     // Field 4: Contraseña
-                    const Text(
+                    Text(
                       'Contraseña',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.lightTextPrimary,
+                        color: textPrimary,
                       ),
                     ),
                     const SizedBox(height: 8),
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
+                      style: TextStyle(color: textPrimary),
                       decoration: InputDecoration(
                         hintText: '••••••••',
                         hintStyle: TextStyle(
-                          color: AppColors.lightTextSecondary.withValues(alpha: 0.6),
+                          color: textSecondary.withValues(alpha: 0.6),
                         ),
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: inputBg,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 14,
@@ -377,7 +529,7 @@ class _P084PatientRegisterScreenState
                             _obscurePassword
                                 ? Icons.visibility_off_outlined
                                 : Icons.visibility_outlined,
-                            color: AppColors.lightTextSecondary,
+                            color: textSecondary,
                           ),
                           onPressed: () {
                             setState(() {
@@ -387,11 +539,11 @@ class _P084PatientRegisterScreenState
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.lightBorder),
+                          borderSide: BorderSide(color: borderCol),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.lightBorder),
+                          borderSide: BorderSide(color: borderCol),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -408,7 +560,7 @@ class _P084PatientRegisterScreenState
                         return null;
                       },
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 24),
 
                     // Checkbox Consentimiento Informado (Ley N.° 29733)
                     Row(
@@ -423,8 +575,8 @@ class _P084PatientRegisterScreenState
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(4),
                             ),
-                            side: const BorderSide(
-                              color: AppColors.lightBorder,
+                            side: BorderSide(
+                              color: borderCol,
                               width: 1.5,
                             ),
                             onChanged: (val) {
@@ -442,23 +594,27 @@ class _P084PatientRegisterScreenState
                                 _consentAccepted = !_consentAccepted;
                               });
                             },
-                            child: const Text.rich(
+                            child: Text.rich(
                               TextSpan(
                                 text: 'Acepto los ',
                                 style: TextStyle(
                                   fontSize: 13,
-                                  color: AppColors.lightTextPrimary,
+                                  color: textPrimary,
                                   height: 1.4,
                                 ),
                                 children: [
                                   TextSpan(
                                     text:
                                         'términos y el tratamiento de mis datos personales (Ley N.° 29733).',
-                                    style: TextStyle(
+                                    style: const TextStyle(
                                       color: AppColors.primaryBlue,
                                       decoration: TextDecoration.underline,
                                       fontWeight: FontWeight.w500,
                                     ),
+                                    recognizer: TapGestureRecognizer()
+                                      ..onTap = () {
+                                        context.push('/patient/privacy-policy');
+                                      },
                                   ),
                                 ],
                               ),
@@ -545,12 +701,19 @@ class _P084PatientRegisterScreenState
                     ),
                     const SizedBox(height: 12),
 
-                    // Secondary Button: Ya tengo cuenta
+                    // Secondary Button: Ya tengo cuenta (Figma Node 1984:2816)
                     SizedBox(
                       height: 50,
                       child: TextButton(
                         onPressed: () {
-                          context.go('/');
+                          context.push(
+                            '/',
+                            extra: {
+                              'pending_invitation_code': widget.invitationCode,
+                              'clinic_name': widget.clinicName,
+                              'clinic_id': widget.clinicId,
+                            },
+                          );
                         },
                         style: TextButton.styleFrom(
                           backgroundColor: Colors.transparent,

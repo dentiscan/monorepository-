@@ -9,33 +9,34 @@ class O046CopErrorScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final isDark = AppColors.isDark(context);
     final state = ref.watch(registrationControllerProvider);
     final copText = state.copNumber.trim().isNotEmpty ? state.copNumber.trim() : 'MED-000000';
 
     return Scaffold(
-      backgroundColor: AppColors.lightBg,
+      backgroundColor: isDark ? AppColors.figmaDarkBg : AppColors.lightBg,
       appBar: AppBar(
-        backgroundColor: AppColors.lightBg,
+        backgroundColor: isDark ? AppColors.figmaDarkBg : AppColors.lightBg,
         elevation: 0,
         centerTitle: true,
         leading: Padding(
           padding: const EdgeInsets.all(8.0),
           child: Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: isDark ? AppColors.figmaDarkCard : Colors.white,
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.lightBorder),
+              border: Border.all(color: isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder),
             ),
             child: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new, size: 16, color: AppColors.lightTextPrimary),
+              icon: Icon(Icons.arrow_back_ios_new, size: 16, color: isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary),
               onPressed: () => context.pop(),
             ),
           ),
         ),
-        title: const Text(
+        title: Text(
           'Validación profesional',
           style: TextStyle(
-            color: AppColors.lightTextPrimary,
+            color: isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary,
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
@@ -51,10 +52,10 @@ class O046CopErrorScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // Overline Tag
-                  const Text(
+                  Text(
                     'DENTISCAN · CLÍNICA',
                     style: TextStyle(
-                      color: AppColors.primaryBlue,
+                      color: isDark ? AppColors.figmaDarkPrimary : AppColors.primaryBlue,
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.8,
@@ -66,9 +67,9 @@ class O046CopErrorScreen extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: AppColors.errorRedLight,
+                      color: isDark ? const Color(0xFF450A0A) : AppColors.errorRedLight,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFFECACA)),
+                      border: Border.all(color: isDark ? const Color(0xFF991B1B) : const Color(0xFFFECACA)),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -77,7 +78,7 @@ class O046CopErrorScreen extends ConsumerWidget {
                           width: 32,
                           height: 32,
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.8),
+                            color: isDark ? AppColors.figmaDarkCardElevated : Colors.white.withValues(alpha: 0.8),
                             shape: BoxShape.circle,
                           ),
                           child: const Center(
@@ -92,24 +93,24 @@ class O046CopErrorScreen extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(width: 14),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 'El número de colegiatura no es válido',
                                 style: TextStyle(
-                                  color: AppColors.errorRedDark,
+                                  color: isDark ? const Color(0xFFFCA5A5) : AppColors.errorRedDark,
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
                                   height: 1.3,
                                 ),
                               ),
-                              SizedBox(height: 4),
+                              const SizedBox(height: 4),
                               Text(
                                 'Verifica el COP antes de continuar con el registro.',
                                 style: TextStyle(
-                                  color: Color(0xFF7F1D1D),
+                                  color: isDark ? const Color(0xFFF87171) : const Color(0xFF7F1D1D),
                                   fontSize: 12,
                                   height: 1.3,
                                 ),
@@ -123,10 +124,10 @@ class O046CopErrorScreen extends ConsumerWidget {
                   const SizedBox(height: 28),
 
                   // DETALLE Label
-                  const Text(
+                  Text(
                     'DETALLE',
                     style: TextStyle(
-                      color: AppColors.lightTextSecondary,
+                      color: isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary,
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.6,
@@ -137,28 +138,32 @@ class O046CopErrorScreen extends ConsumerWidget {
                   // Detail Card
                   Container(
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: isDark ? AppColors.figmaDarkCard : Colors.white,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.lightBorder),
+                      border: Border.all(color: isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder),
                     ),
                     child: Column(
                       children: [
                         _buildDetailRow(
                           label: 'COP ingresado',
                           value: copText,
+                          valueColor: isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary,
+                          isDark: isDark,
                           isBold: true,
                         ),
-                        const Divider(height: 1, color: AppColors.lightBorder),
+                        Divider(height: 1, color: isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder),
                         _buildDetailRow(
                           label: 'Validación',
                           value: state.copError ?? 'Formato o registro no válido',
-                          valueColor: AppColors.lightTextPrimary,
+                          valueColor: isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary,
+                          isDark: isDark,
                         ),
-                        const Divider(height: 1, color: AppColors.lightBorder),
+                        Divider(height: 1, color: isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder),
                         _buildDetailRow(
                           label: 'Estado',
                           value: 'No se creará la cuenta',
                           valueColor: AppColors.errorRed,
+                          isDark: isDark,
                           isBold: true,
                         ),
                       ],
@@ -196,16 +201,16 @@ class O046CopErrorScreen extends ConsumerWidget {
                     child: OutlinedButton(
                       onPressed: () => context.go('/'),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: AppColors.lightBorder, width: 1.2),
+                        side: BorderSide(color: isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder, width: 1.2),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(26),
                         ),
-                        backgroundColor: Colors.white,
+                        backgroundColor: isDark ? AppColors.figmaDarkCard : Colors.white,
                       ),
-                      child: const Text(
+                      child: Text(
                         'Volver al acceso',
                         style: TextStyle(
-                          color: AppColors.errorRed,
+                          color: isDark ? const Color(0xFFF87171) : AppColors.errorRed,
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
                         ),
@@ -225,6 +230,7 @@ class O046CopErrorScreen extends ConsumerWidget {
     required String label,
     required String value,
     Color valueColor = AppColors.lightTextPrimary,
+    bool isDark = false,
     bool isBold = false,
   }) {
     return Padding(
@@ -234,8 +240,8 @@ class O046CopErrorScreen extends ConsumerWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
-              color: AppColors.lightTextSecondary,
+            style: TextStyle(
+              color: isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary,
               fontSize: 13,
             ),
           ),

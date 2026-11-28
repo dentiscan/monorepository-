@@ -1,0 +1,38 @@
+{
+  "component_official_name": "YOLO11-Findings — Modelo oficial de identificación de hallazgos odontológicos complementarios de DentiScan.",
+  "internal_id": "yolo11_findings",
+  "research_model_id": "YOLO11-Findings-V1",
+  "delivery_version": "V29_A2_20261125",
+  "supersedes_application_revisions": [
+    "V29_A0_20261124",
+    "V29_A1_20261124"
+  ],
+  "selection_status": "MODELO_OFICIAL_DENTISCAN",
+  "training_status": "ENTRENAMIENTO_FINALIZADO",
+  "technical_status": "LISTO_PARA_INTEGRACION_DENTISCAN",
+  "implementation_status": "PENDIENTE_INTEGRACION_CONJUNTA",
+  "architecture": "YOLO11s-seg",
+  "task": "segment",
+  "num_classes": 35,
+  "checkpoint": {
+    "file": "modelo/best.pt",
+    "candidate_id": "Candidato A (Piloto Fase 2)",
+    "origin_experiment": "runs/phase2_ft_1795514106_27020",
+    "origin_relative_path": "YOLO11-Findings-V1/PAQUETE_COMPLETO_PC/runs/phase2_ft_1795514106_27020/weights/best.pt",
+    "best_epoch": 12,
+    "planned_pilot_epochs": 15,
+    "size_bytes": 20530084,
+    "sha256": "68ffd63c0e157ae8dceedb375a674d58f30789ee552b30fbe1ae92b77a522de5",
+    "custom_deserialization_modules_required": false
+  },
+  "scientific_and_clinical_governance": {
+    "clinical_certification": false,
+    "autonomous_diagnosis_authorized": false,
+    "independent_test_available": false,
+    "attention_unet_342_test_excluded": true,
+    "patient_independence_certified": false,
+    "clinical_probability_calibrated": false,
+    "odontologist_review_required": true
+  },
+  "real_closure_timestamp_utc": "2026-11-25T05:09:04.638828+00:00"
+}

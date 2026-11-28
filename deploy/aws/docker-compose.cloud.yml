@@ -1,0 +1,325 @@
+name: dentiscan-cloud
+
+x-cloud-logging: &cloud_logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: dentiscan-cloud-postgres
+    restart: unless-stopped
+    cpuset: "${CLOUD_CPUSET:-0,1}"
+    cpus: "0.20"
+    mem_limit: "512m"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-dentiscan_cloud_db}
+      POSTGRES_USER: ${POSTGRES_USER:-dentiscan_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD requerida}
+      GATEWAY_DB_PASS: ${GATEWAY_DB_PASS:?GATEWAY_DB_PASS requerida}
+      IDENTITY_DB_PASS: ${IDENTITY_DB_PASS:?IDENTITY_DB_PASS requerida}
+      PROF_DB_PASS: ${PROF_DB_PASS:?PROF_DB_PASS requerida}
+      CLINIC_DB_PASS: ${CLINIC_DB_PASS:?CLINIC_DB_PASS requerida}
+      SUBS_DB_PASS: ${SUBS_DB_PASS:?SUBS_DB_PASS requerida}
+    volumes:
+      - dentiscan_cloud_pgdata:/var/lib/postgresql/data
+      - ../../base_de_datos/01_init.sh:/docker-entrypoint-initdb.d/01_init.sh:ro
+    networks:
+      - dentiscan_cloud_db_net
+    logging: *cloud_logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dentiscan_admin} -d ${POSTGRES_DB:-dentiscan_cloud_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  identity-service:
+    build:
+      context: ../..
+      dockerfile: deploy/aws/Dockerfile.service
+      args:
+        SERVICE_DIR: backend/identity_service
+        SERVICE_EXTRA: identity
+        SERVICE_PORT: "8001"
+    container_name: dentiscan-cloud-identity
+    restart: unless-stopped
+    cpuset: "${CLOUD_CPUSET:-0,1}"
+    cpus: "0.10"
+    mem_limit: "256m"
+    environment:
+      SERVICE_PORT: "8001"
+      DATABASE_URL: postgresql+psycopg2://identity_user:${IDENTITY_DB_PASS}@postgres:5432/${POSTGRES_DB:-dentiscan_cloud_db}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY requerida}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:?INTERNAL_SERVICE_SECRET requerida}
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - dentiscan_cloud_internal_net
+      - dentiscan_cloud_db_net
+    logging: *cloud_logging
+
+  professional-service:
+    build:
+      context: ../..
+      dockerfile: deploy/aws/Dockerfile.service
+      args:
+        SERVICE_DIR: backend/professional_service
+        SERVICE_EXTRA: professional
+        SERVICE_PORT: "8002"
+    container_name: dentiscan-cloud-professional
+    restart: unless-stopped
+    cpuset: "${CLOUD_CPUSET:-0,1}"
+    cpus: "0.10"
+    mem_limit: "256m"
+    environment:
+      SERVICE_PORT: "8002"
+      DATABASE_URL: postgresql+psycopg2://prof_user:${PROF_DB_PASS}@postgres:5432/${POSTGRES_DB:-dentiscan_cloud_db}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:?INTERNAL_SERVICE_SECRET requerida}
+      COP_VALIDATION_REGEX: ${COP_VALIDATION_REGEX:-^[0-9]{4,6}$}
+      STORAGE_PATH: /app/storage/credentials
+      STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_PREFIX: ${S3_PREFIX:-dentiscan}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+      S3_SSE_MODE: ${S3_SSE_MODE:-AES256}
+      S3_KMS_KEY_ID: ${S3_KMS_KEY_ID:-}
+      S3_PRESIGNED_TTL_SECONDS: ${S3_PRESIGNED_TTL_SECONDS:-300}
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+    volumes:
+      - dentiscan_cloud_credentials:/app/storage/credentials
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      dentiscan_cloud_internal_net: {}
+      dentiscan_cloud_db_net: {}
+      dentiscan_cloud_aws_egress_net:
+        ipv4_address: 172.28.20.20
+        gw_priority: 100
+    logging: *cloud_logging
+
+  clinic-service:
+    build:
+      context: ../..
+      dockerfile: deploy/aws/Dockerfile.service
+      args:
+        SERVICE_DIR: backend/clinic_service
+        SERVICE_EXTRA: clinic
+        SERVICE_PORT: "8003"
+    container_name: dentiscan-cloud-clinic
+    restart: unless-stopped
+    cpuset: "${CLOUD_CPUSET:-0,1}"
+    cpus: "0.15"
+    mem_limit: "320m"
+    environment:
+      SERVICE_PORT: "8003"
+      DATABASE_URL: postgresql+psycopg2://clinic_user:${CLINIC_DB_PASS}@postgres:5432/${POSTGRES_DB:-dentiscan_cloud_db}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:?INTERNAL_SERVICE_SECRET requerida}
+      RUN_ALEMBIC_UPGRADE: "true"
+      CULQI_ENVIRONMENT: ${CULQI_ENVIRONMENT:-test}
+      MERCADOPAGO_ENVIRONMENT: ${MERCADOPAGO_ENVIRONMENT:-test}
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - dentiscan_cloud_internal_net
+      - dentiscan_cloud_db_net
+    logging: *cloud_logging
+
+  subscription-service:
+    build:
+      context: ../..
+      dockerfile: deploy/aws/Dockerfile.service
+      args:
+        SERVICE_DIR: backend/subscription_service
+        SERVICE_EXTRA: subscription
+        SERVICE_PORT: "8004"
+    container_name: dentiscan-cloud-subscription
+    restart: unless-stopped
+    cpuset: "${CLOUD_CPUSET:-0,1}"
+    cpus: "0.10"
+    mem_limit: "256m"
+    environment:
+      SERVICE_PORT: "8004"
+      DATABASE_URL: postgresql+psycopg2://subs_user:${SUBS_DB_PASS}@postgres:5432/${POSTGRES_DB:-dentiscan_cloud_db}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:?INTERNAL_SERVICE_SECRET requerida}
+      TRIAL_DURATION_VALUE: ${TRIAL_DURATION_VALUE:-6}
+      TRIAL_DURATION_UNIT: ${TRIAL_DURATION_UNIT:-MONTHS}
+      ALLOW_QA_SUBSCRIPTION_SANDBOX: "false"
+      ALLOW_REAL_SUBSCRIPTION_PAYMENTS: "false"
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - dentiscan_cloud_internal_net
+      - dentiscan_cloud_db_net
+    logging: *cloud_logging
+
+  ai-cpu-service:
+    build:
+      context: ../..
+      dockerfile: deploy/aws/Dockerfile.ai-cpu
+    container_name: dentiscan-cloud-ai-cpu
+    restart: unless-stopped
+    cpuset: "${CLOUD_CPUSET:-0,1}"
+    cpus: "1.15"
+    mem_limit: "4096m"
+    environment:
+      DENTISCAN_AI_DEVICE: cpu
+      AI_CPU_THREADS: ${AI_CPU_THREADS:-2}
+      AI_MAX_CONCURRENT_INFERENCES: ${AI_MAX_CONCURRENT_INFERENCES:-1}
+      OMP_NUM_THREADS: ${AI_CPU_THREADS:-2}
+      MKL_NUM_THREADS: ${AI_CPU_THREADS:-2}
+      OPENBLAS_NUM_THREADS: ${AI_CPU_THREADS:-2}
+      AI_EXPORT_QA_COMPARISONS: "false"
+      DENTISCAN_ENV: ${DENTISCAN_ENV:-production}
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      DENTISCAN_EXPERIMENTAL_5IA_QA_ENABLED: ${DENTISCAN_EXPERIMENTAL_5IA_QA_ENABLED:-false}
+      DENTISCAN_CLOUD_RESEARCH_5IA_ENABLED: ${DENTISCAN_CLOUD_RESEARCH_5IA_ENABLED:-false}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:?INTERNAL_SERVICE_SECRET requerida}
+    networks:
+      - dentiscan_cloud_internal_net
+    logging: *cloud_logging
+
+  gateway:
+    build:
+      context: ../..
+      dockerfile: deploy/aws/Dockerfile.service
+      args:
+        SERVICE_DIR: backend/gateway
+        SERVICE_EXTRA: gateway
+        SERVICE_PORT: "8000"
+    container_name: dentiscan-cloud-gateway
+    restart: unless-stopped
+    cpuset: "${CLOUD_CPUSET:-0,1}"
+    cpus: "0.15"
+    mem_limit: "512m"
+    environment:
+      SERVICE_PORT: "8000"
+      DATABASE_URL: postgresql+psycopg2://gateway_user:${GATEWAY_DB_PASS}@postgres:5432/${POSTGRES_DB:-dentiscan_cloud_db}
+      IDENTITY_SERVICE_URL: http://identity-service:8001
+      PROFESSIONAL_SERVICE_URL: http://professional-service:8002
+      CLINIC_SERVICE_URL: http://clinic-service:8003
+      SUBSCRIPTION_SERVICE_URL: http://subscription-service:8004
+      AI_INFERENCE_SERVICE_URL: http://ai-cpu-service:8008
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?JWT_SECRET_KEY requerida}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:?INTERNAL_SERVICE_SECRET requerida}
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      DENTISCAN_ENV: ${DENTISCAN_ENV:-production}
+      DENTISCAN_EXPERIMENTAL_5IA_QA_ENABLED: ${DENTISCAN_EXPERIMENTAL_5IA_QA_ENABLED:-false}
+      DENTISCAN_CLOUD_RESEARCH_5IA_ENABLED: ${DENTISCAN_CLOUD_RESEARCH_5IA_ENABLED:-false}
+      CLOUD_RESEARCH_ALLOWED_USER_EMAILS: ${CLOUD_RESEARCH_ALLOWED_USER_EMAILS:-}
+      CLOUD_RESEARCH_ALLOWED_CLINIC_IDS: ${CLOUD_RESEARCH_ALLOWED_CLINIC_IDS:-}
+      CLOUD_RESEARCH_REQUIRE_NON_TEST_DATA: ${CLOUD_RESEARCH_REQUIRE_NON_TEST_DATA:-true}
+      STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
+      STORAGE_LOCAL_ROOT: /app/media
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_PREFIX: ${S3_PREFIX:-dentiscan}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+      S3_SSE_MODE: ${S3_SSE_MODE:-AES256}
+      S3_KMS_KEY_ID: ${S3_KMS_KEY_ID:-}
+      S3_PRESIGNED_TTL_SECONDS: ${S3_PRESIGNED_TTL_SECONDS:-300}
+      MEDIA_REQUIRE_AUTH: ${MEDIA_REQUIRE_AUTH:-true}
+    volumes:
+      - dentiscan_cloud_media:/app/media
+    depends_on:
+      postgres:
+        condition: service_healthy
+      identity-service:
+        condition: service_healthy
+      professional-service:
+        condition: service_healthy
+      clinic-service:
+        condition: service_healthy
+      subscription-service:
+        condition: service_healthy
+      ai-cpu-service:
+        condition: service_healthy
+    networks:
+      dentiscan_cloud_public_net:
+        ipv4_address: 172.28.10.20
+        gw_priority: 10
+      dentiscan_cloud_aws_egress_net:
+        ipv4_address: 172.28.20.10
+        gw_priority: 100
+      dentiscan_cloud_internal_net: {}
+      dentiscan_cloud_db_net: {}
+    logging: *cloud_logging
+
+  caddy:
+    image: caddy:2.8-alpine
+    container_name: dentiscan-cloud-caddy
+    restart: unless-stopped
+    cpuset: "${CLOUD_CPUSET:-0,1}"
+    cpus: "0.05"
+    mem_limit: "128m"
+    ports:
+      - "${CLOUD_HTTP_BIND:-0.0.0.0:8080}:80"
+      - "${CLOUD_HTTPS_BIND:-0.0.0.0:8443}:443"
+    environment:
+      DENTISCAN_SITE_ADDRESS: ${DENTISCAN_SITE_ADDRESS:-http://:80}
+      ACME_EMAIL: ${ACME_EMAIL:-admin@example.invalid}
+      CADDY_ACME_CA: ${CADDY_ACME_CA:-https://acme-staging-v02.api.letsencrypt.org/directory}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - dentiscan_cloud_caddy_data:/data
+      - dentiscan_cloud_caddy_config:/config
+    depends_on:
+      gateway:
+        condition: service_healthy
+    networks:
+      dentiscan_cloud_public_net:
+        ipv4_address: 172.28.10.10
+    logging: *cloud_logging
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:2019/config/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  dentiscan_cloud_pgdata:
+    name: dentiscan_cloud_pgdata
+  dentiscan_cloud_credentials:
+    name: dentiscan_cloud_credentials
+  dentiscan_cloud_media:
+    name: dentiscan_cloud_media
+  dentiscan_cloud_caddy_data:
+    name: dentiscan_cloud_caddy_data
+  dentiscan_cloud_caddy_config:
+    name: dentiscan_cloud_caddy_config
+
+networks:
+  dentiscan_cloud_public_net:
+    name: dentiscan_cloud_public_net
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: br-ds-public
+    ipam:
+      config:
+        - subnet: 172.28.10.0/24
+  dentiscan_cloud_aws_egress_net:
+    name: dentiscan_cloud_aws_egress_net
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: br-ds-aws
+    ipam:
+      config:
+        - subnet: 172.28.20.0/24
+  dentiscan_cloud_internal_net:
+    name: dentiscan_cloud_internal_net
+    driver: bridge
+    internal: true
+  dentiscan_cloud_db_net:
+    name: dentiscan_cloud_db_net
+    driver: bridge
+    internal: true

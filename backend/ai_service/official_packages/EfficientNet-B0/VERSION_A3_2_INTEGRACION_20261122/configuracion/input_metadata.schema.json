@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DentiScan EfficientNet-B0 Input Metadata Schema (V-A3.1)",
+  "description": "Esquema JSON Draft-07 estricto para los metadatos suministrados al adaptador de severidad.",
+  "type": "object",
+  "properties": {
+    "roi_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Identificador alfanumerico no vacio del recorte dental (ROI)."
+    },
+    "tooth_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Nomenclatura FDI dental (ej. 16, 36) si fue identificada previamente."
+    },
+    "bbox": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "number"
+      },
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "Coordenadas del bounding box [x_min, y_min, x_max, y_max]."
+    },
+    "coordinate_space": {
+      "type": "string",
+      "enum": [
+        "ABSOLUTE_PIXEL",
+        "NORMALIZED_0_1"
+      ],
+      "description": "Espacio de coordenadas explicito y estricto. Obligatorio si bbox esta presente."
+    }
+  },
+  "required": [
+    "roi_id"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DentiScanCariesInferenceInputSchema",
+  "description": "Esquema lógico formal para solicitudes de inferencia del modelo DentiScan — YOLO11-Caries. Exige parámetros estrictos para custom y prohíbe sobreescrituras silenciosas en puntos operativos estándar.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "request_id"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0",
+      "description": "Versión del contrato de entrada."
+    },
+    "request_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{8,64}$",
+      "description": "Identificador seudonimizado único de la solicitud o estudio radiográfico."
+    },
+    "operating_point": {
+      "type": "string",
+      "enum": ["canonical", "screening", "high_sensitivity", "high_precision", "custom"],
+      "default": "canonical",
+      "description": "Punto operativo seleccionado: 'canonical' (conf=0.30, iou=0.45), 'screening' (conf=0.25, iou=0.50), 'high_sensitivity' (conf=0.20, iou=0.50), 'high_precision' (conf=0.45, iou=0.40) o 'custom'."
+    },
+    "confidence_threshold": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 0.99,
+      "description": "Umbral personalizado de confianza. Requerido obligatoriamente si operating_point='custom'; no permitido bajo puntos operativos estándar."
+    },
+    "nms_iou_threshold": {
+      "type": "number",
+      "minimum": 0.01,
+      "maximum": 0.99,
+      "description": "Umbral personalizado de IoU para Non-Maximum Suppression. Requerido obligatoriamente si operating_point='custom'; no permitido bajo puntos operativos estándar."
+    },
+    "image_reference": {
+      "type": "string",
+      "description": "Referencia interna, URI o token de almacenamiento de la radiografía en el backend. Cuando el transporte es HTTP multipart/form-data, este campo es opcional ya que la imagen se transfiere en el cuerpo binario de la petición."
+    },
+    "study_metadata": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "modality": {
+          "type": "string",
+          "enum": ["PANORAMIC", "BITEWING", "PERIAPICAL", "UNKNOWN"],
+          "default": "PANORAMIC"
+        },
+        "anonymized_patient_token": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": ["operating_point"],
+        "properties": {
+          "operating_point": { "const": "custom" }
+        }
+      },
+      "then": {
+        "required": ["confidence_threshold", "nms_iou_threshold"]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            { "required": ["confidence_threshold"] },
+            { "required": ["nms_iou_threshold"] }
+          ]
+        }
+      }
+    }
+  ]
+}

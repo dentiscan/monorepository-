@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/constants/app_colors.dart';
 import '../data/subscription_repository.dart';
 
 /// Pantalla O-089 · No se envió el comprobante (Node ID: 1984:56250)
@@ -68,20 +69,23 @@ class _O089ReceiptSendErrorScreenState extends State<O089ReceiptSendErrorScreen>
 
   @override
   Widget build(BuildContext context) {
-    const bgColor = Color(0xFFF8FAFC);
-    const textDark = Color(0xFF0F172A);
-    const textMuted = Color(0xFF64748B);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? AppColors.figmaDarkBg : const Color(0xFFF8FAFC);
+    final cardBg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final textDark = isDark ? AppColors.figmaDarkText : const Color(0xFF0F172A);
+    final textMuted = isDark ? AppColors.figmaDarkMutedText : const Color(0xFF64748B);
     const amberAlert = Color(0xFFD97706);
-    const amberBg = Color(0xFFFEF3C7);
-    const borderColor = Color(0xFFE2E8F0);
-    const brandIndigo = Color(0xFF4F46E5);
+    final amberBg = isDark ? const Color(0xFF78350F).withValues(alpha: 0.3) : const Color(0xFFFEF3C7);
+    final amberBorder = isDark ? const Color(0xFFD97706).withValues(alpha: 0.5) : const Color(0xFFFDE68A);
+    final borderColor = isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0);
+    final brandIndigo = isDark ? const Color(0xFF818CF8) : const Color(0xFF4F46E5);
 
     final invoiceNumber = widget.data?['invoice_number'] ?? '#MEM-26091';
 
     return Scaffold(
       backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: isDark ? AppColors.figmaDarkCard : Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leadingWidth: 70,
@@ -106,15 +110,15 @@ class _O089ReceiptSendErrorScreenState extends State<O089ReceiptSendErrorScreen>
                 height: 38,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white,
+                  color: isDark ? AppColors.figmaDarkElevated : Colors.white,
                   border: Border.all(color: borderColor),
                 ),
-                child: const Icon(Icons.arrow_back_ios_new, size: 14, color: textDark),
+                child: Icon(Icons.arrow_back_ios_new, size: 14, color: textDark),
               ),
             ),
           ),
         ),
-        title: const Text(
+        title: Text(
           'No se envió el comprobante',
           style: TextStyle(
             fontSize: 17,
@@ -130,7 +134,7 @@ class _O089ReceiptSendErrorScreenState extends State<O089ReceiptSendErrorScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Etiqueta superior
-            const Text(
+            Text(
               'DENTISCAN · CLÍNICA',
               style: TextStyle(
                 fontSize: 11,
@@ -148,7 +152,7 @@ class _O089ReceiptSendErrorScreenState extends State<O089ReceiptSendErrorScreen>
               decoration: BoxDecoration(
                 color: amberBg,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFFDE68A)),
+                border: Border.all(color: amberBorder),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -157,7 +161,7 @@ class _O089ReceiptSendErrorScreenState extends State<O089ReceiptSendErrorScreen>
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: isDark ? AppColors.figmaDarkElevated : Colors.white,
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
@@ -179,7 +183,7 @@ class _O089ReceiptSendErrorScreenState extends State<O089ReceiptSendErrorScreen>
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     'Falló la entrega por correo',
                     style: TextStyle(
                       fontSize: 18,
@@ -188,11 +192,11 @@ class _O089ReceiptSendErrorScreenState extends State<O089ReceiptSendErrorScreen>
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'Tu pago permanece registrado y puedes volver a enviar el documento.',
                     style: TextStyle(
                       fontSize: 13,
-                      color: Color(0xFF78350F),
+                      color: isDark ? const Color(0xFFFCD34D) : const Color(0xFF78350F),
                       height: 1.4,
                     ),
                   ),
@@ -202,7 +206,7 @@ class _O089ReceiptSendErrorScreenState extends State<O089ReceiptSendErrorScreen>
             const SizedBox(height: 24),
 
             // Sección DETALLE
-            const Text(
+            Text(
               'DETALLE',
               style: TextStyle(
                 fontSize: 11,
@@ -218,7 +222,7 @@ class _O089ReceiptSendErrorScreenState extends State<O089ReceiptSendErrorScreen>
               width: double.infinity,
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: cardBg,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: borderColor),
               ),
@@ -227,13 +231,13 @@ class _O089ReceiptSendErrorScreenState extends State<O089ReceiptSendErrorScreen>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'Comprobante',
                         style: TextStyle(fontSize: 13, color: textMuted),
                       ),
                       Text(
                         invoiceNumber,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
                           color: textDark,
@@ -241,16 +245,16 @@ class _O089ReceiptSendErrorScreenState extends State<O089ReceiptSendErrorScreen>
                       ),
                     ],
                   ),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Divider(height: 1, color: Color(0xFFF1F5F9)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Divider(height: 1, color: borderColor),
                   ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: const [
                       Text(
                         'Entrega por correo',
-                        style: TextStyle(fontSize: 13, color: textMuted),
+                        style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
                       ),
                       Text(
                         'Pendiente de reenvío',
@@ -313,11 +317,11 @@ class _O089ReceiptSendErrorScreenState extends State<O089ReceiptSendErrorScreen>
                 },
                 style: OutlinedButton.styleFrom(
                   foregroundColor: amberAlert,
-                  side: const BorderSide(color: Color(0xFFFDE68A)),
+                  side: BorderSide(color: amberBorder),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  backgroundColor: Colors.white,
+                  backgroundColor: cardBg,
                 ),
                 child: const Text(
                   'Ver historial',

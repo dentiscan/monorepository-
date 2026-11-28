@@ -145,6 +145,79 @@ class PatientRecordRepository {
     }
   }
 
+  /// Consulta el saldo deudor real / deuda pendiente autoritativa de O-030
+  Future<double?> getPatientPendingDebt(String patientId) async {
+    if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) {
+      return null;
+    }
+
+    try {
+      final token = await _getToken();
+      final response = await _dio.get(
+        ApiConfig.patientFinancialProfile(patientId),
+        options: Options(
+          headers: {
+            if (token != null) 'Authorization': 'Bearer $token',
+          },
+        ),
+      );
+      if (response.statusCode == 200 && response.data != null) {
+        final data = response.data;
+        if (data is Map && data.containsKey('pending_debt')) {
+          return (data['pending_debt'] as num?)?.toDouble();
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// Consulta las citas clínicas reales del paciente
+  Future<List<dynamic>> getPatientAppointments(String patientId) async {
+    if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) {
+      return [];
+    }
+
+    try {
+      final token = await _getToken();
+      final response = await _dio.get(
+        '${ApiConfig.baseUrl}/api/v1/appointments',
+        queryParameters: {'patient_id': patientId},
+        options: Options(
+          headers: {
+            if (token != null) 'Authorization': 'Bearer $token',
+          },
+        ),
+      );
+      if (response.statusCode == 200 && response.data != null) {
+        return List<dynamic>.from(response.data);
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  /// Consulta las evaluaciones intraorales registradas del paciente
+  Future<List<dynamic>> getPatientIntraoralEvaluations(String patientId) async {
+    if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) {
+      return [];
+    }
+
+    try {
+      final token = await _getToken();
+      final response = await _dio.get(
+        ApiConfig.patientIntraoralEvaluations(patientId),
+        options: Options(
+          headers: {
+            if (token != null) 'Authorization': 'Bearer $token',
+          },
+        ),
+      );
+      if (response.statusCode == 200 && response.data != null) {
+        return List<dynamic>.from(response.data);
+      }
+    } catch (_) {}
+    return [];
+  }
+
   Future<Map<String, dynamic>> updateToothState(
     String patientId,
     int toothNumber, {
@@ -184,6 +257,115 @@ class PatientRecordRepository {
     }
   }
 
+  Future<List<dynamic>> getPatientRadiographs(String patientId) async {
+    if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) {
+      return [
+        {
+          'id': 'rad-1',
+          'title': 'Escaneo Panorámico',
+          'analysis_status': 'COMPLETED',
+          'ai_confidence': 94.2,
+          'created_at': '2026-10-24T09:55:00Z',
+        }
+      ];
+    }
+
+    try {
+      final token = await _getToken();
+      final response = await _dio.get(
+        ApiConfig.patientRadiographs(patientId),
+        options: Options(
+          headers: {
+            if (token != null) 'Authorization': 'Bearer $token',
+          },
+        ),
+      );
+      if (response.statusCode == 200) {
+        return List<dynamic>.from(response.data);
+      }
+      return [];
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 403) {
+        throw Exception('403: No tiene autorización para consultar radiografías de este paciente.');
+      }
+      if (e.response?.statusCode == 404) {
+        return [];
+      }
+      throw Exception(e.response?.data?['detail'] ?? 'Error de conexión al consultar radiografías (${e.response?.statusCode ?? 'red'}).');
+    }
+  }
+
+  Future<List<dynamic>> getPatientBudgets(String patientId) async {
+    if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) {
+      return [
+        {
+          'id': 'bud-1',
+          'budget_number': 'TX-9021',
+          'procedures_count': 3,
+          'status': 'APPROVED',
+          'total_amount': 450.0,
+          'created_at': '2026-10-24T10:05:00Z',
+        }
+      ];
+    }
+
+    try {
+      final token = await _getToken();
+      final response = await _dio.get(
+        ApiConfig.patientBudgets(patientId),
+        options: Options(
+          headers: {
+            if (token != null) 'Authorization': 'Bearer $token',
+          },
+        ),
+      );
+      if (response.statusCode == 200) {
+        return List<dynamic>.from(response.data);
+      }
+      return [];
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 403) {
+        throw Exception('403: No tiene autorización para consultar presupuestos de este paciente.');
+      }
+      if (e.response?.statusCode == 404) {
+        return [];
+      }
+      throw Exception(e.response?.data?['detail'] ?? 'Error de conexión al consultar presupuestos (${e.response?.statusCode ?? 'red'}).');
+    }
+  }
+
+  Future<List<dynamic>> getPatientOrders(String patientId) async {
+    if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) {
+      return [];
+    }
+
+    try {
+      final token = await _getToken();
+      final response = await _dio.get(
+        ApiConfig.patientOrders(patientId),
+        options: Options(
+          headers: {
+            if (token != null) 'Authorization': 'Bearer $token',
+          },
+        ),
+      );
+      if (response.statusCode == 200) {
+        return List<dynamic>.from(response.data);
+      }
+      return [];
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 403) {
+        throw Exception('403: No tiene autorización para consultar órdenes clínicas de este paciente.');
+      }
+      if (e.response?.statusCode == 404) {
+        return [];
+      }
+      return [];
+    } catch (_) {
+      return [];
+    }
+  }
+
   Map<String, dynamic> _mockPatientProfile(String patientId) {
     return {
       'patient_id': patientId,
@@ -203,6 +385,51 @@ class PatientRecordRepository {
       'next_appointment_date': '2026-10-30T10:00:00Z',
       'treatment_summary': 'Plan de ortodoncia correctiva en curso.',
       'recent_events': [
+        {
+          'id': 'ev-intraoral-01',
+          'event_type': 'INTRAORAL_EVALUATION',
+          'title': 'Evaluación Fotográfica Intraoral',
+          'description': '3 fotografías con análisis de 5 modelos IA.',
+          'created_at': '2026-11-05T08:00:00Z',
+          'details_json': {
+            'evaluation_id': 'eval-mock-01',
+            'patient_id': patientId,
+            'status': 'COMPLETED',
+            'review_status': 'PENDING_REVIEW',
+            'summary': {
+              'total_findings_count': 2,
+              'views_analyzed': ['frontal', 'superior', 'inferior'],
+            },
+            'views': {
+              'frontal': {
+                'image_url': '/api/v1/media/intraoral/mock_frontal.png',
+                'triage_classification': {'top_prediction': 'Caries', 'top_prediction_es': 'Posible caries', 'confidence': 0.84},
+                'findings': [
+                  {
+                    'label': 'Caries',
+                    'label_es': 'Posible caries',
+                    'confidence': 0.84,
+                    'box_normalized': {'x1_norm': 0.35, 'y1_norm': 0.32, 'x2_norm': 0.44, 'y2_norm': 0.45},
+                    'source_model': 'yolo11n_intraoral_cam'
+                  }
+                ],
+                'tooth_segmentations': []
+              },
+              'superior': {
+                'image_url': '/api/v1/media/intraoral/mock_superior.png',
+                'triage_classification': {'top_prediction': 'Normal', 'top_prediction_es': 'Aspecto general normal', 'confidence': 0.79},
+                'findings': [],
+                'tooth_segmentations': []
+              },
+              'inferior': {
+                'image_url': '/api/v1/media/intraoral/mock_inferior.png',
+                'triage_classification': {'top_prediction': 'Calculus', 'top_prediction_es': 'Cálculo / Sarro dental', 'confidence': 0.91},
+                'findings': [],
+                'tooth_segmentations': []
+              }
+            }
+          }
+        },
         {
           'id': 'ev-1',
           'event_type': 'EVALUATION',

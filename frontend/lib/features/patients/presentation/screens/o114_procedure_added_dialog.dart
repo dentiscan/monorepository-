@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/core/constants/app_colors.dart';
 
 class O114ProcedureAddedDialog extends StatelessWidget {
   final String procedureName;
@@ -12,10 +13,12 @@ class O114ProcedureAddedDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const cardBg = Colors.white;
-    const surfaceBorder = Color(0xFFE2E8F0);
-    const textDark = Color(0xFF0F172A);
-    const textMuted = Color(0xFF64748B);
+    final isDark = AppColors.isDark(context);
+    final cardBg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final surfaceBorder = isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0);
+    final textDark = isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF0F172A);
+    final textMuted = isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF64748B);
+    final fieldBg = isDark ? AppColors.figmaDarkElevated : const Color(0xFFF8FAFC);
     const primaryBlue = Color(0xFF0284C7);
 
     return Dialog(
@@ -23,7 +26,7 @@ class O114ProcedureAddedDialog extends StatelessWidget {
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: surfaceBorder),
+        side: BorderSide(color: surfaceBorder),
       ),
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       child: Padding(
@@ -38,14 +41,14 @@ class O114ProcedureAddedDialog extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEFF6FF),
+                    color: isDark ? const Color(0xFF1E2D42) : const Color(0xFFEFF6FF),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFFBFDBFE)),
+                    border: Border.all(color: isDark ? const Color(0xFF26374D) : const Color(0xFFBFDBFE)),
                   ),
-                  child: const Text(
+                  child: Text(
                     'DENTISCAN · CLÍNICA',
                     style: TextStyle(
-                      color: Color(0xFF1D4ED8),
+                      color: isDark ? const Color(0xFF60A5FA) : const Color(0xFF1D4ED8),
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.8,
@@ -56,7 +59,7 @@ class O114ProcedureAddedDialog extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             // Title
-            const Text(
+            Text(
               'Procedimiento añadido',
               style: TextStyle(
                 color: textDark,
@@ -65,7 +68,7 @@ class O114ProcedureAddedDialog extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Añadido al catálogo de la clínica',
               style: TextStyle(
                 color: textMuted,
@@ -75,7 +78,7 @@ class O114ProcedureAddedDialog extends StatelessWidget {
             ),
             const SizedBox(height: 20),
             // Field 1: Procedimiento
-            const Text(
+            Text(
               'Procedimiento',
               style: TextStyle(
                 color: textMuted,
@@ -88,13 +91,13 @@ class O114ProcedureAddedDialog extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: fieldBg,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: surfaceBorder),
               ),
               child: Text(
                 procedureName,
-                style: const TextStyle(
+                style: TextStyle(
                   color: textDark,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -103,7 +106,7 @@ class O114ProcedureAddedDialog extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             // Field 2: Disponibilidad
-            const Text(
+            Text(
               'Disponibilidad',
               style: TextStyle(
                 color: textMuted,
@@ -116,7 +119,7 @@ class O114ProcedureAddedDialog extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: fieldBg,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: surfaceBorder),
               ),
@@ -131,7 +134,7 @@ class O114ProcedureAddedDialog extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  const Text(
+                  Text(
                     'Disponible para nuevos planes',
                     style: TextStyle(
                       color: textDark,

@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dentiscan.local/schemas/attention_unet/input_schema.json",
+  "title": "DentiScan Attention U-Net Inference Input Contract",
+  "description": "Standalone input contract compatible with DentiScan backend AI service and panoramic tooth/caries ROI pipelines.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["image_id"],
+  "oneOf": [
+    { "required": ["image_path"] },
+    { "required": ["image_base64"] },
+    { "required": ["image_array"] }
+  ],
+  "properties": {
+    "request_id": {
+      "type": ["string", "null"],
+      "maxLength": 128
+    },
+    "image_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "image_path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "image_base64": {
+      "type": "string",
+      "minLength": 1
+    },
+    "image_array": {
+      "description": "Optional in-memory nested numeric matrix (H, W) or (H, W, C) for direct programmatic calls.",
+      "type": "array"
+    },
+    "panoramic_context": {
+      "type": ["object", "null"],
+      "description": "Optional crop metadata from YOLO11-Tooth / YOLO11-Caries to reproject segmented masks back onto the panoramic radiograph.",
+      "additionalProperties": false,
+      "required": ["panoramic_width", "panoramic_height", "roi_bbox_xyxy"],
+      "properties": {
+        "panoramic_width": { "type": "integer", "minimum": 1 },
+        "panoramic_height": { "type": "integer", "minimum": 1 },
+        "roi_bbox_xyxy": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": { "type": "number", "minimum": 0 }
+        },
+        "source_model": { "type": ["string", "null"] },
+        "tooth_id": { "type": ["string", "null"] },
+        "roi_id": { "type": ["string", "null"] }
+      }
+    },
+    "options": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "threshold": {
+          "type": "number",
+          "exclusiveMinimum": 0.0,
+          "exclusiveMaximum": 1.0,
+          "default": 0.5
+        },
+        "return_prob_map": {
+          "type": "boolean",
+          "default": false
+        },
+        "include_mask_rle": {
+          "type": "boolean",
+          "default": true
+        },
+        "include_mask_png_base64": {
+          "type": "boolean",
+          "default": false
+        },
+        "max_polygon_points": {
+          "type": "integer",
+          "minimum": 4,
+          "maximum": 512,
+          "default": 64
+        }
+      }
+    }
+  }
+}

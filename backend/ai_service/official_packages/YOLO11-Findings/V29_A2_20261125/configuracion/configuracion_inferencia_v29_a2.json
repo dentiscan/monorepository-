@@ -1,0 +1,68 @@
+{
+  "config_version": "V29_A2_20261125",
+  "component": "YOLO11-Findings",
+  "architecture": "YOLO11s-seg",
+  "task": "segment",
+  "num_classes": 35,
+  "weights_relative_path": "modelo/best.pt",
+  "expected_weights_sha256": "68ffd63c0e157ae8dceedb375a674d58f30789ee552b30fbe1ae92b77a522de5",
+  "expected_weights_size_bytes": 20530084,
+  "inference_defaults": {
+    "imgsz": 640,
+    "confidence_threshold": 0.30,
+    "iou_nms": 0.70,
+    "max_det": 300,
+    "retina_masks": false,
+    "half_precision_cpu": false,
+    "half_precision_cuda_allowed": true,
+    "agnostic_nms": false,
+    "preserve_raw_scores": true,
+    "score_rescaling": "NONE",
+    "per_class_thresholds_enabled": false
+  },
+  "precedence_policy": [
+    "1. Parametro explicito en la llamada predict(...) cuando es distinto de None.",
+    "2. Valor efectivo cargado desde configuracion/configuracion_inferencia_v29_a2.json."
+  ],
+  "precision_isolation_policy": {
+    "explicit_half_boolean_sent_to_engine": true,
+    "prevent_fp32_inheriting_fp16": true,
+    "description": "En cada inferencia se envia explicitamente el booleano half al motor y se verifica en predictor.model (AutoBackend) que fp16 y dtype coincidan exactamente con lo declarado, evitando herencia de FP16 entre llamadas consecutivas FP16 -> FP32."
+  },
+  "device_lifecycle_policy": {
+    "mode": "ONE_INSTANCE_PER_DEVICE",
+    "description": "Cada instancia YOLO11FindingsAdapter queda vinculada a un dispositivo normalizado unico ('cpu' o 'cuda:0'). Para cambiar de dispositivo en servicio se debe instanciar un adaptador independiente."
+  },
+  "threshold_provenance_note": {
+    "proposed_operational_threshold": 0.30,
+    "origin": "Calibracion exploratoria V29 sobre Validation interna (2,524 imagenes): criterio uniforme FPPI Total <= 2.0/imagen (FPPI=1.878, TP=12449, FP=4739, Micro-P=0.7243, Micro-R=0.6701, Micro-F1=0.6961).",
+    "is_clinically_certified": false,
+    "differs_from_map_eval_protocol": "La evaluacion cientifica de mAP en V29 utiliza conf=0.001 y NO debe confundirse con confidence_threshold=0.30 de inferencia."
+  },
+  "preprocessing_and_coordinate_mapping": {
+    "input_color_space": "RGB",
+    "exif_policy": "Respetar dimensiones declaradas por PIL sin volteos ni espejados automaticos de lateralidad; verificar concordancia estricta entre raster recibido y orig_shape de salida.",
+    "resize_strategy": "Ultralytics letterbox cuadrado a imgsz=640 (stride 32, escala isotropica + padding simetrico gris 114).",
+    "normalization": "uint8 [0, 255] -> float [0.0, 1.0] (division por 255.0).",
+    "output_coordinate_system": "original_image_pixels",
+    "bbox_format": "xyxy",
+    "polygon_extraction": "Ultralytics masks.xy reescalado a espacio raster original (Iw x Ih) y acotado a [0, Iw] x [0, Ih] con validacion de alineacion 1:1 cajas/mascaras, finitud y area positiva."
+  },
+  "device_policy": {
+    "default_device_isolated_library": "cpu",
+    "cuda_device_when_orchestrated": "cuda:0",
+    "gpu_arbiter_locks_dir_canonical": "ORQUESTADOR_DENTISCAN/locks",
+    "do_not_bypass_global_arbiter": true
+  },
+  "verified_runtime_dependencies": {
+    "python": "3.12.10",
+    "torch": "2.14.1+cu126",
+    "torchvision": "0.29.1+cu126",
+    "ultralytics": "8.4.215",
+    "numpy": "2.5.4",
+    "pillow": "13.0.0",
+    "opencv-python": "5.1.0.95",
+    "PyYAML": "6.0.3",
+    "custom_training_modules_needed_for_inference": false
+  }
+}

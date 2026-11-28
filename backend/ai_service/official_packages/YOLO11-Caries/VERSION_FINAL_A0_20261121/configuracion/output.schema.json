@@ -1,0 +1,289 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DentiScanCariesInferenceOutputSchema",
+  "description": "Esquema lógico formal para la respuesta de inferencia de YOLO11-Caries en DentiScan. Establece el contrato de datos para consumo por FastAPI, integración con el pipeline de 5 modelos y renderizado en Flutter.",
+  "type": "object",
+  "required": [
+    "contract_version",
+    "request_id",
+    "status",
+    "model_metadata",
+    "operating_point_used",
+    "image_metadata",
+    "inference_telemetry",
+    "summary",
+    "detections",
+    "warnings",
+    "clinical_governance"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "contract_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "request_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["SUCCESS", "NO_DETECTIONS", "ERROR"]
+    },
+    "model_metadata": {
+      "type": "object",
+      "required": [
+        "model_name",
+        "training_version",
+        "delivery_package_version",
+        "checkpoint_sha256",
+        "input_resolution_trained",
+        "task"
+      ],
+      "properties": {
+        "model_name": {
+          "type": "string",
+          "enum": ["DentiScan — YOLO11-Caries", "DentiScan-YOLO11-Caries"]
+        },
+        "role": {
+          "type": "string",
+          "const": "Modelo oficial de detección de posibles lesiones cariosas"
+        },
+        "selection_status": {
+          "type": "string",
+          "const": "MODELO_OFICIAL_DENTISCAN"
+        },
+        "selected_checkpoint": {
+          "type": "string",
+          "const": "best.pt, época 51"
+        },
+        "current_implementation_status": {
+          "type": "string",
+          "const": "PENDIENTE_INTEGRACION_CONJUNTA"
+        },
+        "training_version": {
+          "type": "string",
+          "const": "V26.1"
+        },
+        "delivery_package_version": {
+          "type": "string",
+          "const": "VERSION_FINAL_A0_20261121"
+        },
+        "checkpoint_sha256": {
+          "type": "string",
+          "const": "193e65bc076ccfd63f0cd4c5e990e57aabf0407f442ac4db472511ebae5d88af"
+        },
+        "input_resolution_trained": {
+          "type": "integer",
+          "const": 1024
+        },
+        "task": {
+          "type": "string",
+          "const": "object_detection"
+        }
+      }
+    },
+    "operating_point_used": {
+      "type": "object",
+      "required": [
+        "name",
+        "confidence_threshold",
+        "nms_iou_threshold"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "confidence_threshold": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "nms_iou_threshold": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        }
+      }
+    },
+    "image_metadata": {
+      "type": "object",
+      "required": [
+        "original_width_px",
+        "original_height_px",
+        "channels"
+      ],
+      "properties": {
+        "original_width_px": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "original_height_px": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "channels": {
+          "type": "integer",
+          "const": 3
+        }
+      }
+    },
+    "inference_telemetry": {
+      "type": "object",
+      "required": [
+        "device_used",
+        "inference_time_ms"
+      ],
+      "properties": {
+        "device_used": {
+          "type": "string"
+        },
+        "inference_time_ms": {
+          "type": "number",
+          "minimum": 0.0
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "total_detections",
+        "has_suspected_caries"
+      ],
+      "properties": {
+        "total_detections": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "has_suspected_caries": {
+          "type": "boolean"
+        }
+      }
+    },
+    "detections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "detection_id",
+          "class_id",
+          "class_label",
+          "confidence",
+          "bbox_xyxy_pixels",
+          "bbox_xyxy_normalized",
+          "area_pixels",
+          "associated_tooth_fdi",
+          "fdi_assignment_status"
+        ],
+        "properties": {
+          "detection_id": {
+            "type": "string"
+          },
+          "class_id": {
+            "type": "integer",
+            "const": 0
+          },
+          "class_label": {
+            "type": "string",
+            "const": "suspected_caries"
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 1.0
+          },
+          "bbox_xyxy_pixels": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "type": "number",
+              "minimum": 0.0
+            },
+            "description": "[x1, y1, x2, y2] en píxeles absolutos de la imagen original."
+          },
+          "bbox_xyxy_normalized": {
+            "type": "array",
+            "minItems": 4,
+            "maxItems": 4,
+            "items": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0
+            },
+            "description": "[x1_norm, y1_norm, x2_norm, y2_norm] en rango [0.0, 1.0]."
+          },
+          "area_pixels": {
+            "type": "number",
+            "minimum": 0.0
+          },
+          "associated_tooth_fdi": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 11,
+                "maximum": 85,
+                "description": "Código FDI dental de diente individual (ej. 16, 21, 36, 48)."
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 11,
+                  "maximum": 85
+                },
+                "minItems": 1,
+                "description": "Lista de códigos FDI dentales para lesiones interproximales compartidas entre dientes contiguos."
+              },
+              {
+                "type": "null",
+                "description": "Sin asignar (pendiente de cruce espacial con YOLO11-Tooth)."
+              }
+            ],
+            "description": "Código(s) FDI dental asignado(s) por post-procesamiento con el modelo YOLO11-Tooth. Admite integer, array de integers (interproximal) o null."
+          },
+          "fdi_assignment_status": {
+            "type": "string",
+            "enum": [
+              "UNASSIGNED_PENDING_TOOTH_MODEL",
+              "ASSIGNED_SINGLE_TOOTH",
+              "AMBIGUOUS_MULTI_TOOTH",
+              "INTERPROXIMAL_SHARED",
+              "NO_TOOTH_FOUND"
+            ]
+          }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "clinical_governance": {
+      "type": "object",
+      "required": [
+        "regulatory_status",
+        "disclaimer",
+        "patient_independence_certified",
+        "validation_cohort_status"
+      ],
+      "properties": {
+        "regulatory_status": {
+          "type": "string",
+          "const": "INVESTIGATIONAL_USE_ONLY"
+        },
+        "disclaimer": {
+          "type": "string"
+        },
+        "patient_independence_certified": {
+          "type": "boolean",
+          "const": false
+        },
+        "validation_cohort_status": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

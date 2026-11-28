@@ -15,6 +15,11 @@ from app.api.v1.communications import router as communications_router
 from app.api.v1.finances import router as finances_router
 from app.api.v1.subscriptions import router as subscriptions_router
 from app.api.v1.account import router as account_router
+from app.api.v1.devices import router as devices_router
+from app.api.v1.patient_payments import router as patient_payments_router
+from app.api.v1.webhooks import router as webhooks_router
+from app.api.v1.intraoral import router as intraoral_router
+from app.api.v1.patient_3d_model import router as patient_3d_model_router
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -37,6 +42,7 @@ app.include_router(registration_router)
 app.include_router(auth_router)
 app.include_router(patients_router)
 app.include_router(radiographs_router)
+app.include_router(intraoral_router)
 app.include_router(procedures_router)
 app.include_router(budgets_router)
 app.include_router(appointments_router)
@@ -44,6 +50,10 @@ app.include_router(communications_router)
 app.include_router(finances_router)
 app.include_router(subscriptions_router)
 app.include_router(account_router)
+app.include_router(devices_router)
+app.include_router(patient_payments_router)
+app.include_router(webhooks_router)
+app.include_router(patient_3d_model_router)
 
 
 
@@ -96,6 +106,8 @@ def health_check():
             "service": "api-gateway",
             "schema": "saga_schema",
             "database": db_ok,
+            "experimental_5ia_qa_guard": settings.get_experimental_5ia_guard_status(),
+            "cloud_research_5ia_guard": settings.get_cloud_research_5ia_guard_status(),
             "downstream_services": downstream_health,
             "version": "1.0.0",
         },

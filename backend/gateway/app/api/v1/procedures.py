@@ -3,7 +3,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from app.core.config import settings
-from app.core.security import verify_bearer_token
+from app.core.security import verify_bearer_token, check_dentist_write_subscription
 
 router = APIRouter(prefix="/api/v1", tags=["Procedures & Treatments"])
 
@@ -13,7 +13,9 @@ class CreateProcedureRequest(BaseModel):
     category: str = Field(default="GENERAL", max_length=50)
     price: float = Field(..., ge=0.0)
     currency: str = Field(default="PEN", max_length=3)
-    estimated_duration_minutes: int = Field(default=45, ge=5, le=480)
+    estimated_duration_minutes: Optional[int] = Field(default=45, ge=5, le=480)
+    duration_value: Optional[int] = Field(default=None, ge=1)
+    duration_unit: Optional[str] = Field(default="minutos", max_length=20)
     description: Optional[str] = None
 
 
@@ -22,6 +24,8 @@ class UpdateProcedureRequest(BaseModel):
     category: Optional[str] = Field(None, max_length=50)
     price: Optional[float] = Field(None, ge=0.0)
     estimated_duration_minutes: Optional[int] = Field(None, ge=5, le=480)
+    duration_value: Optional[int] = Field(None, ge=1)
+    duration_unit: Optional[str] = Field(None, max_length=20)
     description: Optional[str] = None
     is_active: Optional[bool] = None
 
@@ -132,6 +136,10 @@ def create_procedure(
     token_payload: dict = Depends(verify_bearer_token),
 ):
     """HU0031 CA3: Agregar nuevo procedimiento con costo al catálogo."""
+    # O-082: Bloquear escritura si membresía vencida
+    user_id = token_payload.get("sub")
+    if (token_payload.get("role") or "").upper() != "PATIENT":
+        check_dentist_write_subscription(user_id)
     headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
     with httpx.Client(timeout=5.0) as client:
         clinic_id, _ = _get_dentist_clinic_id(token_payload, client, headers)
@@ -153,6 +161,10 @@ def update_procedure(
     payload: UpdateProcedureRequest,
     token_payload: dict = Depends(verify_bearer_token),
 ):
+    # O-082: Bloquear escritura si membresía vencida
+    user_id = token_payload.get("sub")
+    if (token_payload.get("role") or "").upper() != "PATIENT":
+        check_dentist_write_subscription(user_id)
     """HU0031 CA1: Actualizar precio u otros datos del procedimiento para futuros presupuestos."""
     headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
     with httpx.Client(timeout=5.0) as client:
@@ -175,6 +187,10 @@ def delete_procedure(
     procedure_id: str,
     token_payload: dict = Depends(verify_bearer_token),
 ):
+    # O-082: Bloquear escritura si membresía vencida
+    user_id = token_payload.get("sub")
+    if (token_payload.get("role") or "").upper() != "PATIENT":
+        check_dentist_write_subscription(user_id)
     """HU0031 CA4: Eliminar/desactivar procedimiento para que desaparezca de las opciones desplegables."""
     headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
     with httpx.Client(timeout=5.0) as client:
@@ -205,8 +221,31 @@ def get_patient_treatments(
     """HU0023: Consultar lista de tratamientos asociados al paciente."""
     headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
     with httpx.Client(timeout=5.0) as client:
-        clinic_id, _ = _get_dentist_clinic_id(token_payload, client, headers)
-        _verify_patient_clinic_access(patient_id, clinic_id, client, headers)
+        caller_role = token_payload.get("role", "DENTIST")
+        caller_user_id = token_payload.get("sub")
+        if caller_role == "PATIENT":
+            pat_resp = client.get(
+                f"{settings.IDENTITY_SERVICE_URL}/internal/patients/{patient_id}",
+                headers=headers,
+            )
+            if pat_resp.status_code != 200:
+                pat_resp = client.get(
+                    f"{settings.IDENTITY_SERVICE_URL}/internal/patients/by-user/{caller_user_id}",
+                    headers=headers,
+                )
+            if pat_resp.status_code != 200:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Paciente no encontrado.")
+            pat_data = pat_resp.json()
+            if str(pat_data.get("user_id")) != str(caller_user_id) and str(pat_data.get("id")) != str(patient_id):
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No autorizado.")
+            clinic_id = pat_data.get("clinic_id")
+            if not clinic_id:
+                return []
+            real_patient_id = pat_data.get("id")
+        else:
+            clinic_id, _ = _get_dentist_clinic_id(token_payload, client, headers)
+            _verify_patient_clinic_access(patient_id, clinic_id, client, headers)
+            real_patient_id = patient_id
 
         params = {"clinic_id": clinic_id}
         if tooth_number is not None:
@@ -215,7 +254,7 @@ def get_patient_treatments(
             params["status_filter"] = status_filter
 
         resp = client.get(
-            f"{settings.CLINIC_SERVICE_URL}/internal/patients/{patient_id}/treatments",
+            f"{settings.CLINIC_SERVICE_URL}/internal/patients/{real_patient_id}/treatments",
             headers=headers,
             params=params,
         )
@@ -231,6 +270,10 @@ def create_patient_treatments(
     token_payload: dict = Depends(verify_bearer_token),
 ):
     """HU0046 CA2/CA3 & HU0023 CA1/CA2/CA3: Asociar tratamiento a una o más piezas dentales con precio y nota."""
+    # O-082: Bloquear escritura si membresía vencida
+    user_id = token_payload.get("sub")
+    if (token_payload.get("role") or "").upper() != "PATIENT":
+        check_dentist_write_subscription(user_id)
     headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
     with httpx.Client(timeout=5.0) as client:
         clinic_id, dentist_id = _get_dentist_clinic_id(token_payload, client, headers)
@@ -257,6 +300,10 @@ def update_patient_treatment(
     payload: UpdateTreatmentRequest,
     token_payload: dict = Depends(verify_bearer_token),
 ):
+    # O-082: Bloquear escritura si membresía vencida
+    user_id = token_payload.get("sub")
+    if (token_payload.get("role") or "").upper() != "PATIENT":
+        check_dentist_write_subscription(user_id)
     """HU0023 CA4: Modificar tratamiento registrado."""
     headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
     with httpx.Client(timeout=5.0) as client:
@@ -279,6 +326,10 @@ def delete_patient_treatment(
     treatment_id: str,
     token_payload: dict = Depends(verify_bearer_token),
 ):
+    # O-082: Bloquear escritura si membresía vencida
+    user_id = token_payload.get("sub")
+    if (token_payload.get("role") or "").upper() != "PATIENT":
+        check_dentist_write_subscription(user_id)
     """HU0023 CA4 & HU0031 CA2: Eliminar tratamiento del plan sin alterar precios históricos de otros ítems."""
     headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
     with httpx.Client(timeout=5.0) as client:

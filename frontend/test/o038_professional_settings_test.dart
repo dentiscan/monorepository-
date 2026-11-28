@@ -59,7 +59,7 @@ void main() {
     // 3. Sección Configuración de Clínica
     expect(find.text('CONFIGURACIÓN DE CLÍNICA'), findsOneWidget);
     expect(find.text('Catálogo de Precios'), findsOneWidget);
-    expect(find.text('Horario de Atención'), findsOneWidget);
+    expect(find.text('Configuración de Clínica'), findsOneWidget);
 
     // 4. Sección Suscripción con datos reales del backend TRIAL (6 Meses)
     expect(find.text('SUSCRIPCIÓN'), findsOneWidget);

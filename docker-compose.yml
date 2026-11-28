@@ -100,6 +100,14 @@ services:
       SERVICE_PORT: ${CLINIC_PORT:-8003}
       DATABASE_URL: postgresql+psycopg2://clinic_user:${CLINIC_DB_PASS}@postgres:5432/${POSTGRES_DB}
       INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET}
+      CULQI_ENVIRONMENT: ${CULQI_ENVIRONMENT:-test}
+      CULQI_PUBLIC_KEY: ${CULQI_PUBLIC_KEY:-}
+      CULQI_SECRET_KEY: ${CULQI_SECRET_KEY:-}
+      CULQI_WEBHOOK_SECRET: ${CULQI_WEBHOOK_SECRET:-}
+      MERCADOPAGO_ENVIRONMENT: ${MERCADOPAGO_ENVIRONMENT:-test}
+      MERCADOPAGO_PUBLIC_KEY: ${MERCADOPAGO_PUBLIC_KEY:-}
+      MERCADOPAGO_ACCESS_TOKEN: ${MERCADOPAGO_ACCESS_TOKEN:-}
+      MERCADOPAGO_WEBHOOK_SECRET: ${MERCADOPAGO_WEBHOOK_SECRET:-}
       ENVIRONMENT: ${ENVIRONMENT:-development}
     depends_on:
       postgres:
@@ -129,6 +137,12 @@ services:
       INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET}
       TRIAL_DURATION_VALUE: ${TRIAL_DURATION_VALUE:-6}
       TRIAL_DURATION_UNIT: ${TRIAL_DURATION_UNIT:-MONTHS}
+      MERCADOPAGO_ENVIRONMENT: ${MERCADOPAGO_ENVIRONMENT:-test}
+      MERCADOPAGO_PUBLIC_KEY: ${MERCADOPAGO_PUBLIC_KEY:-}
+      MERCADOPAGO_ACCESS_TOKEN: ${MERCADOPAGO_ACCESS_TOKEN:-}
+      MERCADOPAGO_WEBHOOK_SECRET: ${MERCADOPAGO_WEBHOOK_SECRET:-}
+      ALLOW_QA_SUBSCRIPTION_SANDBOX: "false"
+      ALLOW_REAL_SUBSCRIPTION_PAYMENTS: "false"
       ENVIRONMENT: ${ENVIRONMENT:-development}
     depends_on:
       postgres:
@@ -153,17 +167,24 @@ services:
     container_name: dentiscan-gateway
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "127.0.0.1:${GATEWAY_PORT:-8000}:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
-      SERVICE_PORT: ${GATEWAY_PORT:-8000}
+      SERVICE_PORT: 8000
       DATABASE_URL: postgresql+psycopg2://gateway_user:${GATEWAY_DB_PASS}@postgres:5432/${POSTGRES_DB}
       IDENTITY_SERVICE_URL: http://identity-service:8001
       PROFESSIONAL_SERVICE_URL: http://professional-service:8002
       CLINIC_SERVICE_URL: http://clinic-service:8003
       SUBSCRIPTION_SERVICE_URL: http://subscription-service:8004
+      AI_INFERENCE_SERVICE_URL: http://host.docker.internal:8008
       JWT_SECRET_KEY: ${JWT_SECRET_KEY}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
       INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET}
+      CULQI_WEBHOOK_SECRET: ${CULQI_WEBHOOK_SECRET:-}
+      MERCADOPAGO_WEBHOOK_SECRET: ${MERCADOPAGO_WEBHOOK_SECRET:-}
       ENVIRONMENT: ${ENVIRONMENT:-development}
+      DENTISCAN_EXPERIMENTAL_5IA_QA_ENABLED: "false"
     depends_on:
       postgres:
         condition: service_healthy

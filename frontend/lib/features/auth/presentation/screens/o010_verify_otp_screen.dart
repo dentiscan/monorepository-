@@ -57,14 +57,21 @@ class _O010VerifyOtpScreenState extends ConsumerState<O010VerifyOtpScreen> {
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
     final targetEmail = authState.recoveryEmail ?? 'tu correo registrado';
+    final isDark = AppColors.isDark(context);
+    final scaffoldBg = isDark ? AppColors.figmaDarkBg : AppColors.lightBg;
+    final textPrimary = isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary;
+    final textSecondary = isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary;
+    final textMuted = isDark ? AppColors.figmaDarkTextMuted : AppColors.lightTextMuted;
+    final inputBg = isDark ? AppColors.figmaDarkInput : const Color(0xFFF8FAFC);
+    final borderCol = isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder;
 
     return Scaffold(
-      backgroundColor: AppColors.darkBg,
+      backgroundColor: scaffoldBg,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: AppColors.darkTextPrimary, size: 20),
+          icon: Icon(Icons.arrow_back_ios_new, color: textPrimary, size: 20),
           onPressed: () => context.pop(),
         ),
       ),
@@ -93,11 +100,11 @@ class _O010VerifyOtpScreenState extends ConsumerState<O010VerifyOtpScreen> {
                   const SizedBox(height: 24),
 
                   // Title & Subtitle
-                  const Center(
+                  Center(
                     child: Text(
                       'Verificar Código OTP',
                       style: TextStyle(
-                        color: AppColors.darkTextPrimary,
+                        color: textPrimary,
                         fontSize: 26,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.5,
@@ -105,11 +112,11 @@ class _O010VerifyOtpScreenState extends ConsumerState<O010VerifyOtpScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Center(
+                  Center(
                     child: Text(
                       'O-010 · Código de 6 Dígitos',
                       style: TextStyle(
-                        color: AppColors.darkTextSecondary,
+                        color: textSecondary,
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
                       ),
@@ -119,8 +126,8 @@ class _O010VerifyOtpScreenState extends ConsumerState<O010VerifyOtpScreen> {
                   Text(
                     'Ingresa el código numérico de 6 dígitos que enviamos a $targetEmail.',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.darkTextSecondary,
+                    style: TextStyle(
+                      color: textSecondary,
                       fontSize: 14,
                       height: 1.45,
                     ),
@@ -166,9 +173,9 @@ class _O010VerifyOtpScreenState extends ConsumerState<O010VerifyOtpScreen> {
                   // OTP Input Field
                   Container(
                     decoration: BoxDecoration(
-                      color: AppColors.darkInput,
+                      color: inputBg,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.darkBorder, width: 1.5),
+                      border: Border.all(color: borderCol, width: 1.5),
                     ),
                     child: TextFormField(
                       controller: _otpController,
@@ -176,22 +183,22 @@ class _O010VerifyOtpScreenState extends ConsumerState<O010VerifyOtpScreen> {
                       textAlign: TextAlign.center,
                       maxLength: 6,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      style: const TextStyle(
-                        color: AppColors.darkTextPrimary,
+                      style: TextStyle(
+                        color: textPrimary,
                         fontSize: 28,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 12,
                       ),
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         counterText: '',
                         hintText: '••••••',
                         hintStyle: TextStyle(
-                          color: AppColors.darkTextSecondary,
+                          color: textMuted,
                           fontSize: 26,
                           letterSpacing: 10,
                         ),
                         border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(vertical: 18),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 18),
                       ),
                       validator: (value) {
                         if (value == null || value.trim().length != 6) {

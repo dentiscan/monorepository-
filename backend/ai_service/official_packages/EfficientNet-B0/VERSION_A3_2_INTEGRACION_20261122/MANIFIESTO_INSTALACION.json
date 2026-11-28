@@ -1,0 +1,26 @@
+{
+  "paquete": "DENTISCAN_EFFICIENTNET_B0_INTEGRACION_A3_2",
+  "version": "A3.2_20261122",
+  "modelo": "EfficientNet-B0",
+  "proposito": "Clasificacion de Severidad de Caries Dental (D0 - D4)",
+  "estado_seleccion": "MODELO_OFICIAL_DENTISCAN",
+  "estado_entrenamiento": "ENTRENAMIENTO_FINALIZADO",
+  "estado_implementacion": "LISTO_PARA_INTEGRACION_DENTISCAN",
+  "condicion_operativa": "PENDIENTE_INTEGRACION_CONJUNTA",
+  "certificacion_clinica": "NO CERTIFICADA",
+  "checkpoint": {
+    "nombre": "best.pt",
+    "tamano_bytes": 48648331,
+    "sha256": "6554f71223d0438d4c4f908e66eca2e2a89fe7125fda38f7a46c83bb380c1adc",
+    "epoca": 76,
+    "macro_f1": 0.787404,
+    "accuracy": 0.874007
+  },
+  "pruebas_regresion": {
+    "suite": "pruebas/test_regresion_a3_2.py",
+    "total": 35,
+    "pasadas": 35,
+    "fallidas": 0,
+    "resultado": "100% PASS"
+  }
+}

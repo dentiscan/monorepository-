@@ -1,0 +1,14 @@
+[Unit]
+Description=DentiScan V13 Persistent Host Firewall for Docker IMDSv2 Isolation
+After=docker.service network-online.target
+Requires=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/dentiscan-apply-imdsv2-firewall.sh
+ExecReload=/usr/local/sbin/dentiscan-apply-imdsv2-firewall.sh
+
+[Install]
+WantedBy=multi-user.target

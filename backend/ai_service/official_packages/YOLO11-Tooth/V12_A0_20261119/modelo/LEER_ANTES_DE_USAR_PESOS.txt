@@ -1,0 +1,6 @@
+El archivo best.pt original NO se incluye en el ZIP generado por ChatGPT.
+El instalador INSTALAR_EN_PC.ps1 copia desde:
+C:\Project\data set\ENTRENAMIETNO V2\ENVIO A PC\YOLO11-Tooth\ENTRENAMIENTO_PC\V1\runs\train_rtx4070_200ep_20261118_135300\weights\best.pt
+Exige SHA-256 exacto:
+26c1b4b13c48539e4ee11cea5d7e0fb9b69ec175212590ab934195ae7aaad587
+NUNCA sustituir por last.pt o por los pesos de otros modelos. No copiar imagenes ni datasets.

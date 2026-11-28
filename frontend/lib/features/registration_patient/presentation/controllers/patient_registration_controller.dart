@@ -49,11 +49,14 @@ class PatientRegistrationController extends Notifier<PatientRegistrationState> {
 
   Future<bool> register({
     required String fullName,
+    String? firstName,
+    String? lastName,
     required String email,
     required String password,
     String? phone,
     String? clinicId,
     String? clinicName,
+    String? invitationCode,
     required bool consentAccepted,
   }) async {
     // CA2: Validación de consentimiento
@@ -70,11 +73,14 @@ class PatientRegistrationController extends Notifier<PatientRegistrationState> {
     try {
       final result = await _repository.registerPatient(
         fullName: fullName,
+        firstName: firstName,
+        lastName: lastName,
         email: email,
         password: password,
         phone: phone,
         clinicId: clinicId,
         clinicName: clinicName,
+        invitationCode: invitationCode,
         consentAccepted: consentAccepted,
       );
 

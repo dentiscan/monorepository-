@@ -1,0 +1,68 @@
+{
+  "pipeline_name": "panoramic_radiograph_analysis",
+  "pipeline_version": "1.0.0",
+  "clinical_flow": "dentist",
+  "supported_modalities": ["panoramic_radiograph"],
+  "models": {
+    "tooth_detection": {
+      "model_id": "yolo11n_tooth_fdi",
+      "relative_weights_path": "models/panoramic/best_yolo11_tooth_fdi.pt",
+      "architecture": "YOLO11n-detect",
+      "imgsz": 1024,
+      "default_conf": 0.25,
+      "default_iou": 0.45,
+      "classes_count": 32,
+      "fdi_classes": [
+        "11", "12", "13", "14", "15", "16", "17", "18",
+        "21", "22", "23", "24", "25", "26", "27", "28",
+        "31", "32", "33", "34", "35", "36", "37", "38",
+        "41", "42", "43", "44", "45", "46", "47", "48"
+      ]
+    },
+    "caries_detection": {
+      "model_id": "yolo11n_caries_primary",
+      "relative_weights_path": "models/panoramic/best_yolo11_caries_768px.pt",
+      "architecture": "YOLO11n-detect",
+      "imgsz": 768,
+      "default_conf": 0.25,
+      "default_iou": 0.45,
+      "classes": ["caries"]
+    },
+    "caries_segmentation": {
+      "model_id": "attention_unet_caries_multires",
+      "relative_weights_path": "models/panoramic/best_attention_unet_multires.pt",
+      "architecture": "AttentionUNet(in_channels=3, out_channels=1, base_features=32)",
+      "input_patch_size": 256,
+      "threshold": 0.50,
+      "task": "binary_lesion_segmentation"
+    },
+    "findings_detection": {
+      "model_id": "yolo11n_findings_multiclass",
+      "relative_weights_path": "models/panoramic/best_yolo11_findings.pt",
+      "architecture": "YOLO11n-detect",
+      "imgsz": 768,
+      "default_conf": 0.25,
+      "default_iou": 0.45,
+      "classes": ["caries", "periapical_lesion", "impacted_tooth"]
+    },
+    "severity_classification": {
+      "model_id": "efficientnet_b0_severity_exploratory",
+      "relative_weights_path": "models/panoramic/best_efficientnet_b0_severity_exploratory.pt",
+      "architecture": "EfficientNetB0CariesSeverity(num_classes=4)",
+      "input_size": 224,
+      "classes": ["noncaries", "caries_superficial", "caries_media", "caries_profunda"],
+      "clinical_status": "MODEL_NOT_READY",
+      "clinical_deployment_authorized": false,
+      "governance_mode": "FAIL_CLOSED"
+    }
+  },
+  "association_parameters": {
+    "min_iol_threshold": 0.15,
+    "ambiguity_delta": 0.12,
+    "min_tooth_conf": 0.25
+  },
+  "governance": {
+    "requires_odontological_confirmation": true,
+    "disclaimer_es": "Resultados de detección preliminares para asistencia diagnóstica. Toda sospecha debe ser confirmada por el cirujano dentista tratante."
+  }
+}

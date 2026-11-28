@@ -34,7 +34,13 @@ class MockPatientsRepository extends PatientsRepository {
   ];
 
   @override
-  Future<List<Map<String, dynamic>>> getPatientsDirectory({String? search}) async {
+  Future<List<Map<String, dynamic>>> getPatientsDirectory({
+    String? search,
+    String? priority,
+    String? treatmentStatus,
+    String? paymentStatus,
+    String? orderBy,
+  }) async {
     if (search == null || search.trim().isEmpty) {
       // Retorna ordenado A-Z por defecto (CA4)
       final sorted = List<Map<String, dynamic>>.from(_mockPatients);
@@ -184,18 +190,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Invitar Paciente'), findsOneWidget);
-      expect(find.text('Modalidad Individual (Uso Único)'), findsOneWidget);
+      // Flujo directo sin formulario intermedio
+      expect(find.text('Nombre del Paciente (Opcional)'), findsNothing);
+      expect(find.text('Generar Código y QR'), findsNothing);
 
-      // Ingresa nombre opcional
-      final nameField = find.byType(TextField);
-      await tester.enterText(nameField, 'María Elena');
-
-      // Tap en Generar Código y QR
-      final generateBtn = find.text('Generar Código y QR');
-      await tester.tap(generateBtn);
-      await tester.pumpAndSettle();
-
-      // Verifica código generado y aviso de caducidad
+      // Verifica código generado directamente y aviso de caducidad
       expect(find.text('Invitación Creada con Éxito'), findsOneWidget);
       expect(find.text('INV-TEST9988'), findsOneWidget);
       expect(find.text('Uso único · Válido por 48 horas'), findsOneWidget);

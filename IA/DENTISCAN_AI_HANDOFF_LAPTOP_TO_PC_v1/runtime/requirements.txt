@@ -1,0 +1,20 @@
+# Dependencias del paquete de inferencia DentiScan AI Handoff v1
+# Compatible con Python 3.10, 3.11, 3.12 y 3.14 en Windows y Linux
+
+# Frameworks de Deep Learning y Visión Artificial
+torch>=2.1.0
+torchvision>=0.16.0
+ultralytics>=8.3.0
+opencv-python-headless>=4.8.0.76
+Pillow>=10.0.0
+numpy>=1.24.0,<3.0.0
+
+# API y Validación de Esquemas
+fastapi>=0.100.0
+pydantic>=2.0.0
+uvicorn[standard]>=0.22.0
+python-multipart>=0.0.6
+
+# Diagnóstico de Hardware y Telemetría
+psutil>=5.9.0
+pytest>=7.4.0

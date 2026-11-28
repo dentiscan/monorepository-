@@ -1,0 +1,27 @@
+# Normalizacion de fin de linea DentiScan (seguridad Linux/Docker vs scripts Windows)
+* text=auto
+
+# Scripts Linux, Docker, reverse proxy y codigo fuente backend en LF estricto
+*.sh text eol=lf
+Dockerfile* text eol=lf
+Caddyfile text eol=lf
+*.py text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.dart text eol=lf
+
+# Lanzadores nativos Windows en CRLF
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binarios explicitos
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.glb binary
+*.ttf binary
+*.otf binary

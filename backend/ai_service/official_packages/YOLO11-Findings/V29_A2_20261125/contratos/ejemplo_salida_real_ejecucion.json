@@ -1,0 +1,1023 @@
+{
+  "schema_version": "1.1.0",
+  "model_id": "yolo11_findings",
+  "model_version": "V29_A2_20261125",
+  "selection_status": "MODELO_OFICIAL_DENTISCAN",
+  "technical_status": "LISTO_PARA_INTEGRACION_DENTISCAN",
+  "implementation_status": "PENDIENTE_INTEGRACION_CONJUNTA",
+  "weights_sha256": "68ffd63c0e157ae8dceedb375a674d58f30789ee552b30fbe1ae92b77a522de5",
+  "inference_status": "OK_WITH_DETECTIONS",
+  "image_id": "SYNTHETIC_PHANTOM_EXEC_V29_A2_001",
+  "image_width": 1280,
+  "image_height": 640,
+  "coordinate_system": "original_image_pixels",
+  "inference_parameters": {
+    "imgsz": 640,
+    "confidence_threshold": 0.3,
+    "iou_nms": 0.7,
+    "max_det": 300,
+    "retina_masks": false,
+    "agnostic_nms": false,
+    "half_precision_applied": false,
+    "precision_mode": "fp32",
+    "device_requested": "cpu",
+    "device_executed": "cpu",
+    "per_class_thresholds_enabled": false,
+    "raw_scores_preserved": true,
+    "config_precedence_applied": {
+      "confidence_threshold": "config_file",
+      "iou_nms": "config_file",
+      "imgsz": "config_file",
+      "max_det": "config_file",
+      "retina_masks": "config_file",
+      "agnostic_nms": "config_file",
+      "half_precision": "config_file"
+    },
+    "inference_time_ms": 1494.93
+  },
+  "detections": [
+    {
+      "detection_id": 1,
+      "class_id": 18,
+      "class_name": "implant",
+      "semantic_group": "restoration_or_prosthesis",
+      "confidence": 0.815937,
+      "bbox_xyxy": [
+        486.26,
+        342.33,
+        543.05,
+        454.05
+      ],
+      "mask_polygon": [
+        [
+          490.0,
+          344.0
+        ],
+        [
+          488.0,
+          346.0
+        ],
+        [
+          488.0,
+          446.0
+        ],
+        [
+          490.0,
+          448.0
+        ],
+        [
+          492.0,
+          448.0
+        ],
+        [
+          494.0,
+          450.0
+        ],
+        [
+          496.0,
+          450.0
+        ],
+        [
+          498.0,
+          452.0
+        ],
+        [
+          530.0,
+          452.0
+        ],
+        [
+          532.0,
+          450.0
+        ],
+        [
+          534.0,
+          450.0
+        ],
+        [
+          540.0,
+          444.0
+        ],
+        [
+          540.0,
+          438.0
+        ],
+        [
+          542.0,
+          436.0
+        ],
+        [
+          542.0,
+          354.0
+        ],
+        [
+          540.0,
+          352.0
+        ],
+        [
+          540.0,
+          350.0
+        ],
+        [
+          538.0,
+          348.0
+        ],
+        [
+          538.0,
+          346.0
+        ],
+        [
+          536.0,
+          344.0
+        ]
+      ],
+      "polygon_area_px2": 5704.0,
+      "validation_support": {
+        "has_val_gt_support": true,
+        "val_gt_boxes": 417,
+        "val_gt_masks_real": 297,
+        "val_support_tier": "ALTO (>=200)",
+        "clinical_probability_calibrated": false
+      },
+      "fdi_association_mode": "optional_spatial_or_edentulous_site_association"
+    },
+    {
+      "detection_id": 2,
+      "class_id": 18,
+      "class_name": "implant",
+      "semantic_group": "restoration_or_prosthesis",
+      "confidence": 0.665527,
+      "bbox_xyxy": [
+        714.22,
+        343.23,
+        770.54,
+        453.95
+      ],
+      "mask_polygon": [
+        [
+          718.0,
+          344.0
+        ],
+        [
+          716.0,
+          346.0
+        ],
+        [
+          716.0,
+          446.0
+        ],
+        [
+          718.0,
+          448.0
+        ],
+        [
+          720.0,
+          448.0
+        ],
+        [
+          724.0,
+          452.0
+        ],
+        [
+          754.0,
+          452.0
+        ],
+        [
+          756.0,
+          450.0
+        ],
+        [
+          760.0,
+          450.0
+        ],
+        [
+          762.0,
+          448.0
+        ],
+        [
+          764.0,
+          448.0
+        ],
+        [
+          764.0,
+          446.0
+        ],
+        [
+          766.0,
+          444.0
+        ],
+        [
+          766.0,
+          442.0
+        ],
+        [
+          768.0,
+          440.0
+        ],
+        [
+          768.0,
+          398.0
+        ],
+        [
+          770.0,
+          396.0
+        ],
+        [
+          770.0,
+          360.0
+        ],
+        [
+          768.0,
+          358.0
+        ],
+        [
+          768.0,
+          350.0
+        ],
+        [
+          766.0,
+          348.0
+        ],
+        [
+          766.0,
+          346.0
+        ],
+        [
+          764.0,
+          344.0
+        ]
+      ],
+      "polygon_area_px2": 5592.0,
+      "validation_support": {
+        "has_val_gt_support": true,
+        "val_gt_boxes": 417,
+        "val_gt_masks_real": 297,
+        "val_support_tier": "ALTO (>=200)",
+        "clinical_probability_calibrated": false
+      },
+      "fdi_association_mode": "optional_spatial_or_edentulous_site_association"
+    },
+    {
+      "detection_id": 3,
+      "class_id": 18,
+      "class_name": "implant",
+      "semantic_group": "restoration_or_prosthesis",
+      "confidence": 0.584949,
+      "bbox_xyxy": [
+        408.49,
+        341.6,
+        466.65,
+        453.91
+      ],
+      "mask_polygon": [
+        [
+          414.0,
+          342.0
+        ],
+        [
+          410.0,
+          346.0
+        ],
+        [
+          410.0,
+          444.0
+        ],
+        [
+          416.0,
+          450.0
+        ],
+        [
+          418.0,
+          450.0
+        ],
+        [
+          420.0,
+          452.0
+        ],
+        [
+          452.0,
+          452.0
+        ],
+        [
+          454.0,
+          450.0
+        ],
+        [
+          456.0,
+          450.0
+        ],
+        [
+          458.0,
+          448.0
+        ],
+        [
+          460.0,
+          448.0
+        ],
+        [
+          462.0,
+          446.0
+        ],
+        [
+          462.0,
+          444.0
+        ],
+        [
+          464.0,
+          442.0
+        ],
+        [
+          464.0,
+          406.0
+        ],
+        [
+          466.0,
+          404.0
+        ],
+        [
+          466.0,
+          360.0
+        ],
+        [
+          464.0,
+          358.0
+        ],
+        [
+          464.0,
+          350.0
+        ],
+        [
+          462.0,
+          348.0
+        ],
+        [
+          462.0,
+          346.0
+        ],
+        [
+          458.0,
+          342.0
+        ]
+      ],
+      "polygon_area_px2": 5918.0,
+      "validation_support": {
+        "has_val_gt_support": true,
+        "val_gt_boxes": 417,
+        "val_gt_masks_real": 297,
+        "val_support_tier": "ALTO (>=200)",
+        "clinical_probability_calibrated": false
+      },
+      "fdi_association_mode": "optional_spatial_or_edentulous_site_association"
+    },
+    {
+      "detection_id": 4,
+      "class_id": 18,
+      "class_name": "implant",
+      "semantic_group": "restoration_or_prosthesis",
+      "confidence": 0.563068,
+      "bbox_xyxy": [
+        637.38,
+        343.19,
+        694.99,
+        453.52
+      ],
+      "mask_polygon": [
+        [
+          644.0,
+          344.0
+        ],
+        [
+          640.0,
+          348.0
+        ],
+        [
+          640.0,
+          352.0
+        ],
+        [
+          638.0,
+          354.0
+        ],
+        [
+          638.0,
+          442.0
+        ],
+        [
+          640.0,
+          444.0
+        ],
+        [
+          640.0,
+          446.0
+        ],
+        [
+          642.0,
+          446.0
+        ],
+        [
+          646.0,
+          450.0
+        ],
+        [
+          648.0,
+          450.0
+        ],
+        [
+          650.0,
+          452.0
+        ],
+        [
+          678.0,
+          452.0
+        ],
+        [
+          680.0,
+          450.0
+        ],
+        [
+          684.0,
+          450.0
+        ],
+        [
+          686.0,
+          448.0
+        ],
+        [
+          688.0,
+          448.0
+        ],
+        [
+          692.0,
+          444.0
+        ],
+        [
+          692.0,
+          440.0
+        ],
+        [
+          694.0,
+          438.0
+        ],
+        [
+          694.0,
+          354.0
+        ],
+        [
+          692.0,
+          352.0
+        ],
+        [
+          692.0,
+          350.0
+        ],
+        [
+          690.0,
+          348.0
+        ],
+        [
+          690.0,
+          346.0
+        ],
+        [
+          688.0,
+          344.0
+        ]
+      ],
+      "polygon_area_px2": 5866.0,
+      "validation_support": {
+        "has_val_gt_support": true,
+        "val_gt_boxes": 417,
+        "val_gt_masks_real": 297,
+        "val_support_tier": "ALTO (>=200)",
+        "clinical_probability_calibrated": false
+      },
+      "fdi_association_mode": "optional_spatial_or_edentulous_site_association"
+    },
+    {
+      "detection_id": 5,
+      "class_id": 8,
+      "class_name": "crown",
+      "semantic_group": "restoration_or_prosthesis",
+      "confidence": 0.543854,
+      "bbox_xyxy": [
+        257.68,
+        343.9,
+        315.32,
+        452.15
+      ],
+      "mask_polygon": [
+        [
+          264.0,
+          344.0
+        ],
+        [
+          260.0,
+          348.0
+        ],
+        [
+          260.0,
+          350.0
+        ],
+        [
+          258.0,
+          352.0
+        ],
+        [
+          258.0,
+          444.0
+        ],
+        [
+          262.0,
+          448.0
+        ],
+        [
+          264.0,
+          448.0
+        ],
+        [
+          266.0,
+          450.0
+        ],
+        [
+          270.0,
+          450.0
+        ],
+        [
+          272.0,
+          452.0
+        ],
+        [
+          298.0,
+          452.0
+        ],
+        [
+          300.0,
+          450.0
+        ],
+        [
+          306.0,
+          450.0
+        ],
+        [
+          310.0,
+          446.0
+        ],
+        [
+          310.0,
+          444.0
+        ],
+        [
+          312.0,
+          442.0
+        ],
+        [
+          312.0,
+          434.0
+        ],
+        [
+          314.0,
+          432.0
+        ],
+        [
+          314.0,
+          420.0
+        ],
+        [
+          312.0,
+          418.0
+        ],
+        [
+          312.0,
+          390.0
+        ],
+        [
+          314.0,
+          388.0
+        ],
+        [
+          312.0,
+          386.0
+        ],
+        [
+          312.0,
+          368.0
+        ],
+        [
+          314.0,
+          366.0
+        ],
+        [
+          314.0,
+          362.0
+        ],
+        [
+          312.0,
+          360.0
+        ],
+        [
+          312.0,
+          350.0
+        ],
+        [
+          310.0,
+          348.0
+        ],
+        [
+          310.0,
+          346.0
+        ],
+        [
+          308.0,
+          344.0
+        ]
+      ],
+      "polygon_area_px2": 5746.0,
+      "validation_support": {
+        "has_val_gt_support": true,
+        "val_gt_boxes": 2415,
+        "val_gt_masks_real": 2190,
+        "val_support_tier": "ALTO (>=200)",
+        "clinical_probability_calibrated": false
+      },
+      "fdi_association_mode": "optional_spatial_association_with_tooth"
+    },
+    {
+      "detection_id": 6,
+      "class_id": 18,
+      "class_name": "implant",
+      "semantic_group": "restoration_or_prosthesis",
+      "confidence": 0.463883,
+      "bbox_xyxy": [
+        790.52,
+        341.62,
+        846.94,
+        453.73
+      ],
+      "mask_polygon": [
+        [
+          796.0,
+          342.0
+        ],
+        [
+          792.0,
+          346.0
+        ],
+        [
+          792.0,
+          446.0
+        ],
+        [
+          794.0,
+          448.0
+        ],
+        [
+          796.0,
+          448.0
+        ],
+        [
+          798.0,
+          450.0
+        ],
+        [
+          800.0,
+          450.0
+        ],
+        [
+          802.0,
+          452.0
+        ],
+        [
+          834.0,
+          452.0
+        ],
+        [
+          838.0,
+          448.0
+        ],
+        [
+          840.0,
+          448.0
+        ],
+        [
+          844.0,
+          444.0
+        ],
+        [
+          844.0,
+          436.0
+        ],
+        [
+          846.0,
+          434.0
+        ],
+        [
+          846.0,
+          350.0
+        ],
+        [
+          844.0,
+          348.0
+        ],
+        [
+          844.0,
+          346.0
+        ],
+        [
+          840.0,
+          342.0
+        ]
+      ],
+      "polygon_area_px2": 5806.0,
+      "validation_support": {
+        "has_val_gt_support": true,
+        "val_gt_boxes": 417,
+        "val_gt_masks_real": 297,
+        "val_support_tier": "ALTO (>=200)",
+        "clinical_probability_calibrated": false
+      },
+      "fdi_association_mode": "optional_spatial_or_edentulous_site_association"
+    },
+    {
+      "detection_id": 7,
+      "class_id": 18,
+      "class_name": "implant",
+      "semantic_group": "restoration_or_prosthesis",
+      "confidence": 0.435022,
+      "bbox_xyxy": [
+        561.24,
+        342.53,
+        618.33,
+        452.72
+      ],
+      "mask_polygon": [
+        [
+          566.0,
+          344.0
+        ],
+        [
+          564.0,
+          346.0
+        ],
+        [
+          564.0,
+          348.0
+        ],
+        [
+          562.0,
+          350.0
+        ],
+        [
+          562.0,
+          444.0
+        ],
+        [
+          566.0,
+          448.0
+        ],
+        [
+          568.0,
+          448.0
+        ],
+        [
+          570.0,
+          450.0
+        ],
+        [
+          574.0,
+          450.0
+        ],
+        [
+          576.0,
+          452.0
+        ],
+        [
+          602.0,
+          452.0
+        ],
+        [
+          604.0,
+          450.0
+        ],
+        [
+          608.0,
+          450.0
+        ],
+        [
+          610.0,
+          448.0
+        ],
+        [
+          612.0,
+          448.0
+        ],
+        [
+          612.0,
+          446.0
+        ],
+        [
+          614.0,
+          444.0
+        ],
+        [
+          614.0,
+          442.0
+        ],
+        [
+          616.0,
+          440.0
+        ],
+        [
+          616.0,
+          388.0
+        ],
+        [
+          618.0,
+          386.0
+        ],
+        [
+          618.0,
+          368.0
+        ],
+        [
+          616.0,
+          366.0
+        ],
+        [
+          616.0,
+          350.0
+        ],
+        [
+          614.0,
+          348.0
+        ],
+        [
+          614.0,
+          346.0
+        ],
+        [
+          612.0,
+          344.0
+        ]
+      ],
+      "polygon_area_px2": 5740.0,
+      "validation_support": {
+        "has_val_gt_support": true,
+        "val_gt_boxes": 417,
+        "val_gt_masks_real": 297,
+        "val_support_tier": "ALTO (>=200)",
+        "clinical_probability_calibrated": false
+      },
+      "fdi_association_mode": "optional_spatial_or_edentulous_site_association"
+    },
+    {
+      "detection_id": 8,
+      "class_id": 18,
+      "class_name": "implant",
+      "semantic_group": "restoration_or_prosthesis",
+      "confidence": 0.35325,
+      "bbox_xyxy": [
+        333.93,
+        343.23,
+        391.62,
+        453.4
+      ],
+      "mask_polygon": [
+        [
+          338.0,
+          344.0
+        ],
+        [
+          336.0,
+          346.0
+        ],
+        [
+          336.0,
+          348.0
+        ],
+        [
+          334.0,
+          350.0
+        ],
+        [
+          334.0,
+          442.0
+        ],
+        [
+          336.0,
+          444.0
+        ],
+        [
+          336.0,
+          446.0
+        ],
+        [
+          338.0,
+          448.0
+        ],
+        [
+          340.0,
+          448.0
+        ],
+        [
+          342.0,
+          450.0
+        ],
+        [
+          344.0,
+          450.0
+        ],
+        [
+          346.0,
+          452.0
+        ],
+        [
+          378.0,
+          452.0
+        ],
+        [
+          380.0,
+          450.0
+        ],
+        [
+          382.0,
+          450.0
+        ],
+        [
+          388.0,
+          444.0
+        ],
+        [
+          388.0,
+          438.0
+        ],
+        [
+          390.0,
+          436.0
+        ],
+        [
+          390.0,
+          350.0
+        ],
+        [
+          388.0,
+          348.0
+        ],
+        [
+          388.0,
+          346.0
+        ],
+        [
+          386.0,
+          344.0
+        ]
+      ],
+      "polygon_area_px2": 5910.0,
+      "validation_support": {
+        "has_val_gt_support": true,
+        "val_gt_boxes": 417,
+        "val_gt_masks_real": 297,
+        "val_support_tier": "ALTO (>=200)",
+        "clinical_probability_calibrated": false
+      },
+      "fdi_association_mode": "optional_spatial_or_edentulous_site_association"
+    }
+  ],
+  "threshold_policy": {
+    "mode": "uniform_threshold",
+    "confidence_threshold_applied": 0.3,
+    "iou_nms_applied": 0.7,
+    "per_class_thresholds_enabled": false,
+    "calibration_scope": "EXPLORATORY_VALIDATION_ONLY",
+    "clinical_probability_calibrated": false,
+    "differs_from_scientific_eval_conf_0_001": true
+  },
+  "provenance": {
+    "research_model_id": "YOLO11-Findings-V1",
+    "candidate_id": "Candidato A (Piloto Fase 2)",
+    "best_epoch": 12,
+    "architecture": "YOLO11s-seg",
+    "ultralytics_version": "8.4.215",
+    "torch_version": "2.14.1+cu126",
+    "adapter_version": "V29_A2_20261125",
+    "device_lifecycle_policy": "ONE_INSTANCE_PER_DEVICE",
+    "processing_status": "COMPLETE_VALID_DETECTIONS",
+    "raw_detections_count": 8,
+    "total_detections_emitted": 8,
+    "discarded_invalid_geometry_count": 0,
+    "discard_reasons": {},
+    "exif_orientation_tag": null
+  },
+  "review_required": true,
+  "clinical_certification": false,
+  "independent_test_available": false,
+  "limitations": [
+    "No existe actualmente un Test independiente acreditado para YOLO11-Findings.",
+    "Las 342 imagenes de Test de Attention U-Net estan excluidas y NO son Test valido para Findings.",
+    "La independencia completa por paciente no se encuentra acreditada.",
+    "Seis clases del catalogo (IDs 1, 2, 3, 6, 10, 12) carecen de soporte positivo en Validation.",
+    "La calibracion V29 es estrictamente exploratoria sobre cajas en Validation y no constituye calibracion probabilistica clinica.",
+    "Los scores de confianza son salidas brutas de la red neuronal, no probabilidades clinicas calibradas.",
+    "Una respuesta sin detecciones (OK_NO_DETECTIONS) no certifica ausencia de hallazgos ni normalidad clinica.",
+    "No existe certificacion clinica ni autorizacion para diagnostico autonomo; revision obligatoria por odontologo."
+  ],
+  "synthetic_example": true
+}

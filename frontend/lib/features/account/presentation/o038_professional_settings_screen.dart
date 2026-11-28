@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:frontend/core/config/api_config.dart';
+import 'package:frontend/core/constants/app_colors.dart';
+import 'package:frontend/core/theme/theme_provider.dart';
 import 'package:frontend/core/widgets/dentist_bottom_nav_bar.dart';
 import 'package:frontend/core/storage/token_storage.dart';
 import 'package:frontend/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:frontend/features/subscriptions/data/subscription_repository.dart';
+import 'package:frontend/features/subscriptions/presentation/controllers/subscription_controller.dart';
+import 'package:frontend/core/services/notification_service.dart';
 import '../data/account_repository.dart';
+
 
 /// Pantalla Principal del Módulo de Ajustes del Odontólogo
 /// Basada exactamente en el frame de Figma O-038 · Ajustes profesionales 11 (Node ID: 1984:62306)
@@ -21,7 +26,6 @@ class O038ProfessionalSettingsScreen extends ConsumerStatefulWidget {
 class _O038ProfessionalSettingsScreenState
     extends ConsumerState<O038ProfessionalSettingsScreen> {
   final _accountRepository = AccountRepository();
-  final _subscriptionRepository = SubscriptionRepository();
   final _tokenStorage = TokenStorage();
 
   bool _pushNotifications = true;
@@ -52,16 +56,22 @@ class _O038ProfessionalSettingsScreenState
   }
 
   Future<void> _loadPreferences() async {
-    // 1. Carga inmediata desde almacenamiento local
+    final authState = ref.read(authControllerProvider);
+    final userId = (authState.userData?['user'] as Map?)?['id']?.toString() ??
+        await _tokenStorage.getUserId();
+
+    // 1. Carga inmediata desde almacenamiento local vinculado al usuario activo
     try {
-      final localPrefs = await _tokenStorage.getPreferencesLocal();
+      final localPrefs = await _tokenStorage.getPreferencesLocal(userId: userId);
       if (mounted && localPrefs.isNotEmpty) {
         setState(() {
           if (localPrefs.containsKey('push_notifications_enabled')) {
             _pushNotifications = localPrefs['push_notifications_enabled'] == true;
           }
           if (localPrefs.containsKey('theme_mode')) {
-            _darkMode = localPrefs['theme_mode'] == 'DARK';
+            final isDark = localPrefs['theme_mode']?.toString().toUpperCase() == 'DARK';
+            _darkMode = isDark;
+            ref.read(themeModeProvider.notifier).setThemeMode(isDark ? ThemeMode.dark : ThemeMode.light, userId: userId);
           }
         });
       }
@@ -71,12 +81,15 @@ class _O038ProfessionalSettingsScreenState
     try {
       final prefs = await _accountRepository.getPreferences();
       if (mounted) {
+        final isDark = (prefs['theme_mode']?.toString().toUpperCase() ?? 'SYSTEM') == 'DARK';
         setState(() {
           _pushNotifications = prefs['push_notifications_enabled'] ?? true;
-          _darkMode = (prefs['theme_mode'] ?? 'SYSTEM') == 'DARK';
+          _darkMode = isDark;
         });
+        ref.read(themeModeProvider.notifier).setThemeMode(isDark ? ThemeMode.dark : ThemeMode.light, userId: userId);
         await _tokenStorage.savePreferencesLocal(
-          themeMode: prefs['theme_mode'] ?? 'SYSTEM',
+          userId: userId,
+          themeMode: isDark ? 'DARK' : 'LIGHT',
           pushNotifications: prefs['push_notifications_enabled'] ?? true,
         );
       }
@@ -88,13 +101,26 @@ class _O038ProfessionalSettingsScreenState
         setState(() => _profilePhotoUrl = localPhoto);
       }
     } catch (_) {}
+
+    try {
+      final p = await _accountRepository.getProfile();
+      if (mounted && p.isNotEmpty) {
+        final photo = p['profile_photo_url'] as String?;
+        if (photo != null && photo.isNotEmpty) {
+          setState(() => _profilePhotoUrl = photo);
+        }
+      }
+    } catch (_) {}
   }
 
   Future<void> _navigateToProfile() async {
     await context.push('/settings/profile');
     if (mounted) {
-      _loadPreferences();
-      ref.read(authControllerProvider.notifier).fetchProfile();
+      await _loadPreferences();
+      try {
+        await ref.read(authControllerProvider.notifier).fetchProfile();
+      } catch (_) {}
+      setState(() {});
     }
   }
 
@@ -129,26 +155,34 @@ class _O038ProfessionalSettingsScreenState
   }
 
   Future<void> _togglePushNotifications(bool value) async {
+    final authState = ref.read(authControllerProvider);
+    final userId = (authState.userData?['user'] as Map?)?['id']?.toString() ??
+        await _tokenStorage.getUserId();
+
     setState(() => _pushNotifications = value);
-    await _tokenStorage.savePreferencesLocal(pushNotifications: value);
+    await _tokenStorage.savePreferencesLocal(userId: userId, pushNotifications: value);
     try {
       await _accountRepository.updatePreferences({
         'push_notifications_enabled': value,
       });
+      await NotificationService().togglePushNotifications(value);
     } catch (_) {}
   }
 
   Future<void> _toggleDarkMode(bool value) async {
+    final authState = ref.read(authControllerProvider);
+    final userId = (authState.userData?['user'] as Map?)?['id']?.toString() ??
+        await _tokenStorage.getUserId();
+
     setState(() => _darkMode = value);
-    await _tokenStorage.savePreferencesLocal(
-      themeMode: value ? 'DARK' : 'LIGHT',
-    );
+    await ref.read(themeModeProvider.notifier).toggleTheme(value, userId: userId);
     try {
       await _accountRepository.updatePreferences({
         'theme_mode': value ? 'DARK' : 'LIGHT',
       });
     } catch (_) {}
   }
+
 
   Future<void> _loadSubscription() async {
     setState(() {
@@ -157,33 +191,23 @@ class _O038ProfessionalSettingsScreenState
     });
 
     try {
-      final res = await _subscriptionRepository.getStatus();
+      await ref.read(subscriptionControllerProvider.notifier).fetchStatus(force: true);
+      final subState = ref.read(subscriptionControllerProvider);
       if (mounted) {
         setState(() {
-          _subscriptionData = res;
+          _subscriptionData = subState.data;
           _isLoadingSubscription = false;
-          _subscriptionError = null;
+          _subscriptionError = subState.errorMessage;
         });
       }
     } catch (e) {
       if (mounted) {
-        final cached = ref.read(authControllerProvider).userData?['subscription']
-            as Map<String, dynamic>?;
-        if (cached != null && cached.isNotEmpty) {
-          setState(() {
-            _subscriptionData = cached;
-            _isLoadingSubscription = false;
-            _subscriptionError = null;
-          });
-        } else {
-          setState(() {
-            _subscriptionError = e
-                .toString()
-                .replaceAll('Exception: ', '')
-                .replaceAll('DioException', 'Error de conexión');
-            _isLoadingSubscription = false;
-          });
-        }
+        final subState = ref.read(subscriptionControllerProvider);
+        setState(() {
+          _subscriptionData = subState.data;
+          _isLoadingSubscription = false;
+          _subscriptionError = subState.errorMessage ?? 'Error de conexión';
+        });
       }
     }
   }
@@ -222,7 +246,9 @@ class _O038ProfessionalSettingsScreenState
     );
 
     if (confirm == true && mounted) {
+      ref.read(subscriptionControllerProvider.notifier).reset();
       SubscriptionRepository.resetPaymentMethods();
+      SubscriptionRepository.clearSessionCache();
       await ref.read(authControllerProvider.notifier).logout();
       if (mounted) {
         context.go('/');
@@ -231,15 +257,23 @@ class _O038ProfessionalSettingsScreenState
   }
 
   void _showPrivacyPolicyModal() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         height: MediaQuery.of(context).size.height * 0.75,
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.figmaDarkCardElevated : Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          border: isDark
+              ? const Border(
+                  top: BorderSide(color: AppColors.figmaDarkBorder),
+                  left: BorderSide(color: AppColors.figmaDarkBorder),
+                  right: BorderSide(color: AppColors.figmaDarkBorder),
+                )
+              : null,
         ),
         padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
         child: Column(
@@ -250,7 +284,7 @@ class _O038ProfessionalSettingsScreenState
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
+                  color: isDark ? AppColors.figmaDarkBorder : Colors.grey.shade300,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -271,20 +305,20 @@ class _O038ProfessionalSettingsScreenState
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Text(
                     'Política de Privacidad y Datos',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF1E293B),
+                      color: isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF1E293B),
                     ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 16),
-            const Expanded(
+            Expanded(
               child: SingleChildScrollView(
                 child: Text(
                   'En estricto cumplimiento de la Ley N° 29733 (Ley de Protección de Datos Personales del Perú) y el Código de Ética y Deontología del Colegio Odontológico del Perú (COP):\n\n'
@@ -299,7 +333,7 @@ class _O038ProfessionalSettingsScreenState
                   style: TextStyle(
                     fontSize: 13,
                     height: 1.5,
-                    color: Color(0xFF475569),
+                    color: isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF475569),
                   ),
                 ),
               ),
@@ -352,18 +386,21 @@ class _O038ProfessionalSettingsScreenState
         ? 'COP: ${prof['cop_number']}'
         : 'COP: 68317';
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    _darkMode = isDark;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: isDark ? AppColors.figmaDarkBg : const Color(0xFFF8FAFC),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: isDark ? AppColors.figmaDarkBg : Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
         leading: IconButton(
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_ios_new,
             size: 18,
-            color: Color(0xFF1E293B),
+            color: isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF1E293B),
           ),
           onPressed: () {
             if (Navigator.of(context).canPop()) {
@@ -375,25 +412,28 @@ class _O038ProfessionalSettingsScreenState
         ),
         title: Row(
           mainAxisSize: MainAxisSize.min,
-          children: const [
+          children: [
             Text(
               'Ajustes',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF1E293B),
+                color: isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF1E293B),
               ),
             ),
-            SizedBox(width: 6),
+            const SizedBox(width: 6),
             Icon(
               Icons.settings_outlined,
               size: 16,
-              color: Color(0xFF64748B),
+              color: isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF64748B),
             ),
           ],
         ),
-        shape: const Border(
-          bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1.0),
+        shape: Border(
+          bottom: BorderSide(
+            color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0),
+            width: 1.0,
+          ),
         ),
       ),
       body: SafeArea(
@@ -418,9 +458,9 @@ class _O038ProfessionalSettingsScreenState
                             height: 86,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: const Color(0xFFE2E8F0),
+                              color: isDark ? AppColors.figmaDarkCardElevated : const Color(0xFFE2E8F0),
                               border: Border.all(
-                                color: const Color(0xFFCBD5E1),
+                                color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFCBD5E1),
                                 width: 2.5,
                               ),
                             ),
@@ -440,7 +480,7 @@ class _O038ProfessionalSettingsScreenState
                             decoration: BoxDecoration(
                               color: const Color(0xFF0284C7),
                               shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 2),
+                              border: Border.all(color: isDark ? AppColors.figmaDarkCard : Colors.white, width: 2),
                             ),
                             child: const Icon(
                               Icons.edit,
@@ -454,20 +494,20 @@ class _O038ProfessionalSettingsScreenState
                     const SizedBox(height: 12),
                     Text(
                       doctorName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF1E293B),
+                        color: isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF1E293B),
                       ),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 4),
                     Text(
                       '$clinicName · $copNumber',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: Color(0xFF64748B),
+                        color: isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF64748B),
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -475,7 +515,9 @@ class _O038ProfessionalSettingsScreenState
                     OutlinedButton(
                       style: OutlinedButton.styleFrom(
                         shape: const StadiumBorder(),
-                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        side: BorderSide(
+                          color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFCBD5E1),
+                        ),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 22,
                           vertical: 6,
@@ -483,12 +525,12 @@ class _O038ProfessionalSettingsScreenState
                         visualDensity: VisualDensity.compact,
                       ),
                       onPressed: _navigateToProfile,
-                      child: const Text(
+                      child: Text(
                         'Editar Perfil',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF475569),
+                          color: isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF475569),
                         ),
                       ),
                     ),
@@ -501,45 +543,47 @@ class _O038ProfessionalSettingsScreenState
               // ============================================================
               // 2. SECCIÓN: CONFIGURACIÓN DE CLÍNICA
               // ============================================================
-              const Padding(
-                padding: EdgeInsets.only(left: 4, bottom: 8),
+              Padding(
+                padding: const EdgeInsets.only(left: 4, bottom: 8),
                 child: Text(
                   'CONFIGURACIÓN DE CLÍNICA',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF94A3B8),
+                    color: isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF94A3B8),
                     letterSpacing: 0.8,
                   ),
                 ),
               ),
               Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: isDark ? AppColors.figmaDarkCard : Colors.white,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(
+                    color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0),
+                  ),
                 ),
                 child: Column(
                   children: [
                     _SettingsNavTile(
                       icon: Icons.attach_money_rounded,
-                      iconBg: const Color(0xFFE0F2FE),
-                      iconColor: const Color(0xFF0284C7),
+                      iconBg: isDark ? const Color(0xFF1E293B) : const Color(0xFFE0F2FE),
+                      iconColor: isDark ? AppColors.figmaCyanAccent : const Color(0xFF0284C7),
                       title: 'Catálogo de Precios',
                       onTap: () => context.push('/procedures/pricing'),
                     ),
-                    const Divider(
+                    Divider(
                       height: 1,
                       thickness: 1,
                       indent: 58,
                       endIndent: 16,
-                      color: Color(0xFFF1F5F9),
+                      color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFF1F5F9),
                     ),
                     _SettingsNavTile(
-                      icon: Icons.access_time_rounded,
-                      iconBg: const Color(0xFFDCFCE7),
-                      iconColor: const Color(0xFF16A34A),
-                      title: 'Horario de Atención',
+                      icon: Icons.storefront_outlined,
+                      iconBg: isDark ? const Color(0xFF1E293B) : const Color(0xFFDCFCE7),
+                      iconColor: isDark ? const Color(0xFF34D399) : const Color(0xFF16A34A),
+                      title: 'Configuración de Clínica',
                       onTap: () => context.push('/settings/clinic'),
                     ),
                   ],
@@ -551,14 +595,14 @@ class _O038ProfessionalSettingsScreenState
               // ============================================================
               // 3. SECCIÓN: SUSCRIPCIÓN
               // ============================================================
-              const Padding(
-                padding: EdgeInsets.only(left: 4, bottom: 8),
+              Padding(
+                padding: const EdgeInsets.only(left: 4, bottom: 8),
                 child: Text(
                   'SUSCRIPCIÓN',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF94A3B8),
+                    color: isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF94A3B8),
                     letterSpacing: 0.8,
                   ),
                 ),
@@ -575,60 +619,64 @@ class _O038ProfessionalSettingsScreenState
               // ============================================================
               // 4. SECCIÓN: PREFERENCIAS DE LA APP
               // ============================================================
-              const Padding(
-                padding: EdgeInsets.only(left: 4, bottom: 8),
+              Padding(
+                padding: const EdgeInsets.only(left: 4, bottom: 8),
                 child: Text(
                   'PREFERENCIAS DE LA APP',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF94A3B8),
+                    color: isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF94A3B8),
                     letterSpacing: 0.8,
                   ),
                 ),
               ),
               Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: isDark ? AppColors.figmaDarkCard : Colors.white,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(
+                    color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0),
+                  ),
                 ),
                 child: Column(
                   children: [
                     _SettingsSwitchTile(
                       icon: Icons.notifications_outlined,
-                      iconBg: const Color(0xFFE0F2FE),
-                      iconColor: const Color(0xFF0284C7),
+                      iconBg: isDark ? const Color(0xFF1E293B) : const Color(0xFFE0F2FE),
+                      iconColor: isDark ? AppColors.figmaCyanAccent : const Color(0xFF0284C7),
                       title: 'Notificaciones Push',
                       value: _pushNotifications,
                       onChanged: _togglePushNotifications,
                     ),
-                    const Divider(
+                    Divider(
                       height: 1,
                       thickness: 1,
                       indent: 58,
                       endIndent: 16,
-                      color: Color(0xFFF1F5F9),
+                      color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFF1F5F9),
                     ),
                     _SettingsSwitchTile(
+                      key: const Key('settings_dark_mode_tile'),
+                      switchKey: const Key('settings_dark_mode_switch'),
                       icon: Icons.dark_mode_outlined,
-                      iconBg: const Color(0xFFF1F5F9),
-                      iconColor: const Color(0xFF64748B),
+                      iconBg: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                      iconColor: isDark ? AppColors.figmaCyanAccent : const Color(0xFF64748B),
                       title: 'Modo Oscuro',
                       value: _darkMode,
                       onChanged: _toggleDarkMode,
                     ),
-                    const Divider(
+                    Divider(
                       height: 1,
                       thickness: 1,
                       indent: 58,
                       endIndent: 16,
-                      color: Color(0xFFF1F5F9),
+                      color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFF1F5F9),
                     ),
                     _SettingsNavTile(
                       icon: Icons.shield_outlined,
-                      iconBg: const Color(0xFFFEF3C7),
-                      iconColor: const Color(0xFFD97706),
+                      iconBg: isDark ? const Color(0xFF1E293B) : const Color(0xFFFEF3C7),
+                      iconColor: isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706),
                       title: 'Política de Privacidad',
                       onTap: _showPrivacyPolicyModal,
                     ),
@@ -650,9 +698,11 @@ class _O038ProfessionalSettingsScreenState
                     width: double.infinity,
                     height: 48,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFEF2F2),
+                      color: isDark ? const Color(0xFF2E1719) : const Color(0xFFFEF2F2),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFFECACA)),
+                      border: Border.all(
+                        color: isDark ? const Color(0xFF5C242A) : const Color(0xFFFECACA),
+                      ),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -687,7 +737,9 @@ class _O038ProfessionalSettingsScreenState
   }
 
   Widget _buildSubscriptionCard() {
-    if (_isLoadingSubscription) {
+    final subState = ref.watch(subscriptionControllerProvider);
+
+    if (subState.isLoading && !subState.hasData && _isLoadingSubscription) {
       return Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 26),
@@ -721,7 +773,8 @@ class _O038ProfessionalSettingsScreenState
       );
     }
 
-    if (_subscriptionError != null && _subscriptionData == null) {
+    final effectiveError = subState.errorMessage ?? _subscriptionError;
+    if (effectiveError != null && !subState.hasData && _subscriptionData == null) {
       return Container(
         width: double.infinity,
         padding: const EdgeInsets.all(18),
@@ -762,7 +815,7 @@ class _O038ProfessionalSettingsScreenState
             ),
             const SizedBox(height: 8),
             Text(
-              _subscriptionError!,
+              effectiveError,
               style: const TextStyle(
                 fontSize: 11,
                 height: 1.4,
@@ -797,9 +850,10 @@ class _O038ProfessionalSettingsScreenState
       );
     }
 
-    final sub = _subscriptionData ?? {};
+    final sub = subState.data ?? _subscriptionData ?? {};
     final plan = sub['plan'] as Map<String, dynamic>?;
-    final isTrial = sub['is_trial'] == true;
+    final planCode = (plan?['code'] ?? '').toString().toUpperCase();
+    final isTrial = sub['is_trial'] == true || planCode == 'TRIAL';
     final isActive = sub['is_active'] == true;
     final isReadOnly = sub['is_read_only'] == true;
     final status = (sub['status'] ?? '').toString().toUpperCase();
@@ -807,10 +861,23 @@ class _O038ProfessionalSettingsScreenState
     final isExpired = isReadOnly || status == 'EXPIRED';
 
     // 1. Nombre real del plan comercial o de prueba
-    String planName = plan?['name'] as String? ??
-        (isTrial ? 'Periodo de Prueba Profesional' : 'Plan Profesional');
-    if (isTrial && !planName.contains('6 Meses') && !planName.contains('Meses')) {
-      planName = '$planName (6 Meses)';
+    String planTitle;
+    final rawPlanName = plan?['name'] as String?;
+    if (isTrial) {
+      planTitle = isExpired
+          ? 'Período de prueba finalizado'
+          : (rawPlanName != null && rawPlanName.trim().isNotEmpty
+              ? rawPlanName.trim()
+              : 'Periodo de Prueba Profesional');
+      if (!isExpired && !planTitle.contains('6 Meses') && !planTitle.contains('Meses')) {
+        planTitle = '$planTitle (6 Meses)';
+      }
+    } else {
+      planTitle = isExpired
+          ? 'Suscripción vencida'
+          : (rawPlanName != null && rawPlanName.trim().isNotEmpty
+              ? rawPlanName.trim()
+              : 'Plan Profesional');
     }
 
     // 2. Cálculo dinámico de fecha de vencimiento y tiempo restante
@@ -832,41 +899,55 @@ class _O038ProfessionalSettingsScreenState
     final formattedEndDate =
         endDate != null ? _formatDate(endDate) : 'Sin fecha registrada';
 
-    // 3. Textos y badges contextuales según estado real diferenciado:
-    // ACTIVE, CANCELLED, EXPIRED y TRIAL (Regla PO 1)
+    // 3. Textos y badges contextuales según estado real diferenciado
     String statusBadgeText;
     Color badgeBg;
     Color badgeTextColor;
     String countdownText;
     Color countdownColor;
     String descriptionText;
-    String buttonText;
 
-    if (isCancelled) {
-      statusBadgeText = 'CANCELADA (DEMO)';
+    if (isCancelled && (!isReadOnly || SubscriptionRepository.isDemoMode)) {
+      statusBadgeText =
+          SubscriptionRepository.isDemoMode ? 'CANCELADA (DEMO)' : 'CANCELADA';
       badgeBg = const Color(0xFFFEF3C7);
       badgeTextColor = const Color(0xFFB45309);
-      if (endDate != null && endDate.isAfter(now)) {
-        countdownText = 'Suscripción cancelada (DEMO) · Vigente hasta el $formattedEndDate';
+      if (SubscriptionRepository.isDemoMode) {
+        if (endDate != null && endDate.isAfter(now)) {
+          countdownText =
+              'Suscripción cancelada (DEMO) · Vigente hasta el $formattedEndDate';
+          countdownColor = const Color(0xFFD97706);
+          descriptionText =
+              'La cancelación se ejecutó en modo DEMO y no afecta la suscripción real en PostgreSQL. El acceso se mantendría hasta la fecha fin sin renovación automática.';
+        } else {
+          countdownText = 'Suscripción cancelada (DEMO) · No afecta PostgreSQL';
+          countdownColor = const Color(0xFFD97706);
+          descriptionText =
+              'Cancelación procesada en modo DEMO para pruebas visuales. Tus métodos de pago han quedado desvinculados para edición o eliminación sin alterar registros en PostgreSQL.';
+        }
+      } else if (endDate != null && endDate.isAfter(now)) {
+        countdownText =
+            'Suscripción cancelada · Vigente hasta el $formattedEndDate ($daysRemaining días)';
         countdownColor = const Color(0xFFD97706);
         descriptionText =
-            'La cancelación se ejecutó en modo DEMO y no afecta la suscripción real en PostgreSQL. El acceso se mantendría hasta la fecha fin sin renovación automática.';
+            'Tu suscripción fue cancelada y no se renovará automáticamente. Mantienes el acceso a todas las funciones hasta el término del período pagado.';
       } else {
-        countdownText = 'Suscripción cancelada (DEMO) · No afecta PostgreSQL';
-        countdownColor = const Color(0xFFD97706);
+        countdownText = 'Período pagado finalizado';
+        countdownColor = const Color(0xFFDC2626);
         descriptionText =
-            'Cancelación procesada en modo DEMO para pruebas visuales. Tus métodos de pago han quedado desvinculados para edición o eliminación sin alterar registros en PostgreSQL.';
+            'Tu suscripción fue cancelada y el período pagado ha terminado. Tu cuenta se encuentra en modo solo lectura.';
       }
-      buttonText = 'Ver Planes de Suscripción';
     } else if (isExpired || (!isActive && !isTrial)) {
       statusBadgeText = 'VENCIDO';
       badgeBg = const Color(0xFFFEE2E2);
       badgeTextColor = const Color(0xFFDC2626);
-      countdownText = 'Suscripción Vencida · Venció el $formattedEndDate';
+      countdownText = endDate != null
+          ? 'Venció el $formattedEndDate'
+          : 'Modo solo lectura activado';
       countdownColor = const Color(0xFFDC2626);
-      descriptionText =
-          'Tu cuenta se encuentra en modo "Solo Lectura". Regulariza tu suscripción para recuperar diagnósticos IA y agendamiento.';
-      buttonText = 'Renovar Suscripción';
+      descriptionText = isTrial
+          ? 'Tu período de prueba ha finalizado.\nTu cuenta se encuentra en modo solo lectura.\nPuedes consultar tus expedientes clínicos, pero las nuevas operaciones profesionales están temporalmente restringidas.'
+          : 'Tu suscripción profesional ha vencido.\nTu cuenta se encuentra en modo solo lectura.\nPuedes consultar tus expedientes clínicos, pero las nuevas operaciones profesionales están temporalmente restringidas.';
     } else if (isTrial) {
       statusBadgeText = 'PRUEBA';
       badgeBg = const Color(0xFFE0E7FF);
@@ -876,26 +957,33 @@ class _O038ProfessionalSettingsScreenState
           : 'Vence en $daysRemaining días · $formattedEndDate';
       countdownColor = const Color(0xFF4F46E5);
       descriptionText =
-          'Al finalizar el periodo de prueba de 6 meses, la cuenta pasará a modo "Solo Lectura". Pierdes acceso a IA y agendamiento.';
-      buttonText = 'Ver Planes de Suscripción';
+          'Disfruta de todas las funciones profesionales. Al finalizar tu prueba, tu cuenta pasará a modo solo lectura.';
     } else {
-      statusBadgeText = 'ACTIVO';
+      final isQaSandbox = sub['is_qa_sandbox_payment'] == true ||
+          sub['is_simulated'] == true ||
+          (sub['payment_origin']?.toString() ?? '') == 'QA_SANDBOX';
+      statusBadgeText = isQaSandbox ? 'ACTIVO (QA)' : 'ACTIVO';
       badgeBg = const Color(0xFFDCFCE7);
       badgeTextColor = const Color(0xFF15803D);
       countdownText =
           'Plan Activo · Renueva el $formattedEndDate ($daysRemaining días)';
       countdownColor = const Color(0xFF16A34A);
-      descriptionText =
-          'Tu plan cuenta con acceso completo a IA de diagnósticos, gestión clínica multisede e invitaciones digitales.';
-      buttonText = 'Gestionar Suscripción';
+      descriptionText = isQaSandbox
+          ? 'Tu plan cuenta con acceso completo en entorno QA Sandbox (activación de pruebas sin cobro bancario real).'
+          : 'Tu plan cuenta con acceso completo a IA de diagnósticos, gestión clínica multisede e invitaciones digitales.';
     }
 
-    final containerBg = isCancelled
-        ? const Color(0xFFFFFBEB)
-        : (isExpired ? const Color(0xFFFEF2F2) : const Color(0xFFEEF2FF));
-    final containerBorder = isCancelled
-        ? const Color(0xFFFDE68A)
-        : (isExpired ? const Color(0xFFFECACA) : const Color(0xFFE0E7FF));
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final containerBg = isDark
+        ? AppColors.figmaDarkCard
+        : (isCancelled
+            ? const Color(0xFFFFFBEB)
+            : (isExpired ? const Color(0xFFFEF2F2) : const Color(0xFFEEF2FF)));
+    final containerBorder = isDark
+        ? (isExpired ? const Color(0xFF5C242A) : AppColors.figmaDarkBorder)
+        : (isCancelled
+            ? const Color(0xFFFDE68A)
+            : (isExpired ? const Color(0xFFFECACA) : const Color(0xFFE0E7FF)));
 
     return Container(
       width: double.infinity,
@@ -914,11 +1002,11 @@ class _O038ProfessionalSettingsScreenState
             children: [
               Expanded(
                 child: Text(
-                  planName,
-                  style: const TextStyle(
+                  planTitle,
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF1E293B),
+                    color: isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF1E293B),
                   ),
                 ),
               ),
@@ -952,35 +1040,89 @@ class _O038ProfessionalSettingsScreenState
           const SizedBox(height: 8),
           Text(
             descriptionText,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               height: 1.45,
-              color: Color(0xFF64748B),
+              color: isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF64748B),
             ),
           ),
           const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            height: 42,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF4F46E5),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+
+          // Botones de acción según el estado
+          if (isExpired) ...[
+            SizedBox(
+              width: double.infinity,
+              height: 40,
+              child: OutlinedButton(
+                key: const Key('o038_view_membership_status_button'),
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(
+                    color: isDark ? const Color(0xFF7F1D1D) : const Color(0xFFFECACA),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  foregroundColor: isDark ? const Color(0xFFFCA5A5) : const Color(0xFFDC2626),
                 ),
-              ),
-              onPressed: () => context.push('/settings/subscription/plans'),
-              child: Text(
-                buttonText,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
+                onPressed: () => context.push('/subscription/expired', extra: sub),
+                child: const Text(
+                  'Ver estado de membresía',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ),
-          ),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              height: 42,
+              child: ElevatedButton(
+                key: const Key('o038_renew_membership_button'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: isDark ? AppColors.figmaPurpleButton : const Color(0xFF4F46E5),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                onPressed: () => context.push('/settings/subscription/plans'),
+                child: const Text(
+                  'Renovar membresía',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ] else ...[
+            SizedBox(
+              width: double.infinity,
+              height: 42,
+              child: ElevatedButton(
+                key: const Key('o038_manage_subscription_button'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: isDark ? AppColors.figmaPurpleButton : const Color(0xFF4F46E5),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                onPressed: () => context.push('/settings/subscription/plans'),
+                child: Text(
+                  isTrial ? 'Ver Planes de Suscripción' : 'Gestionar Suscripción',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -993,12 +1135,14 @@ class _O038ProfessionalSettingsScreenState
     if (SubscriptionRepository.isDemoMode) {
       return SubscriptionRepository.isSubscriptionActive();
     }
-    final sub = _subscriptionData ?? {};
+    final subState = ref.read(subscriptionControllerProvider);
+    final sub = subState.data ?? _subscriptionData ?? {};
     final status = (sub['status'] ?? '').toString().toUpperCase();
     final isActive = sub['is_active'] == true;
     final isTrial = sub['is_trial'] == true;
+    final isReadOnly = sub['is_read_only'] == true;
     final hasConfirmedPayment = sub['has_confirmed_payment'] == true;
-    return isActive && ((status == 'ACTIVE' && !isTrial) || hasConfirmedPayment);
+    return !isReadOnly && isActive && ((status == 'ACTIVE' && !isTrial) || hasConfirmedPayment);
   }
 
   Widget _buildPaymentMethodsSection() {
@@ -1013,17 +1157,19 @@ class _O038ProfessionalSettingsScreenState
     final card = SubscriptionRepository.getLinkedCard();
     final yape = SubscriptionRepository.getLinkedYape();
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
-          padding: EdgeInsets.only(left: 4, bottom: 8),
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
           child: Text(
             'MÉTODOS DE PAGO',
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF94A3B8),
+              color: isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF94A3B8),
               letterSpacing: 0.8,
             ),
           ),
@@ -1031,12 +1177,14 @@ class _O038ProfessionalSettingsScreenState
         Container(
           key: const Key('payment_methods_card'),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: isDark ? AppColors.figmaDarkCard : Colors.white,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(
+              color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0),
+            ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.02),
+                color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.02),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
@@ -1048,8 +1196,8 @@ class _O038ProfessionalSettingsScreenState
                 _buildPaymentMethodTile(
                   key: const Key('card_payment_method_tile'),
                   icon: Icons.credit_card_rounded,
-                  iconBg: const Color(0xFFEEF2FF),
-                  iconColor: const Color(0xFF4F46E5),
+                  iconBg: isDark ? const Color(0xFF1E293B) : const Color(0xFFEEF2FF),
+                  iconColor: isDark ? AppColors.figmaCyanAccent : const Color(0xFF4F46E5),
                   title: 'Tarjeta ${card?['brand'] ?? 'Visa'} ****${card?['last_four'] ?? '4242'}',
                   subtitle: 'Para cargos automáticos',
                   editKey: const Key('edit_card_button'),
@@ -1058,19 +1206,19 @@ class _O038ProfessionalSettingsScreenState
                   onDelete: () => _handleDeletePaymentMethod(isCard: true),
                 ),
               if (hasCard && hasYape)
-                const Divider(
+                Divider(
                   height: 1,
                   thickness: 1,
                   indent: 60,
                   endIndent: 16,
-                  color: Color(0xFFF1F5F9),
+                  color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFF1F5F9),
                 ),
               if (hasYape)
                 _buildPaymentMethodTile(
                   key: const Key('yape_payment_method_tile'),
                   icon: Icons.smartphone_rounded,
-                  iconBg: const Color(0xFFF5E8FF),
-                  iconColor: const Color(0xFF732282),
+                  iconBg: isDark ? const Color(0xFF1E293B) : const Color(0xFFF5E8FF),
+                  iconColor: isDark ? const Color(0xFFC084FC) : const Color(0xFF732282),
                   title: 'Yape (${yape?['type'] ?? 'Autopago'})',
                   subtitle: yape?['phone_number'] != null
                       ? 'Código vinculado · ${yape!['phone_number']}'
@@ -1100,6 +1248,7 @@ class _O038ProfessionalSettingsScreenState
     required VoidCallback onEdit,
     required VoidCallback onDelete,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       key: key,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -1121,18 +1270,18 @@ class _O038ProfessionalSettingsScreenState
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF1E293B),
+                    color: isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF1E293B),
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: Color(0xFF64748B),
+                    color: isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF64748B),
                   ),
                 ),
               ],
@@ -1140,7 +1289,11 @@ class _O038ProfessionalSettingsScreenState
           ),
           IconButton(
             key: editKey,
-            icon: const Icon(Icons.edit_outlined, size: 19, color: Color(0xFF64748B)),
+            icon: Icon(
+              Icons.edit_outlined,
+              size: 19,
+              color: isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF64748B),
+            ),
             tooltip: 'Editar método',
             visualDensity: VisualDensity.compact,
             onPressed: onEdit,
@@ -1333,6 +1486,7 @@ class _SettingsNavTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
@@ -1353,17 +1507,17 @@ class _SettingsNavTile extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF1E293B),
+                  color: isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF1E293B),
                 ),
               ),
             ),
-            const Icon(
+            Icon(
               Icons.chevron_right,
               size: 20,
-              color: Color(0xFF94A3B8),
+              color: isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF94A3B8),
             ),
           ],
         ),
@@ -1379,18 +1533,22 @@ class _SettingsSwitchTile extends StatelessWidget {
   final String title;
   final bool value;
   final ValueChanged<bool> onChanged;
+  final Key? switchKey;
 
   const _SettingsSwitchTile({
+    super.key,
     required this.icon,
     required this.iconBg,
     required this.iconColor,
     required this.title,
     required this.value,
     required this.onChanged,
+    this.switchKey,
   });
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return InkWell(
       onTap: () => onChanged(!value),
       borderRadius: BorderRadius.circular(16),
@@ -1411,16 +1569,18 @@ class _SettingsSwitchTile extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF1E293B),
+                  color: isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF1E293B),
                 ),
               ),
             ),
             Switch.adaptive(
+              key: switchKey,
               value: value,
-              activeTrackColor: const Color(0xFF4F46E5),
+              activeTrackColor: AppColors.figmaCyanAccent,
+              inactiveTrackColor: isDark ? const Color(0xFF26374D) : const Color(0xFFCBD5E1),
               onChanged: onChanged,
             ),
           ],
@@ -1429,3 +1589,4 @@ class _SettingsSwitchTile extends StatelessWidget {
     );
   }
 }
+

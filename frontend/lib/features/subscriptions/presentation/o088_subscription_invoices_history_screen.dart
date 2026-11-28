@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:frontend/core/constants/app_colors.dart';
 import '../data/subscription_repository.dart';
 
 /// Pantalla O-088 · Historial de comprobantes (Node ID: 1984:56223)
@@ -10,7 +11,9 @@ import '../data/subscription_repository.dart';
 /// - Sección «DETALLE» con lista de recibos por mes y código de comprobante
 /// - Selección de cualquier comprobante navega a O-087 Comprobante de membresía
 class O088SubscriptionInvoicesHistoryScreen extends StatefulWidget {
-  const O088SubscriptionInvoicesHistoryScreen({super.key});
+  final SubscriptionRepository? repository;
+
+  const O088SubscriptionInvoicesHistoryScreen({super.key, this.repository});
 
   @override
   State<O088SubscriptionInvoicesHistoryScreen> createState() =>
@@ -19,7 +22,7 @@ class O088SubscriptionInvoicesHistoryScreen extends StatefulWidget {
 
 class _O088SubscriptionInvoicesHistoryScreenState
     extends State<O088SubscriptionInvoicesHistoryScreen> {
-  final _repository = SubscriptionRepository();
+  late final SubscriptionRepository _repository = widget.repository ?? SubscriptionRepository();
   List<Map<String, dynamic>> _invoices = [];
   bool _isLoading = true;
 
@@ -34,18 +37,42 @@ class _O088SubscriptionInvoicesHistoryScreenState
       final list = await _repository.getInvoices();
       if (mounted) {
         setState(() {
-          _invoices = list;
+          _invoices = list.map(_normalizeInvoice).toList();
           _isLoading = false;
         });
       }
     } catch (_) {
       if (mounted) {
         setState(() {
-          _invoices = _demoInvoices;
+          _invoices = SubscriptionRepository.isDemoMode ? _demoInvoices : [];
           _isLoading = false;
         });
       }
     }
+  }
+
+  Map<String, dynamic> _normalizeInvoice(Map<String, dynamic> raw) {
+    final map = Map<String, dynamic>.from(raw);
+    final totalCents = (map['total_cents'] as num?)?.toInt();
+    if (totalCents != null && map['amount_soles'] == null) {
+      map['amount_soles'] = (totalCents / 100.0).toStringAsFixed(2);
+    }
+    final createdAt = DateTime.tryParse(map['created_at']?.toString() ?? '')?.toLocal();
+    if (createdAt != null) {
+      const months = [
+        'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+      ];
+      map['month'] ??= '${months[createdAt.month - 1]} ${createdAt.year}';
+      map['date'] ??= '${createdAt.day} de ${months[createdAt.month - 1]} de ${createdAt.year}';
+    }
+    final rawStatus = (map['status'] ?? '').toString().toUpperCase();
+    if (rawStatus == 'QA_SANDBOX') {
+      map['status'] = 'Prueba QA';
+    } else if (rawStatus == 'EMITTED') {
+      map['status'] = 'Pagado';
+    }
+    return map;
   }
 
   List<Map<String, dynamic>> get _demoInvoices => [
@@ -79,31 +106,39 @@ class _O088SubscriptionInvoicesHistoryScreenState
       ];
 
   void _onSelectInvoice(Map<String, dynamic> inv) {
+    final totalCents = (inv['total_cents'] as num?)?.toInt() ?? 8900;
+    final amountSoles = inv['amount_soles']?.toString() ?? (totalCents / 100.0).toStringAsFixed(2);
     context.push(
       '/settings/subscription/receipt',
       extra: {
         'invoice_number': inv['invoice_number'],
-        'amount_soles': inv['amount_soles'] ?? '89.00',
+        'amount_soles': amountSoles,
         'plan_name': inv['plan_name'] ?? 'Plan Profesional Mensual',
-        'date': inv['date'] ?? '26 de Octubre de 2026',
+        if (inv['date'] != null) 'date': inv['date'],
+        if (inv['customer_name'] != null) 'customer_name': inv['customer_name'],
+        'is_qa_sandbox': inv['invoice_number']?.toString().startsWith('QA-') ?? false,
       },
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    const bgColor = Color(0xFFF8FAFC);
-    const textDark = Color(0xFF0F172A);
-    const textMuted = Color(0xFF64748B);
-    const brandIndigo = Color(0xFF4F46E5);
-    const borderColor = Color(0xFFE2E8F0);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? AppColors.figmaDarkBg : const Color(0xFFF8FAFC);
+    final cardBg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final textDark = isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF0F172A);
+    final textMuted = isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF64748B);
+    final brandIndigo = isDark ? const Color(0xFF818CF8) : const Color(0xFF4F46E5);
+    final borderColor = isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0);
 
-    final displayItems = _invoices.isNotEmpty ? _invoices : _demoInvoices;
+    final displayItems = SubscriptionRepository.isDemoMode
+        ? (_invoices.isNotEmpty ? _invoices : _demoInvoices)
+        : _invoices;
 
     return Scaffold(
       backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: isDark ? AppColors.figmaDarkBg : Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leadingWidth: 70,
@@ -125,15 +160,15 @@ class _O088SubscriptionInvoicesHistoryScreenState
                 height: 38,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white,
+                  color: cardBg,
                   border: Border.all(color: borderColor),
                 ),
-                child: const Icon(Icons.arrow_back_ios_new, size: 14, color: textDark),
+                child: Icon(Icons.arrow_back_ios_new, size: 14, color: textDark),
               ),
             ),
           ),
         ),
-        title: const Text(
+        title: Text(
           'Historial de comprobantes',
           style: TextStyle(
             fontSize: 17,
@@ -151,7 +186,7 @@ class _O088SubscriptionInvoicesHistoryScreenState
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Etiqueta superior
-                  const Text(
+                  Text(
                     'DENTISCAN · CLÍNICA',
                     style: TextStyle(
                       fontSize: 11,
@@ -167,9 +202,9 @@ class _O088SubscriptionInvoicesHistoryScreenState
                     width: double.infinity,
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEEF2FF),
+                      color: isDark ? const Color(0xFF1E1B4B) : const Color(0xFFEEF2FF),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFE0E7FF)),
+                      border: Border.all(color: isDark ? const Color(0xFF3730A3) : const Color(0xFFE0E7FF)),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -178,7 +213,7 @@ class _O088SubscriptionInvoicesHistoryScreenState
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: isDark ? const Color(0xFF312E81) : Colors.white,
                             shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(
@@ -188,9 +223,9 @@ class _O088SubscriptionInvoicesHistoryScreenState
                               ),
                             ],
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.auto_awesome,
-                            color: brandIndigo,
+                            color: isDark ? const Color(0xFFA5B4FC) : brandIndigo,
                             size: 22,
                           ),
                         ),
@@ -198,21 +233,21 @@ class _O088SubscriptionInvoicesHistoryScreenState
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
-                            children: const [
+                            children: [
                               Text(
                                 'Recibos de suscripción',
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
-                                  color: textDark,
+                                  color: isDark ? const Color(0xFFE0E7FF) : textDark,
                                 ),
                               ),
-                              SizedBox(height: 4),
+                              const SizedBox(height: 4),
                               Text(
                                 'Consulta los comprobantes asociados a los pagos profesionales.',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: textMuted,
+                                  color: isDark ? const Color(0xFFC7D2FE) : textMuted,
                                   height: 1.4,
                                 ),
                               ),
@@ -225,7 +260,7 @@ class _O088SubscriptionInvoicesHistoryScreenState
                   const SizedBox(height: 24),
 
                   // Sección DETALLE
-                  const Text(
+                  Text(
                     'DETALLE',
                     style: TextStyle(
                       fontSize: 11,
@@ -237,10 +272,28 @@ class _O088SubscriptionInvoicesHistoryScreenState
                   const SizedBox(height: 10),
 
                   // Lista de comprobantes
+                  if (displayItems.isEmpty)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: cardBg,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: borderColor),
+                      ),
+                      child: Center(
+                        child: Text(
+                          'Aún no tienes comprobantes registrados en tu cuenta.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 13, color: textMuted),
+                        ),
+                      ),
+                    )
+                  else
                   Container(
                     width: double.infinity,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: cardBg,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: borderColor),
                     ),
@@ -249,7 +302,7 @@ class _O088SubscriptionInvoicesHistoryScreenState
                       physics: const NeverScrollableScrollPhysics(),
                       itemCount: displayItems.length,
                       separatorBuilder: (context, index) =>
-                          const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                          Divider(height: 1, color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFF1F5F9)),
                       itemBuilder: (context, index) {
                         final item = displayItems[index];
                         final month = item['month'] ?? 'Mes';
@@ -273,7 +326,7 @@ class _O088SubscriptionInvoicesHistoryScreenState
                                   children: [
                                     Text(
                                       month,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 13,
                                         color: textMuted,
                                         fontWeight: FontWeight.w500,
@@ -290,10 +343,10 @@ class _O088SubscriptionInvoicesHistoryScreenState
                                     ),
                                   ],
                                 ),
-                                const Icon(
+                                Icon(
                                   Icons.chevron_right,
                                   size: 20,
-                                  color: Color(0xFF94A3B8),
+                                  color: isDark ? AppColors.figmaDarkTextMuted : const Color(0xFF94A3B8),
                                 ),
                               ],
                             ),
@@ -303,9 +356,11 @@ class _O088SubscriptionInvoicesHistoryScreenState
                     ),
                   ),
                   const SizedBox(height: 20),
-                  const Center(
+                  Center(
                     child: Text(
-                      'Comprobantes DEMO para validación de la interfaz',
+                      SubscriptionRepository.isDemoMode
+                          ? 'Comprobantes DEMO para validación de la interfaz'
+                          : 'Comprobantes QA Sandbox · Sin validez tributaria SUNAT',
                       style: TextStyle(fontSize: 11, color: textMuted),
                     ),
                   ),

@@ -1,0 +1,343 @@
+{
+  "version": "14.0.0",
+  "description": "DentiScan V14 - Estabilización Financiera y Auditoría Independiente",
+  "total_files": 84,
+  "files": {
+    ".env.example": {
+      "bytes": 1946,
+      "sha256": "5c2e3fb9454ea81b50f28bf0c1cf489098bce5f16ba8c64024249fc93a03fa7a"
+    },
+    ".env.test.example": {
+      "bytes": 1814,
+      "sha256": "663ced92d256d68a371be8637b73923faf8f35f3c1f3792f5f30d3e4c00e6b2b"
+    },
+    "CHANGELOG_IMPLEMENTACION_V14.md": {
+      "bytes": 7371,
+      "sha256": "59031d47dd5128c5b8e8669210d428e4c5581028ceda480c5fcdee46be0b56bc"
+    },
+    "README_REVISION_V14.md": {
+      "bytes": 8267,
+      "sha256": "c98373c7aada8f863295c14c4e72497b1c6ce277be9f7f77ddfd23260db85637"
+    },
+    "backend/clinic_service/alembic/versions/0011_create_patient_payment_methods_and_installment_plans.py": {
+      "bytes": 14352,
+      "sha256": "73c5aa00caff8286c24200e7ccc4bd8f736c9613ff5c4d6217c77e563190b224"
+    },
+    "backend/clinic_service/alembic/versions/0012_v12_financial_mandates_and_plans_schema.py": {
+      "bytes": 7689,
+      "sha256": "d3eaa803cdc37563cba517a255fa5fc4dd4b8ccff5ca534a59ce76c909a758db"
+    },
+    "backend/clinic_service/alembic/versions/0013_v13_enforce_autodebit_constraints_and_event_guards.py": {
+      "bytes": 2239,
+      "sha256": "edc528f68b83e9077dc220e5e75f6997c45542287d222be94882321f024034a1"
+    },
+    "backend/clinic_service/alembic/versions/0014_v14_partial_unique_mandates_and_reconciliation.py": {
+      "bytes": 1781,
+      "sha256": "d8b64374fafb6e1e580f009c426dec57b2847740cee56af5912290665261cba3"
+    },
+    "backend/clinic_service/app/api/patient_finances.py": {
+      "bytes": 110252,
+      "sha256": "707802690e6028ede446c88fbf0991e30b39ef5e717634735516800d71d1b8d2"
+    },
+    "backend/clinic_service/app/core/config.py": {
+      "bytes": 776,
+      "sha256": "604ae9ca7f12c37be176b3b23cd8b358d673c52cdc9c3fb004a1090f3c30dabe"
+    },
+    "backend/clinic_service/app/core/database.py": {
+      "bytes": 577,
+      "sha256": "b2eece9af2c68fa31e4eaab5f5a40b243087c571edc6d22e29f4c6dbe453b3a8"
+    },
+    "backend/clinic_service/app/core/dependencies.py": {
+      "bytes": 460,
+      "sha256": "98adc931e508b8dff3f49f608b5a87b1b069ffdc7279600080652a9890789f6e"
+    },
+    "backend/clinic_service/app/core/terms_catalog.py": {
+      "bytes": 4291,
+      "sha256": "8aa997ec9ed9f3c6d0d5e58b092dc4004a0a378f5e8b0b5ce2fc9de33791ae8a"
+    },
+    "backend/clinic_service/app/models/clinic.py": {
+      "bytes": 34489,
+      "sha256": "baacc13d9bdbbb8bf8b5baf41876734bd989e5f652876cc46c54e6364e90fe92"
+    },
+    "backend/clinic_service/app/schemas/patient_payments.py": {
+      "bytes": 10211,
+      "sha256": "8b1f733fb79f71fbb3ddd52784821da94f91cf42778c253bfe0425342e7555e5"
+    },
+    "backend/clinic_service/app/services/culqi_client.py": {
+      "bytes": 14296,
+      "sha256": "52c014498d914cc5687f6c1c830b89d6f4bc512f2f00c243690d8204595d24b3"
+    },
+    "backend/clinic_service/app/services/mercadopago_client.py": {
+      "bytes": 19446,
+      "sha256": "c905b24c52760198d35929dce24614f04b11aaf2b9bb9a7064d0b67d42b1289c"
+    },
+    "backend/clinic_service/app/services/payment_provider.py": {
+      "bytes": 10357,
+      "sha256": "92aac2b2a6b1ca617d02e7e4dfaee4e7d34c15923a2be6095c57b9b86f80ec8b"
+    },
+    "backend/gateway/app/api/v1/patient_payments.py": {
+      "bytes": 30954,
+      "sha256": "65190c1b4a0994aa0cc77541e4a9799f2dcfa036ae1656853eeda58f0b58e3e4"
+    },
+    "backend/gateway/app/api/v1/subscriptions.py": {
+      "bytes": 10983,
+      "sha256": "600bdf20b4167b3f63141248399d2475511a97cc30b4ecacbc8e7bbc7305adc0"
+    },
+    "backend/gateway/app/api/v1/webhooks.py": {
+      "bytes": 4624,
+      "sha256": "db5ffb42b4a4364af6579a153d1351f5be75701b2d067bc7d6232889b221c564"
+    },
+    "backend/gateway/app/core/config.py": {
+      "bytes": 1085,
+      "sha256": "ade86b9c409f776d7823a95715aa09794c55f8e5584a17c3473b9f24a3d3f29f"
+    },
+    "backend/gateway/app/core/security.py": {
+      "bytes": 3637,
+      "sha256": "f01f1f9737e5b3d9729e1081d72b7cdce78638cde628435fbb9b9cca16788c29"
+    },
+    "backend/subscription_service/app/api/internal_subscriptions.py": {
+      "bytes": 54135,
+      "sha256": "ddc641d772c1971a8f69c043bcab5ece11fdb97821171d809cfebeab4c9c33c5"
+    },
+    "backend/subscription_service/app/core/config.py": {
+      "bytes": 690,
+      "sha256": "34101c7026af42cf29f4087867b587e12b7a2a20145f3137c46f67fe73d3c7dd"
+    },
+    "backend/subscription_service/app/core/database.py": {
+      "bytes": 577,
+      "sha256": "b2eece9af2c68fa31e4eaab5f5a40b243087c571edc6d22e29f4c6dbe453b3a8"
+    },
+    "backend/subscription_service/app/core/dependencies.py": {
+      "bytes": 460,
+      "sha256": "98adc931e508b8dff3f49f608b5a87b1b069ffdc7279600080652a9890789f6e"
+    },
+    "backend/subscription_service/app/models/subscription.py": {
+      "bytes": 4830,
+      "sha256": "dbe7c8bffd24643d7c8ddc11d5c4f7e2a7cd54dbc89036c8a932662e335f3edd"
+    },
+    "backend/subscription_service/app/schemas/subscription.py": {
+      "bytes": 3285,
+      "sha256": "efe775ac923305ffc64bd471cb6938c07af92b922d2b39426fc2e28e52f94a04"
+    },
+    "backend/subscription_service/app/services/mercadopago_client.py": {
+      "bytes": 17669,
+      "sha256": "ee512a59adf6c8d00f6d2d359fa21b2021d7a8399434234c39c48f73db24f49f"
+    },
+    "docker-compose.test.yml": {
+      "bytes": 8784,
+      "sha256": "3afac52c05f52b312f8fb0de03a256963eafad3e76ef828b3da5c8a8912aa221"
+    },
+    "docs/integraciones/GUIA_MERCADO_PAGO_DENTISCAN.md": {
+      "bytes": 19505,
+      "sha256": "921283dc5b8690ad1208fb6d5ac2de5ed1baf158a49d10378fb451b8adba8956"
+    },
+    "docs/integraciones/INFORME_INTEGRACION_MERCADO_PAGO_DENTISCAN.md": {
+      "bytes": 14490,
+      "sha256": "a5092696e3b5f5f3786eb97027ccc6393c7857fee2cfe5055f0d1264b0593230"
+    },
+    "evidence/MATRIZ_CIERRE_V13.md": {
+      "bytes": 6198,
+      "sha256": "6212594537637df4fb47a467954f1e91e28b3ac93c5f487fad94330118aec445"
+    },
+    "evidence/MATRIZ_TRAZABILIDAD_V14.md": {
+      "bytes": 7849,
+      "sha256": "f76f40783d30a58d9fd8941f16cf8c7856b8d6194952a51bc7bd937face1624b"
+    },
+    "evidence/SECURITY_REVIEW_V13.md": {
+      "bytes": 11455,
+      "sha256": "da965da1775cf8088534d4f5aae52f7a497f07a846cc090f3f2b1cf7c8289a02"
+    },
+    "evidence/SECURITY_REVIEW_V14.md": {
+      "bytes": 10056,
+      "sha256": "322ba86e7d2611dc10dd0bffec8459aa5297aeb17fbf262e10f2fcffb23c3bf9"
+    },
+    "evidence/TEST_RESULTS_V13.md": {
+      "bytes": 5727,
+      "sha256": "6308c5ec36e626f63d13f99af95eb051abc8d180931fd7d0e440d5f5d5e39f5a"
+    },
+    "evidence/TEST_RESULTS_V14.md": {
+      "bytes": 6388,
+      "sha256": "432386c1d7476ade51c410e6922e99286465461e4fa976a1245280d6dc8096c6"
+    },
+    "frontend/lib/core/config/api_config.dart": {
+      "bytes": 8579,
+      "sha256": "8c4fe5a4b3edff1c3abeb17a8cffa6a114b3a7a2643000833b10f9909b2b2846"
+    },
+    "frontend/lib/features/finances/data/patient_payment_repository.dart": {
+      "bytes": 30522,
+      "sha256": "1752ba9fa2bb450c520a4f4b9b4ee17e90e682ca343a8806e0d8f428e7ca7ef8"
+    },
+    "frontend/lib/features/finances/presentation/p025_link_yape_screen.dart": {
+      "bytes": 22655,
+      "sha256": "995c42c7d30b5c30757634234274fde1602f14d80882ca80bda5daaa851922b2"
+    },
+    "frontend/lib/features/finances/presentation/p026_add_card_screen.dart": {
+      "bytes": 30784,
+      "sha256": "a25ab43220ab385e2189bed0d669a236768ce8be56945c49ea54f0a3c5fcf467"
+    },
+    "frontend/lib/features/subscriptions/data/subscription_repository.dart": {
+      "bytes": 19365,
+      "sha256": "f9df721d6b8849a01a2b4fb70e6cabc60b90a78414c6c516f052c9ea65c92697"
+    },
+    "frontend/lib/features/subscriptions/presentation/o005_trial_banner_widget.dart": {
+      "bytes": 5798,
+      "sha256": "e0bcea6e4727d28fe02cdae391db626c7e19eb329ccb1ee6174a1aa6e4fa4a60"
+    },
+    "frontend/lib/features/subscriptions/presentation/o041_link_yape_screen.dart": {
+      "bytes": 17089,
+      "sha256": "82c1f448bdbf9918c4c5df5f90425e217a270648f6152f65e33ff20a18fd85b9"
+    },
+    "frontend/lib/features/subscriptions/presentation/o042_add_card_screen.dart": {
+      "bytes": 19566,
+      "sha256": "56a8d06c81b337910a257c4de58649193af446aeda0774d288dc3735c1506095"
+    },
+    "frontend/lib/features/subscriptions/presentation/o083_subscription_activated_screen.dart": {
+      "bytes": 9696,
+      "sha256": "988ea5eec7629bb2752106a231c46a49e13da6b2a99ad45e0ee966ffb87f4ef5"
+    },
+    "frontend/lib/features/subscriptions/presentation/o084_subscription_plans_screen.dart": {
+      "bytes": 28671,
+      "sha256": "748063a84cbe190e3b11e894e1df559bfb017f7850c8b408ba173912bc0e08d1"
+    },
+    "frontend/lib/features/subscriptions/presentation/o085_subscription_checkout_screen.dart": {
+      "bytes": 13918,
+      "sha256": "7c4b5cb983d0aeb150c782013f33da982498d820ae9db314940f8fd9b4812d4a"
+    },
+    "frontend/lib/features/subscriptions/presentation/o086_payment_unauthorized_screen.dart": {
+      "bytes": 9664,
+      "sha256": "e92f3e4f5496e4d6e9a48d21ce8e118cf9cd4dae8268803c774e52e620c89c5e"
+    },
+    "frontend/lib/features/subscriptions/presentation/o086_subscription_invoices_screen.dart": {
+      "bytes": 10670,
+      "sha256": "6cfd67a255e593654bd03a512ae9fd246c3f4e25819a18cfbb44237ea470df92"
+    },
+    "frontend/lib/features/subscriptions/presentation/o087_subscription_receipt_screen.dart": {
+      "bytes": 21993,
+      "sha256": "3d5ce6b2cda4d489d7feedd5c67e3a3d793657086b27c6ea685baf5e81f0cf60"
+    },
+    "frontend/lib/features/subscriptions/presentation/o088_subscription_invoices_history_screen.dart": {
+      "bytes": 12724,
+      "sha256": "1a47d0c19e0343aeec3eb2b48858af70a9715a639c2e8ab83907e528436148ca"
+    },
+    "frontend/lib/features/subscriptions/presentation/o089_receipt_send_error_screen.dart": {
+      "bytes": 12450,
+      "sha256": "132025cb5c9cbfbe97c5c2db784c87ee861262ea8cc0488e5db8495f51d60904"
+    },
+    "frontend/lib/features/subscriptions/presentation/o124_plans_load_error_screen.dart": {
+      "bytes": 6843,
+      "sha256": "9738dac0d6dc6e6799ffe3c5ce28907aa3176dad935ff6a837a93292cf14d3dc"
+    },
+    "frontend/lib/features/subscriptions/presentation/o133_receipt_ready_screen.dart": {
+      "bytes": 9691,
+      "sha256": "cc0e946e83366b3fc1dee45a8f0135bd1a61245437e0adda0c6b929743f3f7f3"
+    },
+    "frontend/lib/features/subscriptions/presentation/o134_receipt_sent_screen.dart": {
+      "bytes": 10061,
+      "sha256": "21a32312122a621c7829532680730ef0cb3c71b880228414d515f22ec4a5ec0a"
+    },
+    "frontend/lib/features/subscriptions/utils/receipt_pdf_generator.dart": {
+      "bytes": 12556,
+      "sha256": "cca555d0903ce276ce53026e34b1774237a857fda9574c1e77dab3e6a1381118"
+    },
+    "frontend/pubspec.yaml": {
+      "bytes": 4415,
+      "sha256": "77cf3bcb94fd69c41583939436774f2d0f17c88871421b18ebc9d75b49ee4775"
+    },
+    "frontend/test/patient_financials_v12_security_test.dart": {
+      "bytes": 8523,
+      "sha256": "6e4d5d3ef14823aa8a6e1b4b78297089e3339d19ed3251c65d07f9950599522a"
+    },
+    "frontend/test/subscription_v6_security_test.dart": {
+      "bytes": 1738,
+      "sha256": "bd3ebf9bc9e8601cd90fb5d8b5063847e7ec244d5abdb81aeaf7a76e05273f2e"
+    },
+    "tests/dentiscan_db_integrity.py": {
+      "bytes": 3725,
+      "sha256": "8d29ca15354a94c5d685e61fcde44643840ef086cee147d3a3dd353031fe6fa3"
+    },
+    "tests/qa_safety_guard.py": {
+      "bytes": 9017,
+      "sha256": "d97a5d810a60a876e500f14793245f6d95cb0e1ecb5939c87f42a40b942453dc"
+    },
+    "tests/test_alembic_0011_reproducibility_isolated.py": {
+      "bytes": 16193,
+      "sha256": "56bd3d5b1cb95b91db3f67a9f04561f9b2c2ca7278857ce60a6f94fdc92d3da2"
+    },
+    "tests/test_culqi_real_sandbox_and_installments_qa.py": {
+      "bytes": 25918,
+      "sha256": "5273e7404b0411107054b244b80ede4c5264cdbdab212ae5a9eabfc0d58df3f3"
+    },
+    "tests/test_mercadopago_patient_payments_qa.py": {
+      "bytes": 24012,
+      "sha256": "e25068d367cb2da10fdd2677a4ab5cdaba4730f790744861c3864f1747eabb6b"
+    },
+    "tests/test_mercadopago_security_and_webhooks_qa.py": {
+      "bytes": 34270,
+      "sha256": "4a83a87922881da76565f448420b19bf6cfac29665ad22a022461c95c2061d15"
+    },
+    "tests/test_mercadopago_subscriptions_qa.py": {
+      "bytes": 26184,
+      "sha256": "e3f239c6640bafdfc21fd41b24b0147ba388f8cc0d6bbbcada0b17651c1b1847"
+    },
+    "tests/test_patient_financial_security_and_failures_qa.py": {
+      "bytes": 36186,
+      "sha256": "225e137c2ad6526645478266ae25b62f8b3022420bdb20979e7e2ead77706d17"
+    },
+    "tests/test_patient_financials_e2e_qa.py": {
+      "bytes": 22152,
+      "sha256": "07480d630aa7df909c17bdfbe5b3ca8eff20c6d92f2a846bfd12e32a0bf40b19"
+    },
+    "tests/test_patient_payment_methods_relational_qa.py": {
+      "bytes": 18117,
+      "sha256": "1966022fb99e1defaf818f02d1615c1edc2346d3c01ecdd01c6e91ab21256aa4"
+    },
+    "tests/test_patient_plans_concurrency_and_authorization_qa.py": {
+      "bytes": 21043,
+      "sha256": "71bacf22900c6812bb79ff0ae5fbeda0327327cfe90ef7e740dc04b956d87ac8"
+    },
+    "tests/test_v10_security_auditoria_qa.py": {
+      "bytes": 33086,
+      "sha256": "1b4df44eb843826b1f2a4db456ea835958187732b2a469a152c38385280d8ea4"
+    },
+    "tests/test_v11_security_auditoria_qa.py": {
+      "bytes": 34962,
+      "sha256": "96823c121d357cd085720e9c09ccd51feed46bbcf1a13c755f75a03a9b32f1bc"
+    },
+    "tests/test_v12_security_auditoria_qa.py": {
+      "bytes": 83785,
+      "sha256": "3f4618efe32f4f95fc2f08adc746f88172524223cd071528c97582aa63a431ed"
+    },
+    "tests/test_v13_security_cierre_qa.py": {
+      "bytes": 37722,
+      "sha256": "bacbc85f7d1c355f42584556cc9d3e8ce2d1ffb61f85dc8679c9bb5a2e6e9cda"
+    },
+    "tests/test_v14_security_estabilizacion_qa.py": {
+      "bytes": 39924,
+      "sha256": "0e7d6749a9cef22e8ce220090fb8520387f88b4b3590e20819059c2c5423f5d6"
+    },
+    "tests/test_v4_security_auditoria_qa.py": {
+      "bytes": 20960,
+      "sha256": "64638e3e22f5ab6da1c2cc6799bbb56698c5e33b0e05a67a05b9267c186725f4"
+    },
+    "tests/test_v5_security_auditoria_qa.py": {
+      "bytes": 22139,
+      "sha256": "ce6447cdce916cc7a972de196deed5791eb0a073d7dcdaf3dc977a0847b27d7b"
+    },
+    "tests/test_v6_security_auditoria_qa.py": {
+      "bytes": 33856,
+      "sha256": "c486a681a614dde32dfdbdc7be17a300063db6c95a2143657d3ade12e3265866"
+    },
+    "tests/test_v7_security_auditoria_qa.py": {
+      "bytes": 33574,
+      "sha256": "d560f1d80bd175c37755338244261be6772b9da252d8888f724292a5ce8294dc"
+    },
+    "tests/test_v8_security_auditoria_qa.py": {
+      "bytes": 33615,
+      "sha256": "33150966b8fc2b1769d1e2a48cf8550dcf714fef713ad8f2d1d972faf5631891"
+    },
+    "tests/test_v9_security_auditoria_qa.py": {
+      "bytes": 34083,
+      "sha256": "7a8167aa695c310b66fab5d9468b5779b6c8cd7db9c282d88b357bd20f8325d0"
+    }
+  }
+}

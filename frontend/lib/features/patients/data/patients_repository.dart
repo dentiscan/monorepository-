@@ -8,10 +8,28 @@ class PatientsRepository {
   PatientsRepository({ApiClient? apiClient})
       : _apiClient = apiClient ?? ApiClient(tokenStorage: TokenStorage());
 
-  Future<List<Map<String, dynamic>>> getPatientsDirectory({String? search}) async {
+  Future<List<Map<String, dynamic>>> getPatientsDirectory({
+    String? search,
+    String? priority,
+    String? treatmentStatus,
+    String? paymentStatus,
+    String? orderBy,
+  }) async {
     final queryParams = <String, dynamic>{};
     if (search != null && search.trim().isNotEmpty) {
       queryParams['search'] = search.trim();
+    }
+    if (priority != null && priority.isNotEmpty && priority != 'ALL') {
+      queryParams['priority'] = priority;
+    }
+    if (treatmentStatus != null && treatmentStatus.isNotEmpty && treatmentStatus != 'ALL') {
+      queryParams['treatment_status'] = treatmentStatus;
+    }
+    if (paymentStatus != null && paymentStatus.isNotEmpty && paymentStatus != 'ALL') {
+      queryParams['payment_status'] = paymentStatus;
+    }
+    if (orderBy != null && orderBy.isNotEmpty) {
+      queryParams['order_by'] = orderBy;
     }
 
     final response = await _apiClient.dio.get(
@@ -50,6 +68,16 @@ class PatientsRepository {
       data: {
         'code': code.trim().toUpperCase(),
         'patient_id': patientId,
+      },
+    );
+    return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<Map<String, dynamic>> linkAuthenticatedPatient(String code) async {
+    final response = await _apiClient.dio.post(
+      ApiConfig.linkAuthenticatedPatient,
+      data: {
+        'code': code.trim().toUpperCase(),
       },
     );
     return Map<String, dynamic>.from(response.data as Map);

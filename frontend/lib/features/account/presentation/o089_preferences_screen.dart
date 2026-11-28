@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/core/constants/app_colors.dart';
 import '../data/account_repository.dart';
 
 class O089PreferencesScreen extends StatefulWidget {
@@ -90,11 +91,20 @@ class _O089PreferencesScreenState extends State<O089PreferencesScreen> {
   }
 
   void _showPrivacyPolicyModal() {
+    final isDark = AppColors.isDark(context);
+    final cardBg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final textPrimary = isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF0F172A);
+    final textSecondary = isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF64748B);
+
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Protocolo de Privacidad y Protección de Datos'),
-        content: const SizedBox(
+        backgroundColor: cardBg,
+        title: Text(
+          'Protocolo de Privacidad y Protección de Datos',
+          style: TextStyle(color: textPrimary, fontWeight: FontWeight.bold, fontSize: 18),
+        ),
+        content: SizedBox(
           width: double.maxFinite,
           child: SingleChildScrollView(
             child: Text(
@@ -103,7 +113,7 @@ class _O089PreferencesScreenState extends State<O089PreferencesScreen> {
               '2. Control estricto de acceso basado en roles profesionales (Odontólogo/Paciente).\n'
               '3. Las radiografías panorámicas se almacenan anonimizadas criptográficamente.\n'
               '4. Usted puede revocar consentimientos o solicitar la eliminación de su cuenta en cualquier momento.',
-              style: TextStyle(fontSize: 13, height: 1.5),
+              style: TextStyle(fontSize: 13, height: 1.5, color: textSecondary),
             ),
           ),
         ),
@@ -120,12 +130,21 @@ class _O089PreferencesScreenState extends State<O089PreferencesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+    final scaffoldBg = isDark ? AppColors.figmaDarkBg : const Color(0xFFF8FAFC);
+    final cardBg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final textPrimary = isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF0F172A);
+    final textSecondary = isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF64748B);
+    final borderCol = isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0);
+    final chipInactiveBg = isDark ? AppColors.figmaDarkElevated : const Color(0xFFF1F5F9);
+    final chipInactiveText = isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF475569);
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: scaffoldBg,
       appBar: AppBar(
-        title: const Text('Preferencias y Configuración', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF1E293B),
+        title: Text('Preferencias y Configuración', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: textPrimary)),
+        backgroundColor: cardBg,
+        foregroundColor: textPrimary,
         elevation: 0.5,
       ),
       body: _isLoading
@@ -136,30 +155,30 @@ class _O089PreferencesScreenState extends State<O089PreferencesScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Tema Visual (HU0064 CA2)
-                  const Text('Tema Visual de la Aplicación', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF0F172A))),
+                  Text('Tema Visual de la Aplicación', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: textPrimary)),
                   const SizedBox(height: 8),
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: cardBg,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: borderCol),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Elija el modo visual preferido para el panel clínico:',
-                          style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                          style: TextStyle(fontSize: 13, color: textSecondary),
                         ),
                         const SizedBox(height: 12),
                         Row(
                           children: [
-                            _buildThemeChip('SYSTEM', 'Sistema', Icons.settings_brightness),
+                            _buildThemeChip('SYSTEM', 'Sistema', Icons.settings_brightness, chipInactiveBg, chipInactiveText, borderCol),
                             const SizedBox(width: 8),
-                            _buildThemeChip('LIGHT', 'Claro', Icons.light_mode),
+                            _buildThemeChip('LIGHT', 'Claro', Icons.light_mode, chipInactiveBg, chipInactiveText, borderCol),
                             const SizedBox(width: 8),
-                            _buildThemeChip('DARK', 'Oscuro', Icons.dark_mode),
+                            _buildThemeChip('DARK', 'Oscuro', Icons.dark_mode, chipInactiveBg, chipInactiveText, borderCol),
                           ],
                         ),
                       ],
@@ -168,21 +187,21 @@ class _O089PreferencesScreenState extends State<O089PreferencesScreen> {
                   const SizedBox(height: 24),
 
                   // Notificaciones (HU0064 CA1)
-                  const Text('Notificaciones y Recordatorios', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF0F172A))),
+                  Text('Notificaciones y Recordatorios', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: textPrimary)),
                   const SizedBox(height: 8),
                   Material(
-                    color: Colors.white,
+                    color: cardBg,
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: borderCol),
                       ),
                       child: Column(
                         children: [
                           SwitchListTile(
-                            title: const Text('Notificaciones Push en Dispositivo', style: TextStyle(fontSize: 14)),
-                            subtitle: const Text('Alertas de nuevos mensajes y solicitudes de citas', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                            title: Text('Notificaciones Push en Dispositivo', style: TextStyle(fontSize: 14, color: textPrimary)),
+                            subtitle: Text('Alertas de nuevos mensajes y solicitudes de citas', style: TextStyle(fontSize: 12, color: textSecondary)),
                             value: _pushEnabled,
                             activeThumbColor: const Color(0xFF0D9488),
                             onChanged: (v) {
@@ -190,10 +209,10 @@ class _O089PreferencesScreenState extends State<O089PreferencesScreen> {
                               _updatePreference('push_notifications_enabled', v);
                             },
                           ),
-                          const Divider(height: 1),
+                          Divider(height: 1, color: borderCol),
                           SwitchListTile(
-                            title: const Text('Notificaciones por Correo Electrónico', style: TextStyle(fontSize: 14)),
-                            subtitle: const Text('Resúmenes semanales y comprobantes de facturación', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                            title: Text('Notificaciones por Correo Electrónico', style: TextStyle(fontSize: 14, color: textPrimary)),
+                            subtitle: Text('Resúmenes semanales y comprobantes de facturación', style: TextStyle(fontSize: 12, color: textSecondary)),
                             value: _emailEnabled,
                             activeThumbColor: const Color(0xFF0D9488),
                             onChanged: (v) {
@@ -201,10 +220,10 @@ class _O089PreferencesScreenState extends State<O089PreferencesScreen> {
                               _updatePreference('email_notifications_enabled', v);
                             },
                           ),
-                          const Divider(height: 1),
+                          Divider(height: 1, color: borderCol),
                           SwitchListTile(
-                            title: const Text('Recordatorios Automáticos de Citas', style: TextStyle(fontSize: 14)),
-                            subtitle: const Text('Envío de confirmación a pacientes 24 horas antes', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                            title: Text('Recordatorios Automáticos de Citas', style: TextStyle(fontSize: 14, color: textPrimary)),
+                            subtitle: Text('Envío de confirmación a pacientes 24 horas antes', style: TextStyle(fontSize: 12, color: textSecondary)),
                             value: _remindersEnabled,
                             activeThumbColor: const Color(0xFF0D9488),
                             onChanged: (v) {
@@ -219,21 +238,21 @@ class _O089PreferencesScreenState extends State<O089PreferencesScreen> {
                   const SizedBox(height: 24),
 
                   // Privacidad y Seguridad (HU0064 CA3)
-                  const Text('Privacidad y Seguridad de Datos', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF0F172A))),
+                  Text('Privacidad y Seguridad de Datos', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: textPrimary)),
                   const SizedBox(height: 8),
                   Material(
-                    color: Colors.white,
+                    color: cardBg,
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: borderCol),
                       ),
                       child: Column(
                         children: [
                           SwitchListTile(
-                            title: const Text('Compartir Telemetría Anónima de Uso', style: TextStyle(fontSize: 14)),
-                            subtitle: const Text('Ayuda a mejorar la estabilidad de la plataforma sin compartir datos clínicos', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                            title: Text('Compartir Telemetría Anónima de Uso', style: TextStyle(fontSize: 14, color: textPrimary)),
+                            subtitle: Text('Ayuda a mejorar la estabilidad de la plataforma sin compartir datos clínicos', style: TextStyle(fontSize: 12, color: textSecondary)),
                             value: _telemetryEnabled,
                             activeThumbColor: const Color(0xFF0D9488),
                             onChanged: (v) {
@@ -241,12 +260,12 @@ class _O089PreferencesScreenState extends State<O089PreferencesScreen> {
                               _updatePreference('share_anonymous_telemetry', v);
                             },
                           ),
-                          const Divider(height: 1),
+                          Divider(height: 1, color: borderCol),
                           ListTile(
                             leading: const Icon(Icons.privacy_tip_outlined, color: Color(0xFF0D9488)),
-                            title: const Text('Protocolo de Privacidad y Términos', style: TextStyle(fontSize: 14)),
-                            subtitle: const Text('Consulte las políticas de tratamiento de datos clínicos', style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                            trailing: const Icon(Icons.chevron_right, color: Color(0xFF94A3B8)),
+                            title: Text('Protocolo de Privacidad y Términos', style: TextStyle(fontSize: 14, color: textPrimary)),
+                            subtitle: Text('Consulte las políticas de tratamiento de datos clínicos', style: TextStyle(fontSize: 12, color: textSecondary)),
+                            trailing: Icon(Icons.chevron_right, color: textSecondary),
                             onTap: _showPrivacyPolicyModal, // HU0064 CA3
                           ),
                         ],
@@ -261,10 +280,10 @@ class _O089PreferencesScreenState extends State<O089PreferencesScreen> {
                     height: 46,
                     child: OutlinedButton.icon(
                       onPressed: _isSaving ? null : _resetToDefaults,
-                      icon: const Icon(Icons.restore, color: Color(0xFF64748B)),
-                      label: const Text('Restablecer Valores Predeterminados', style: TextStyle(color: Color(0xFF475569), fontWeight: FontWeight.bold)),
+                      icon: Icon(Icons.restore, color: textSecondary),
+                      label: Text('Restablecer Valores Predeterminados', style: TextStyle(color: textSecondary, fontWeight: FontWeight.bold)),
                       style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        side: BorderSide(color: borderCol),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
                     ),
@@ -275,7 +294,7 @@ class _O089PreferencesScreenState extends State<O089PreferencesScreen> {
     );
   }
 
-  Widget _buildThemeChip(String mode, String label, IconData icon) {
+  Widget _buildThemeChip(String mode, String label, IconData icon, Color inactiveBg, Color inactiveText, Color borderColor) {
     final isSelected = _themeMode == mode;
     return Expanded(
       child: InkWell(
@@ -287,22 +306,22 @@ class _O089PreferencesScreenState extends State<O089PreferencesScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFF0D9488) : const Color(0xFFF1F5F9),
+            color: isSelected ? const Color(0xFF0D9488) : inactiveBg,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: isSelected ? const Color(0xFF0D9488) : const Color(0xFFE2E8F0),
+              color: isSelected ? const Color(0xFF0D9488) : borderColor,
             ),
           ),
           child: Column(
             children: [
-              Icon(icon, size: 20, color: isSelected ? Colors.white : const Color(0xFF475569)),
+              Icon(icon, size: 20, color: isSelected ? Colors.white : inactiveText),
               const SizedBox(height: 4),
               Text(
                 label,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: isSelected ? Colors.white : const Color(0xFF475569),
+                  color: isSelected ? Colors.white : inactiveText,
                 ),
               ),
             ],

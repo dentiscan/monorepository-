@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/constants/app_colors.dart';
 
 class O134ReceiptSentScreen extends StatelessWidget {
   final Map<String, dynamic>? data;
@@ -8,11 +9,13 @@ class O134ReceiptSentScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const bgColor = Color(0xFFF8FAFC);
-    const textDark = Color(0xFF0F172A);
-    const textMuted = Color(0xFF64748B);
-    const primaryTeal = Color(0xFF0D9488);
-    const borderColor = Color(0xFFE2E8F0);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? AppColors.figmaDarkBg : const Color(0xFFF8FAFC);
+    final cardBg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final textDark = isDark ? AppColors.figmaDarkText : const Color(0xFF0F172A);
+    final textMuted = isDark ? AppColors.figmaDarkMutedText : const Color(0xFF64748B);
+    final primaryTeal = isDark ? AppColors.figmaDarkPrimary : const Color(0xFF0D9488);
+    final borderColor = isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0);
 
     final email = data?['email'] ?? 'dr.audit.po@dentiscan.pe';
     final invoiceNumber = data?['invoice_number'] ?? 'FAC-2026-00001-A1B2';
@@ -21,11 +24,11 @@ class O134ReceiptSentScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: isDark ? AppColors.figmaDarkCard : Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         automaticallyImplyLeading: false,
-        title: const Text(
+        title: Text(
           'Comprobante enviado',
           style: TextStyle(
             fontSize: 17,
@@ -45,7 +48,7 @@ class O134ReceiptSentScreen extends StatelessWidget {
               width: 80,
               height: 80,
               decoration: BoxDecoration(
-                color: const Color(0xFFCCFBF1),
+                color: isDark ? const Color(0xFF042F2E).withValues(alpha: 0.6) : const Color(0xFFCCFBF1),
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
@@ -55,7 +58,7 @@ class O134ReceiptSentScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.mark_email_read_rounded,
                 color: primaryTeal,
                 size: 48,
@@ -64,7 +67,7 @@ class O134ReceiptSentScreen extends StatelessWidget {
             const SizedBox(height: 20),
 
             // Título
-            const Text(
+            Text(
               'Comprobante enviado',
               style: TextStyle(
                 fontSize: 24,
@@ -75,7 +78,7 @@ class O134ReceiptSentScreen extends StatelessWidget {
             ),
             const SizedBox(height: 8),
 
-            const Text(
+            Text(
               'Hemos registrado la solicitud de envío del comprobante electrónico en formato PDF a su correo en modo de prueba (DEMO).',
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -91,12 +94,12 @@ class O134ReceiptSentScreen extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: cardBg,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: borderColor),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
+                    color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
                     blurRadius: 10,
                     offset: const Offset(0, 3),
                   ),
@@ -108,7 +111,7 @@ class O134ReceiptSentScreen extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'DETALLE DE ENVÍO',
                         style: TextStyle(
                           fontSize: 12,
@@ -120,14 +123,14 @@ class O134ReceiptSentScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF0FDF4),
+                          color: isDark ? const Color(0xFF064E3B).withValues(alpha: 0.5) : const Color(0xFFF0FDF4),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFF86EFAC)),
+                          border: Border.all(color: isDark ? const Color(0xFF059669) : const Color(0xFF86EFAC)),
                         ),
-                        child: const Text(
+                        child: Text(
                           'Registrado (DEMO)',
                           style: TextStyle(
-                            color: Color(0xFF166534),
+                            color: isDark ? const Color(0xFF34D399) : const Color(0xFF166534),
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),
@@ -136,13 +139,13 @@ class O134ReceiptSentScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  _buildRow('Destino del correo', email),
+                  _buildRow('Destino del correo', email, isDark: isDark),
                   const SizedBox(height: 10),
-                  _buildRow('Documento enviado', 'Factura_$invoiceNumber.pdf'),
+                  _buildRow('Documento enviado', 'Factura_$invoiceNumber.pdf', isDark: isDark),
                   const SizedBox(height: 10),
-                  _buildRow('Plan facturado', planName),
+                  _buildRow('Plan facturado', planName, isDark: isDark),
                   const SizedBox(height: 10),
-                  _buildRow('Fecha de envío', '26 de Octubre de 2026'),
+                  _buildRow('Fecha de envío', '26 de Octubre de 2026', isDark: isDark),
                 ],
               ),
             ),
@@ -152,11 +155,11 @@ class O134ReceiptSentScreen extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: isDark ? AppColors.figmaDarkElevated : const Color(0xFFF1F5F9),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: borderColor),
               ),
-              child: const Text(
+              child: Text(
                 'Nota DEMO: El entorno actual no cuenta con servidor SMTP externo configurado. La operación se procesó como simulación de prueba.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 11, color: textMuted),
@@ -208,21 +211,22 @@ class O134ReceiptSentScreen extends StatelessWidget {
                 onPressed: () {
                   context.go('/dashboard');
                 },
-                icon: const Icon(Icons.home_outlined, size: 20),
-                label: const Text(
+                icon: Icon(Icons.home_outlined, size: 20, color: textDark),
+                label: Text(
                   'Volver al inicio',
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 15,
+                    color: textDark,
                   ),
                 ),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: textDark,
-                  side: const BorderSide(color: borderColor),
+                  side: BorderSide(color: borderColor),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  backgroundColor: Colors.white,
+                  backgroundColor: cardBg,
                 ),
               ),
             ),
@@ -232,13 +236,16 @@ class O134ReceiptSentScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildRow(String label, String value) {
+  Widget _buildRow(String label, String value, {bool isDark = false}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+          style: TextStyle(
+            fontSize: 13,
+            color: isDark ? AppColors.figmaDarkMutedText : const Color(0xFF64748B),
+          ),
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -247,10 +254,10 @@ class O134ReceiptSentScreen extends StatelessWidget {
             textAlign: TextAlign.right,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF0F172A),
+              color: isDark ? AppColors.figmaDarkText : const Color(0xFF0F172A),
             ),
           ),
         ),

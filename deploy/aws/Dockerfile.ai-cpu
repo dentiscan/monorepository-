@@ -1,0 +1,56 @@
+# Multi-stage Cloud CPU Dockerfile para DentiScan Dual AI Engine v2
+# Conserva los 5 checkpoints oficiales verificados por SHA-256 + pipeline intraoral
+# Sin CUDA/NCCL/nvidia wheels ni paquetes de entrenamiento o desarrollo (--no-dev)
+FROM ghcr.io/astral-sh/uv:0.11.6 AS uv_bin
+
+FROM python:3.12-slim AS builder
+COPY --from=uv_bin /uv /uvx /bin/
+
+WORKDIR /build
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PROJECT_ENVIRONMENT=/opt/venv
+
+COPY deploy/aws/pyproject.toml deploy/aws/uv.lock ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --no-dev --no-default-groups --no-install-project --extra ai-cpu
+
+FROM python:3.12-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PATH="/opt/venv/bin:$PATH" \
+    DENTISCAN_AI_DEVICE=cpu \
+    AI_CPU_THREADS=2 \
+    AI_MAX_CONCURRENT_INFERENCES=1 \
+    OMP_NUM_THREADS=2 \
+    MKL_NUM_THREADS=2 \
+    OPENBLAS_NUM_THREADS=2 \
+    AI_EXPORT_QA_COMPARISONS=false \
+    YOLO_CONFIG_DIR=/tmp/Ultralytics \
+    MPLCONFIGDIR=/tmp/matplotlib
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends libglib2.0-0 libgomp1 && \
+    rm -rf /var/lib/apt/lists/* && \
+    groupadd -g 10001 appuser && \
+    useradd -u 10001 -g appuser -m -s /bin/sh appuser
+
+COPY --from=builder /opt/venv /opt/venv
+WORKDIR /app
+
+COPY --chown=appuser:appuser backend/ai_service /app/backend/ai_service
+COPY --chown=appuser:appuser IA/DENTISCAN_AI_HANDOFF_LAPTOP_TO_PC_v1/inference /app/IA/DENTISCAN_AI_HANDOFF_LAPTOP_TO_PC_v1/inference
+COPY --chown=appuser:appuser IA/DENTISCAN_AI_HANDOFF_LAPTOP_TO_PC_v1/models /app/IA/DENTISCAN_AI_HANDOFF_LAPTOP_TO_PC_v1/models
+
+RUN mkdir -p /app/backend/ai_service/qa_experimental_crops /tmp/Ultralytics /tmp/matplotlib && \
+    chown -R appuser:appuser /app/backend/ai_service/qa_experimental_crops /tmp/Ultralytics /tmp/matplotlib && \
+    rm -rf /app/backend/ai_service/.venv /app/backend/ai_service/tests /app/backend/ai_service/__pycache__
+
+USER appuser
+EXPOSE 8008
+
+HEALTHCHECK --interval=15s --timeout=10s --start-period=45s --retries=5 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8008/health')"
+
+CMD ["uvicorn", "backend.ai_service.main:app", "--host", "0.0.0.0", "--port", "8008", "--workers", "1", "--timeout-keep-alive", "75"]

@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, time, date
-from typing import List, Optional
+from typing import List, Optional, Any, Union, Dict
 from pydantic import BaseModel, Field, model_validator
 
 
@@ -10,6 +10,9 @@ class ScheduleItem(BaseModel):
     opening_time: Optional[time] = None
     closing_time: Optional[time] = None
     is_closed: bool = False
+
+    class Config:
+        from_attributes = True
 
 
 class SpecialScheduleItem(BaseModel):
@@ -25,6 +28,9 @@ class SpecialScheduleItem(BaseModel):
             if not values.get("specific_date") and values.get("date"):
                 values["specific_date"] = values["date"]
         return values
+
+    class Config:
+        from_attributes = True
 
 
 class ClinicCreateInternal(BaseModel):
@@ -107,6 +113,17 @@ class ClinicInvitationResponse(BaseModel):
 class RedeemInvitationRequest(BaseModel):
     code: str = Field(..., min_length=3)
     patient_id: Optional[uuid.UUID] = None
+    patient_name: Optional[str] = None
+    operation_id: Optional[uuid.UUID] = None
+    is_unlimited: bool = False
+
+
+class RollbackInvitationRequest(BaseModel):
+    code: str = Field(..., min_length=3)
+    operation_id: uuid.UUID = Field(..., description="Identificador único del canje a compensar")
+    patient_id: uuid.UUID = Field(..., description="Identificador del paciente que solicitó el canje")
+    clinic_id: Optional[uuid.UUID] = None
+    reason: Optional[str] = None
 
 
 class RedeemInvitationResponse(BaseModel):
@@ -115,6 +132,23 @@ class RedeemInvitationResponse(BaseModel):
     clinic_id: uuid.UUID
     clinic_name: str
     code_type: str
+    used_count: int
+    max_uses: int
+    operation_id: Optional[uuid.UUID] = None
+
+
+class ValidateInvitationResponse(BaseModel):
+    status: str = "valid"
+    is_valid: bool = True
+    message: str = "Invitación válida"
+    code: str
+    code_type: str
+    clinic_id: uuid.UUID
+    clinic_name: str
+    clinic_address: Optional[str] = None
+    clinic_city: Optional[str] = None
+    patient_name: Optional[str] = None
+    expires_at: Optional[datetime] = None
     used_count: int
     max_uses: int
 
@@ -150,6 +184,13 @@ class ClinicalEventCreate(BaseModel):
     event_type: str = Field(..., description="EVALUATION, CLINICAL_ORDER, XRAY, TREATMENT_PLAN, BUDGET, PAYMENT")
     title: str = Field(..., min_length=2, max_length=150)
     description: str = Field(..., min_length=2)
+    details_json: Optional[str] = None
+    dentist_id: Optional[uuid.UUID] = None
+
+
+class ClinicalEventUpdate(BaseModel):
+    title: Optional[str] = None
+    description: Optional[str] = None
     details_json: Optional[str] = None
     dentist_id: Optional[uuid.UUID] = None
 
@@ -239,12 +280,18 @@ class ReassignRadiographRequest(BaseModel):
     new_patient_id: uuid.UUID
 
 
+class UpdateRadiographStatusRequest(BaseModel):
+    ai_status: str
+
+
 class ClinicProcedureCreate(BaseModel):
     name: str = Field(..., min_length=2, max_length=150)
     category: str = Field(default="GENERAL", max_length=50)
     price: float = Field(..., ge=0.0)
     currency: str = Field(default="PEN", max_length=3)
-    estimated_duration_minutes: int = Field(default=45, ge=5, le=480)
+    estimated_duration_minutes: Optional[int] = Field(default=45, ge=5, le=480)
+    duration_value: Optional[int] = Field(default=None, ge=1)
+    duration_unit: Optional[str] = Field(default="minutos", max_length=20)
     description: Optional[str] = None
 
 
@@ -253,6 +300,8 @@ class ClinicProcedureUpdate(BaseModel):
     category: Optional[str] = Field(None, max_length=50)
     price: Optional[float] = Field(None, ge=0.0)
     estimated_duration_minutes: Optional[int] = Field(None, ge=5, le=480)
+    duration_value: Optional[int] = Field(None, ge=1)
+    duration_unit: Optional[str] = Field(None, max_length=20)
     description: Optional[str] = None
     is_active: Optional[bool] = None
 
@@ -265,6 +314,8 @@ class ClinicProcedureResponse(BaseModel):
     price: float
     currency: str
     estimated_duration_minutes: int
+    duration_value: Optional[int] = None
+    duration_unit: Optional[str] = "minutos"
     description: Optional[str] = None
     is_active: bool
     created_at: datetime
@@ -272,6 +323,30 @@ class ClinicProcedureResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+    @model_validator(mode="before")
+    @classmethod
+    def populate_duration_fields(cls, data: Any) -> Any:
+        if hasattr(data, "duration_value"):
+            dur_val = getattr(data, "duration_value", None)
+            dur_mins = getattr(data, "estimated_duration_minutes", 45)
+            dur_unit = getattr(data, "duration_unit", None)
+            if dur_val is None:
+                try:
+                    setattr(data, "duration_value", dur_mins)
+                except Exception:
+                    pass
+            if not dur_unit:
+                try:
+                    setattr(data, "duration_unit", "minutos")
+                except Exception:
+                    pass
+        elif isinstance(data, dict):
+            if data.get("duration_value") is None and data.get("estimated_duration_minutes") is not None:
+                data["duration_value"] = data["estimated_duration_minutes"]
+            if not data.get("duration_unit"):
+                data["duration_unit"] = "minutos"
+        return data
 
 
 class PatientTreatmentCreate(BaseModel):
@@ -359,7 +434,14 @@ class TreatmentBudgetCreate(BaseModel):
     discount_value: float = Field(default=0.0, ge=0.0)
     tax_rate: float = Field(default=0.0, ge=0.0, le=1.0)
     notes: Optional[str] = None
+    treatment_duration_value: Optional[int] = Field(None, ge=1)
+    treatment_duration_unit: Optional[str] = Field(None, max_length=20)
     dentist_id: Optional[uuid.UUID] = None
+    plan_id: Optional[uuid.UUID] = None
+    parent_budget_id: Optional[uuid.UUID] = None
+    radiograph_id: Optional[uuid.UUID] = None
+    analysis_id: Optional[str] = None
+    metadata_json: Optional[str] = None
 
 
 class TreatmentBudgetUpdate(BaseModel):
@@ -369,10 +451,15 @@ class TreatmentBudgetUpdate(BaseModel):
     discount_value: Optional[float] = Field(None, ge=0.0)
     tax_rate: Optional[float] = Field(None, ge=0.0, le=1.0)
     notes: Optional[str] = None
+    treatment_duration_value: Optional[int] = Field(None, ge=1)
+    treatment_duration_unit: Optional[str] = Field(None, max_length=20)
+    metadata_json: Optional[str] = None
+    radiograph_id: Optional[uuid.UUID] = None
+    analysis_id: Optional[str] = None
 
 
 class TreatmentBudgetStatusUpdate(BaseModel):
-    status: str = Field(..., pattern="^(DRAFT|SENT|APPROVED|REJECTED)$")
+    status: str = Field(..., pattern="^(DRAFT|SENT|APPROVED|REJECTED|SUPERSEDED)$")
     notes: Optional[str] = None
 
 
@@ -395,6 +482,16 @@ class TreatmentBudgetResponse(BaseModel):
     sent_at: Optional[datetime] = None
     approved_at: Optional[datetime] = None
     notes: Optional[str] = None
+    treatment_duration_value: Optional[int] = None
+    treatment_duration_unit: Optional[str] = None
+    plan_id: Optional[uuid.UUID] = None
+    parent_budget_id: Optional[uuid.UUID] = None
+    radiograph_id: Optional[uuid.UUID] = None
+    analysis_id: Optional[str] = None
+    is_current: bool = True
+    superseded_at: Optional[datetime] = None
+    superseded_by_id: Optional[uuid.UUID] = None
+    metadata_json: Optional[str] = None
     items: List[BudgetItemResponse] = []
     created_at: datetime
     updated_at: datetime
@@ -483,6 +580,7 @@ class AppointmentReschedule(BaseModel):
 
 class AppointmentCancel(BaseModel):
     cancellation_reason: str = Field(..., min_length=3, max_length=255)
+    cancelled_by_role: Optional[str] = "DENTIST"
 
 
 class AppointmentStatusUpdate(BaseModel):
@@ -503,6 +601,11 @@ class AppointmentResponse(BaseModel):
     reason: Optional[str] = None
     notes: Optional[str] = None
     cancellation_reason: Optional[str] = None
+    clinical_tag: Optional[str] = None
+    clinical_tag_type: Optional[str] = None
+    status_tag: Optional[str] = None
+    procedure_names: Optional[List[str]] = None
+    appointment_category: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 
@@ -520,7 +623,7 @@ class ChatMessageCreate(BaseModel):
     sender_id: uuid.UUID
     sender_name: str = Field(..., min_length=1, max_length=150)
     message_type: str = Field(default="TEXT", max_length=30)
-    metadata_json: Optional[str] = None
+    metadata_json: Optional[Union[Dict[str, Any], str]] = None
 
 
 class ChatMessageResponse(BaseModel):
@@ -595,6 +698,32 @@ class ClinicalOrderResponse(BaseModel):
         from_attributes = True
 
 
+class PayAndScheduleOrderRequest(BaseModel):
+    patient_id: uuid.UUID
+    appointment_date: date
+    start_time: time
+    end_time: time
+    payment_method: str = "YAPE"
+    reference_code: Optional[str] = None
+    notes: Optional[str] = None
+
+
+class PayAndScheduleOrderResponse(BaseModel):
+    success: bool
+    order_id: uuid.UUID
+    order_number: str
+    appointment_id: uuid.UUID
+    appointment_date: date
+    start_time: str
+    end_time: str
+    amount: float
+    currency: str
+    payment_id: uuid.UUID
+    receipt_number: str
+    status: str
+
+
+
 class UserNotificationCreate(BaseModel):
     recipient_user_id: uuid.UUID
     recipient_role: str = Field(default="DENTIST", pattern="^(DENTIST|PATIENT)$")
@@ -662,6 +791,8 @@ class PaymentResponse(BaseModel):
     payment_date: datetime
     registered_by: Optional[uuid.UUID] = None
     created_at: datetime
+    order_number: Optional[str] = None
+    concept: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -680,6 +811,9 @@ class PaymentReceiptResponse(BaseModel):
     payment_date: datetime
     verification_hash: str
     download_url: str
+    patient_id: Optional[uuid.UUID] = None
+    order_id: Optional[uuid.UUID] = None
+    order_number: Optional[str] = None
 
 
 class FinancialSummaryResponse(BaseModel):
@@ -692,6 +826,149 @@ class FinancialSummaryResponse(BaseModel):
     methods_breakdown: dict
     daily_cash_flow: List[dict]
     top_treatments: List[dict]
+
+
+class FinancialOperationItem(BaseModel):
+    id: str
+    operation_type: str  # 'INSTALLMENT_PLAN' | 'TREATMENT' | 'CLINICAL_ORDER'
+    patient_id: str
+    patient_name: str
+    patient_phone: Optional[str] = None
+    concept: str
+    total_amount: float
+    paid_amount: float
+    pending_amount: float
+    payment_method: str
+    status: str  # 'SOLICITADO' | 'EN_PROCESO' | 'PAGADO' | 'CANCELADO'
+    installment_progress: Optional[str] = None  # ej. "2/3"
+    paid_installments: Optional[int] = None
+    total_installments: Optional[int] = None
+    has_overdue: bool = False
+    date: datetime
+    reference_code: Optional[str] = None
+    can_cancel: bool = False
+    can_restore: bool = False
+    budget_id: Optional[str] = None
+    plan_id: Optional[str] = None
+    order_id: Optional[str] = None
+
+
+class FinancialOperationsSummary(BaseModel):
+    ingresos_hoy: float
+    por_cobrar: float
+    period_income: float
+    period_label: str
+    filtered_patient_id: Optional[str] = None
+    filtered_patient_name: Optional[str] = None
+
+
+class FinancialOperationsResponse(BaseModel):
+    summary: FinancialOperationsSummary
+    operations: List[FinancialOperationItem]
+
+
+class PatientTreatmentPlanSummary(BaseModel):
+    id: str
+    title: str
+    version: int
+    total_amount: float
+    status: str
+    is_current: bool
+    created_at: datetime
+
+
+class PatientInstallmentScheduleItem(BaseModel):
+    id: str
+    installment_number: int
+    total_installments: int
+    amount: float
+    due_date: datetime
+    status: str  # 'PAGADA' | 'SOLICITADA' | 'PENDIENTE' | 'VENCIDA'
+    paid_at: Optional[datetime] = None
+    payment_method: str
+    is_overdue: bool = False
+    can_remind: bool = False
+
+
+class PatientInstallmentPlanDetail(BaseModel):
+    id: str
+    budget_id: Optional[str] = None
+    plan_title: str
+    total_amount: float
+    pending_balance: float
+    number_of_installments: int
+    status: str
+    schedule: List[PatientInstallmentScheduleItem]
+
+
+class PatientOrderSummary(BaseModel):
+    id: str
+    order_number: Optional[str] = None
+    concept: str
+    amount: float
+    status: str  # 'PAGADA' | 'PENDIENTE' | 'CANCELADA'
+    payment_method: Optional[str] = None
+    receipt_number: Optional[str] = None
+    created_at: datetime
+    can_remind: bool = False
+
+
+class PatientFinancialProfileResponse(BaseModel):
+    patient_id: str
+    patient_name: str
+    case_number: str
+    total_paid: float
+    pending_debt: float
+    treatment_plans: List[PatientTreatmentPlanSummary]
+    installment_plans: List[PatientInstallmentPlanDetail]
+    clinical_orders: List[PatientOrderSummary]
+    transactions: List[PaymentResponse]
+
+
+class CancelOperationRequest(BaseModel):
+    operation_type: str  # 'INSTALLMENT_PLAN' | 'TREATMENT' | 'CLINICAL_ORDER'
+    reason: Optional[str] = None
+
+
+class RemindPaymentRequest(BaseModel):
+    patient_id: str
+    item_type: str  # 'INSTALLMENT' | 'CLINICAL_ORDER'
+    item_id: str
+    amount: float
+    concept: str
+
+
+class RadiographAnalysisRunCreateInternal(BaseModel):
+    analysis_run_id: Optional[str] = None
+    clinic_id: uuid.UUID
+    patient_id: uuid.UUID
+    dentist_id: Optional[uuid.UUID] = None
+    legacy_analysis_id: str
+    idempotency_key: Optional[str] = None
+    contract_version: str = "2.0.0"
+    aggregate_status: str = "PARTIAL"
+    severity_status: str = "BLOCKED_PROVENANCE"
+    reference_raster_sha256: str
+    image_width: int
+    image_height: int
+    active_models_count: int = 0
+    summary_json: Dict[str, Any] = {}
+    payload_json: Dict[str, Any] = {}
+    model_runs: List[Dict[str, Any]] = []
+    roi_provenance: List[Dict[str, Any]] = []
+
+
+class RadiographProfessionalReviewCreateInternal(BaseModel):
+    analysis_run_id: Optional[uuid.UUID] = None
+    clinic_id: uuid.UUID
+    patient_id: uuid.UUID
+    dentist_id: uuid.UUID
+    status: str = "VALIDATED_BY_DENTIST"
+    reviewed_findings: List[Dict[str, Any]] = []
+    manual_findings: List[Dict[str, Any]] = []
+    additional_treatments: List[Dict[str, Any]] = []
+    general_notes: Optional[str] = None
+
 
 
 

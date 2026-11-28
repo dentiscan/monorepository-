@@ -3,6 +3,7 @@ from fastapi.responses import JSONResponse
 from app.core.config import settings
 from app.core.database import check_db_connection
 from app.api.internal_clinics import router as internal_router
+from app.api.patient_finances import router as patient_finances_router
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -12,6 +13,7 @@ app = FastAPI(
 )
 
 app.include_router(internal_router)
+app.include_router(patient_finances_router)
 
 
 @app.get("/")

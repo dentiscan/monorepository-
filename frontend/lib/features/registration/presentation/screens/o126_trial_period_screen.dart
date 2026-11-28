@@ -10,6 +10,7 @@ class O126TrialPeriodScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final isDark = AppColors.isDark(context);
     final regState = ref.watch(registrationControllerProvider);
     final months = regState.trialMonths > 0 ? regState.trialMonths : 6;
 
@@ -26,31 +27,31 @@ class O126TrialPeriodScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      backgroundColor: AppColors.lightBg,
+      backgroundColor: isDark ? AppColors.figmaDarkBg : AppColors.lightBg,
       appBar: AppBar(
-        backgroundColor: AppColors.lightBg,
+        backgroundColor: isDark ? AppColors.figmaDarkBg : AppColors.lightBg,
         elevation: 0,
         leadingWidth: 105,
         leading: TextButton.icon(
           onPressed: () => context.go('/'),
-          icon: const Icon(Icons.arrow_back_ios_new, size: 14, color: AppColors.lightTextPrimary),
-          label: const Text(
+          icon: Icon(Icons.arrow_back_ios_new, size: 14, color: isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary),
+          label: Text(
             'Volver',
             style: TextStyle(
-              color: AppColors.lightTextPrimary,
+              color: isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary,
               fontSize: 14,
               fontWeight: FontWeight.w600,
             ),
           ),
         ),
-        actions: const [
+        actions: [
           Padding(
-            padding: EdgeInsets.only(right: 20.0),
+            padding: const EdgeInsets.only(right: 20.0),
             child: Center(
               child: Text(
                 'DentiScan',
                 style: TextStyle(
-                  color: AppColors.lightTextSecondary,
+                  color: isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary,
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
                 ),
@@ -71,10 +72,10 @@ class O126TrialPeriodScreen extends ConsumerWidget {
                   const SizedBox(height: 10),
 
                   // Title & Subtitle
-                  const Text(
+                  Text(
                     'Periodo de prueba',
                     style: TextStyle(
-                      color: AppColors.lightTextPrimary,
+                      color: isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary,
                       fontSize: 26,
                       fontWeight: FontWeight.bold,
                       letterSpacing: -0.5,
@@ -83,18 +84,18 @@ class O126TrialPeriodScreen extends ConsumerWidget {
                   const SizedBox(height: 6),
                   Text(
                     'Mes 1 de $months',
-                    style: const TextStyle(
-                      color: AppColors.lightTextSecondary,
+                    style: TextStyle(
+                      color: isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary,
                       fontSize: 14,
                     ),
                   ),
                   const SizedBox(height: 32),
 
                   // Section 1: Prueba gratuita restante
-                  const Text(
+                  Text(
                     'Prueba gratuita restante',
                     style: TextStyle(
-                      color: AppColors.lightTextSecondary,
+                      color: isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary,
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                     ),
@@ -104,14 +105,14 @@ class O126TrialPeriodScreen extends ConsumerWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: isDark ? AppColors.figmaDarkCard : Colors.white,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.lightBorder),
+                      border: Border.all(color: isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder),
                     ),
                     child: Text(
                       '$months meses',
-                      style: const TextStyle(
-                        color: AppColors.lightTextPrimary,
+                      style: TextStyle(
+                        color: isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary,
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
@@ -120,10 +121,10 @@ class O126TrialPeriodScreen extends ConsumerWidget {
                   const SizedBox(height: 24),
 
                   // Section 2: Herramientas
-                  const Text(
+                  Text(
                     'Herramientas',
                     style: TextStyle(
-                      color: AppColors.lightTextSecondary,
+                      color: isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary,
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                     ),
@@ -133,14 +134,14 @@ class O126TrialPeriodScreen extends ConsumerWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: isDark ? AppColors.figmaDarkCard : Colors.white,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.lightBorder),
+                      border: Border.all(color: isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder),
                     ),
-                    child: const Text(
+                    child: Text(
                       'IA, agenda y otros campos habilitados',
                       style: TextStyle(
-                        color: AppColors.lightTextPrimary,
+                        color: isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary,
                         fontSize: 15,
                         fontWeight: FontWeight.w500,
                       ),
@@ -154,7 +155,7 @@ class O126TrialPeriodScreen extends ConsumerWidget {
                     child: ElevatedButton(
                       onPressed: handleGoToDashboard,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryBlue,
+                        backgroundColor: isDark ? AppColors.figmaDarkPrimary : AppColors.primaryBlue,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(

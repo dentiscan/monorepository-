@@ -1,0 +1,14 @@
+# Dependencias verificadas en entorno PC RTX 4070 para YOLO11-Findings (V29_A0_20261124)
+# Python probado: 3.12.10
+# No requiere FastAPI, Flutter ni modulos personalizados de entrenamiento.
+
+torch==2.14.1
+torchvision==0.29.1
+ultralytics==8.4.215
+numpy==2.5.4
+pillow==13.0.0
+opencv-python==5.1.0.95
+PyYAML==6.0.3
+
+# Opcional recomendado (el adaptador incluye validador Draft 2020-12 integrado sin dependencias externas):
+# jsonschema>=4.23.0

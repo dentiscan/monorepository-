@@ -1,0 +1,115 @@
+{
+  "analysis_id": "pano_anal_9f8e7d6c5b4a",
+  "request_id": "req_dentist_1024",
+  "patient_id": "PAT_HUANUCO_055",
+  "radiograph_id": "RAD_OPT_2026_099",
+  "odontologist_id": "ODONT_DR_RODRIGUEZ",
+  "pipeline": "PANORAMIC",
+  "status": "COMPLETED",
+  "image_metadata": {
+    "width": 2048,
+    "height": 1024,
+    "aspect_ratio": 2.0,
+    "modality": "panoramic_radiograph"
+  },
+  "teeth": [
+    {
+      "tooth_index": 0,
+      "fdi": "16",
+      "confidence": 0.9421,
+      "box": [510, 420, 620, 680],
+      "box_normalized": {
+        "x1_norm": 0.249,
+        "y1_norm": 0.4102,
+        "x2_norm": 0.3027,
+        "y2_norm": 0.6641,
+        "width_norm": 0.0537,
+        "height_norm": 0.2539
+      }
+    },
+    {
+      "tooth_index": 1,
+      "fdi": "46",
+      "confidence": 0.9154,
+      "box": [520, 690, 630, 940],
+      "box_normalized": {
+        "x1_norm": 0.2539,
+        "y1_norm": 0.6738,
+        "x2_norm": 0.3076,
+        "y2_norm": 0.918,
+        "width_norm": 0.0537,
+        "height_norm": 0.2442
+      }
+    }
+  ],
+  "caries_suspicions": [
+    {
+      "caries_id": "caries_1",
+      "confidence": 0.7845,
+      "box": [545, 510, 585, 560],
+      "box_normalized": {
+        "x1_norm": 0.2661,
+        "y1_norm": 0.498,
+        "x2_norm": 0.2856,
+        "y2_norm": 0.5469,
+        "width_norm": 0.0195,
+        "height_norm": 0.0489
+      },
+      "associated_fdi": "16",
+      "association_confidence": 0.92,
+      "association_status": "CONFIRMED",
+      "findings_cross_detected": true,
+      "segmentation_mask": {
+        "polygons_pixel": [
+          [[550, 515], [580, 518], [582, 555], [548, 550]]
+        ],
+        "polygons_normalized": [
+          [[0.2686, 0.5029], [0.2832, 0.5059], [0.2842, 0.542], [0.2676, 0.5371]]
+        ],
+        "mask_area_pixels": 820
+      },
+      "severity_assessment": {
+        "status": "MODEL_NOT_READY",
+        "classification_enabled": false,
+        "disclaimer": "El clasificador de severidad EfficientNet-B0 se encuentra en gobernanza fail-closed y requiere validación con Ground Truth clínico odontológico antes de su habilitación.",
+        "reason": "El clasificador de severidad EfficientNet-B0 requiere validación con Ground Truth clínico odontológico."
+      }
+    }
+  ],
+  "other_findings": [
+    {
+      "finding_id": "finding_1",
+      "finding_type": "impacted_tooth",
+      "confidence": 0.8872,
+      "box": [1720, 680, 1850, 890],
+      "box_normalized": {
+        "x1_norm": 0.8398,
+        "y1_norm": 0.6641,
+        "x2_norm": 0.9033,
+        "y2_norm": 0.8691,
+        "width_norm": 0.0635,
+        "height_norm": 0.205
+      },
+      "clinical_status": "PROVISIONAL_FINDING_REQUIRES_CONFIRMATION"
+    }
+  ],
+  "summary": {
+    "teeth_count": 2,
+    "caries_count": 1,
+    "other_findings_count": 1
+  },
+  "clinical_governance": {
+    "requires_odontological_confirmation": true,
+    "severity_status": "MODEL_NOT_READY",
+    "disclaimer": "Resultados de detección preliminares para asistencia diagnóstica. Toda lesión sospechosa debe ser confirmada o rectificada por el cirujano dentista tratante."
+  },
+  "timings_ms": {
+    "tooth_detection_ms": 38.5,
+    "caries_detection_ms": 24.1,
+    "findings_detection_ms": 22.8,
+    "tooth_association_ms": 0.15,
+    "unet_segmentation_ms": 18.2,
+    "total_pipeline_ms": 103.75
+  },
+  "device": "cuda:0"
+}

@@ -1,6 +1,8 @@
 import re
 import io
+import os
 import hashlib
+import secrets
 from datetime import datetime, timezone
 from dateutil.relativedelta import relativedelta
 import pytest
@@ -17,7 +19,7 @@ def test_argon2id_hashing():
         hash_len=32,
         salt_len=16,
     )
-    secret = "DentistSecurePass2026!"
+    secret = os.environ.get("UNIT_TEST_SAMPLE_SECRET") or f"SampleTest_{secrets.token_hex(6)}!"
     hashed = ph.hash(secret)
 
     # Must start with $argon2id$
@@ -25,12 +27,13 @@ def test_argon2id_hashing():
     assert ph.verify(hashed, secret) is True
 
     with pytest.raises(VerifyMismatchError):
-        ph.verify(hashed, "WrongPassword!")
+        ph.verify(hashed, "wrong_probe_value!")
 
 
 # 2. JWT Access Token Signing & Verification
 def test_jwt_access_token():
-    secret_key = "super_secure_test_key_dentiscan_2026_jwt_signature"
+    secret_key = os.environ.get("UNIT_TEST_JWT_SECRET") or f"unit_jwt_ephemeral_{secrets.token_hex(16)}"
+    wrong_secret = f"unit_jwt_wrong_{secrets.token_hex(16)}"
     payload = {
         "sub": "b200bfa5-7a43-4fbb-b3b4-4e4b526aa111",
         "email": "dentist@dentiscan.pe",
@@ -46,7 +49,7 @@ def test_jwt_access_token():
 
     # Invalid secret key must fail
     with pytest.raises(jwt.InvalidSignatureError):
-        jwt.decode(encoded, "wrong_secret_key_32_bytes_length_here!", algorithms=["HS256"])
+        jwt.decode(encoded, wrong_secret, algorithms=["HS256"])
 
 
 # 3. COP Regex Validation (Configurable)

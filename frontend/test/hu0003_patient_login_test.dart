@@ -82,7 +82,7 @@ void main() {
       expect(find.byType(TextField), findsNWidgets(2));
       expect(find.text('Log In'), findsOneWidget);
       expect(find.text('Paciente Invitado / Código'), findsOneWidget);
-      expect(find.text('¿Eres nuevo paciente? Regístrate aquí'), findsOneWidget);
+      expect(find.text('¿Eres nuevo paciente? Regístrate aquí'), findsNothing);
     });
 
     testWidgets('2. CA2: Invalid credentials display error alert via SnackBar and inline banner',

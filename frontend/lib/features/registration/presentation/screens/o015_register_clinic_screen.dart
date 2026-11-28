@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,11 +27,18 @@ class _O015RegisterClinicScreenState
   late final TextEditingController _clinicAddressController;
   late final TextEditingController _emailController;
   late final TextEditingController _passwordController;
+  late final TapGestureRecognizer _termsRecognizer;
   bool _obscurePassword = true;
 
   @override
   void initState() {
     super.initState();
+    _termsRecognizer = TapGestureRecognizer()
+      ..onTap = () {
+        if (mounted) {
+          context.push('/patient/privacy-policy');
+        }
+      };
     final state = ref.read(registrationControllerProvider);
     final initialFirst = state.firstName.isNotEmpty
         ? state.firstName
@@ -58,6 +66,7 @@ class _O015RegisterClinicScreenState
     _clinicAddressController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _termsRecognizer.dispose();
     super.dispose();
   }
 
@@ -148,30 +157,32 @@ class _O015RegisterClinicScreenState
     final isLocationConfirmed = (state.locationConfirmed || hasConfirmedAtLeastOnce) &&
         !addressModifiedAfterConfirmation;
 
+    final isDark = AppColors.isDark(context);
+
     return Scaffold(
-      backgroundColor: AppColors.lightBg,
+      backgroundColor: isDark ? AppColors.figmaDarkBg : AppColors.lightBg,
       appBar: AppBar(
-        backgroundColor: AppColors.lightBg,
+        backgroundColor: isDark ? AppColors.figmaDarkBg : AppColors.lightBg,
         elevation: 0,
         centerTitle: true,
         leading: Padding(
           padding: const EdgeInsets.all(8.0),
           child: Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: isDark ? AppColors.figmaDarkCard : Colors.white,
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.lightBorder),
+              border: Border.all(color: isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder),
             ),
             child: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new, size: 16, color: AppColors.lightTextPrimary),
+              icon: Icon(Icons.arrow_back_ios_new, size: 16, color: isDark ? Colors.white : AppColors.lightTextPrimary),
               onPressed: () => context.pop(),
             ),
           ),
         ),
-        title: const Text(
+        title: Text(
           'Registra tu Clínica',
           style: TextStyle(
-            color: AppColors.lightTextPrimary,
+            color: isDark ? Colors.white : AppColors.lightTextPrimary,
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
@@ -193,12 +204,13 @@ class _O015RegisterClinicScreenState
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            _buildFieldLabel('NOMBRES'),
+                            _buildFieldLabel('NOMBRES', isDark),
                             _buildTextInput(
                               controller: _firstNameController,
                               hint: 'Ej. María',
                               prefixIcon: Icons.person_outline,
                               hasError: state.nameError != null,
+                              isDark: isDark,
                               onChanged: (v) {
                                 ref.read(registrationControllerProvider.notifier).updateFirstName(v);
                                 ref.read(registrationControllerProvider.notifier).updateFullName('$v ${_lastNameController.text}'.trim());
@@ -212,12 +224,13 @@ class _O015RegisterClinicScreenState
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            _buildFieldLabel('APELLIDOS'),
+                            _buildFieldLabel('APELLIDOS', isDark),
                             _buildTextInput(
                               controller: _lastNameController,
                               hint: 'Ej. Pérez López',
                               prefixIcon: Icons.badge_outlined,
                               hasError: state.nameError != null,
+                              isDark: isDark,
                               onChanged: (v) {
                                 ref.read(registrationControllerProvider.notifier).updateLastName(v);
                                 ref.read(registrationControllerProvider.notifier).updateFullName('${_firstNameController.text} $v'.trim());
@@ -232,36 +245,39 @@ class _O015RegisterClinicScreenState
                   const SizedBox(height: 16),
 
                   // 2. NÚMERO DE COLEGIATURA (COP)
-                  _buildFieldLabel('NÚMERO DE COLEGIATURA (COP)'),
+                  _buildFieldLabel('NÚMERO DE COLEGIATURA (COP)', isDark),
                   _buildTextInput(
                     controller: _copController,
                     hint: 'Ej. 12345',
                     prefixIcon: Icons.tag,
                     keyboardType: TextInputType.number,
                     hasError: state.copError != null,
+                    isDark: isDark,
                     onChanged: (v) => ref.read(registrationControllerProvider.notifier).updateCopNumber(v),
                   ),
                   _buildFieldError(state.copError),
                   const SizedBox(height: 16),
 
                   // 3. NOMBRE DE LA CLÍNICA
-                  _buildFieldLabel('NOMBRE DE LA CLÍNICA'),
+                  _buildFieldLabel('NOMBRE DE LA CLÍNICA', isDark),
                   _buildTextInput(
                     controller: _clinicNameController,
                     hint: 'Ej. Clínica Dental Sonrisa',
                     prefixIcon: Icons.business_outlined,
                     hasError: state.clinicError != null,
+                    isDark: isDark,
                     onChanged: (v) => ref.read(registrationControllerProvider.notifier).updateClinicName(v),
                   ),
                   _buildFieldError(state.clinicError),
                   const SizedBox(height: 16),
 
                   // 4. UBICACIÓN DE LA CLÍNICA + PREVIEW MAPA
-                  _buildFieldLabel('UBICACIÓN DE LA CLÍNICA'),
+                  _buildFieldLabel('UBICACIÓN DE LA CLÍNICA', isDark),
                   _buildTextInput(
                     controller: _clinicAddressController,
                     hint: 'Ej. Jr. Dos de Mayo 450, Huánuco',
                     prefixIcon: Icons.location_on_outlined,
+                    isDark: isDark,
                     onChanged: (v) {
                       ref.read(registrationControllerProvider.notifier).updateClinicAddress(v);
                       setState(() {});
@@ -273,9 +289,9 @@ class _O015RegisterClinicScreenState
                   Container(
                     height: 120,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE2E8F0),
+                      color: isDark ? AppColors.figmaDarkCard : const Color(0xFFE2E8F0),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.lightBorder),
+                      border: Border.all(color: isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder),
                     ),
                     child: Stack(
                       alignment: Alignment.center,
@@ -311,12 +327,12 @@ class _O015RegisterClinicScreenState
                           width: 38,
                           height: 38,
                           decoration: BoxDecoration(
-                            color: AppColors.primaryBlue,
+                            color: isDark ? AppColors.figmaDarkPrimary : AppColors.primaryBlue,
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 3),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.primaryBlue.withValues(alpha: 0.35),
+                                color: (isDark ? AppColors.figmaDarkPrimary : AppColors.primaryBlue).withValues(alpha: 0.35),
                                 blurRadius: 10,
                                 spreadRadius: 2,
                               ),
@@ -342,9 +358,9 @@ class _O015RegisterClinicScreenState
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: isDark ? AppColors.figmaDarkCard : Colors.white,
                                 borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: AppColors.primaryBlue, width: 1.2),
+                                border: Border.all(color: isDark ? AppColors.figmaDarkPrimary : AppColors.primaryBlue, width: 1.2),
                                 boxShadow: [
                                   BoxShadow(
                                     color: Colors.black.withValues(alpha: 0.06),
@@ -353,15 +369,15 @@ class _O015RegisterClinicScreenState
                                   ),
                                 ],
                               ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.map_outlined, size: 14, color: AppColors.primaryBlue),
-                                  SizedBox(width: 6),
+                                  Icon(Icons.map_outlined, size: 14, color: isDark ? AppColors.figmaDarkPrimary : AppColors.primaryBlue),
+                                  const SizedBox(width: 6),
                                   Text(
                                     'Seleccionar en Mapa',
                                     style: TextStyle(
-                                      color: AppColors.primaryBlue,
+                                      color: isDark ? AppColors.figmaDarkPrimary : AppColors.primaryBlue,
                                       fontSize: 12,
                                       fontWeight: FontWeight.bold,
                                     ),
@@ -421,35 +437,36 @@ class _O015RegisterClinicScreenState
                     state,
                     addressModifiedAfterConfirmation,
                     isLocationConfirmed,
+                    isDark,
                   ),
                   const SizedBox(height: 16),
 
                   // 5. HORARIO DE ATENCIÓN
-                  _buildFieldLabel('HORARIO DE ATENCIÓN'),
+                  _buildFieldLabel('HORARIO DE ATENCIÓN', isDark),
                   InkWell(
                     onTap: () => context.push('/register/schedules'),
                     borderRadius: BorderRadius.circular(14),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: isDark ? AppColors.figmaDarkCard : Colors.white,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.lightBorder),
+                        border: Border.all(color: isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.access_time, color: AppColors.lightTextSecondary, size: 20),
+                          Icon(Icons.access_time, color: isDark ? AppColors.figmaDarkMutedText : AppColors.lightTextSecondary, size: 20),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
                               state.scheduleSummaryText,
-                              style: const TextStyle(
-                                color: AppColors.lightTextPrimary,
+                              style: TextStyle(
+                                color: isDark ? Colors.white : AppColors.lightTextPrimary,
                                 fontSize: 14,
                               ),
                             ),
                           ),
-                          const Icon(Icons.chevron_right, color: AppColors.lightTextMuted, size: 20),
+                          Icon(Icons.chevron_right, color: isDark ? AppColors.figmaDarkMutedText : AppColors.lightTextMuted, size: 20),
                         ],
                       ),
                     ),
@@ -457,30 +474,32 @@ class _O015RegisterClinicScreenState
                   const SizedBox(height: 16),
 
                   // 6. CORREO ELECTRÓNICO
-                  _buildFieldLabel('CORREO ELECTRÓNICO'),
+                  _buildFieldLabel('CORREO ELECTRÓNICO', isDark),
                   _buildTextInput(
                     controller: _emailController,
                     hint: 'Ej. nombre@correo.com',
                     prefixIcon: Icons.mail_outline,
                     keyboardType: TextInputType.emailAddress,
                     hasError: state.emailError != null,
+                    isDark: isDark,
                     onChanged: (v) => ref.read(registrationControllerProvider.notifier).updateEmail(v),
                   ),
                   _buildFieldError(state.emailError),
                   const SizedBox(height: 16),
 
                   // 7. CONTRASEÑA
-                  _buildFieldLabel('CONTRASEÑA'),
+                  _buildFieldLabel('CONTRASEÑA', isDark),
                   _buildTextInput(
                     controller: _passwordController,
                     hint: 'Crear una contraseña',
                     prefixIcon: Icons.lock_outline,
                     obscureText: _obscurePassword,
                     hasError: state.passwordError != null,
+                    isDark: isDark,
                     suffixIcon: IconButton(
                       icon: Icon(
                         _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                        color: AppColors.lightTextSecondary,
+                        color: isDark ? AppColors.figmaDarkMutedText : AppColors.lightTextSecondary,
                         size: 20,
                       ),
                       onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
@@ -491,17 +510,17 @@ class _O015RegisterClinicScreenState
                   const SizedBox(height: 16),
 
                   // 8. CREDENCIALES PROFESIONALES (UPLOAD BOX)
-                  _buildFieldLabel('CREDENCIALES'),
+                  _buildFieldLabel('CREDENCIALES', isDark),
                   InkWell(
                     onTap: _pickCredentialDocument,
                     borderRadius: BorderRadius.circular(16),
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
                       decoration: BoxDecoration(
-                        color: AppColors.primaryBlueLight,
+                        color: isDark ? AppColors.figmaDarkCard : AppColors.primaryBlueLight,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
-                          color: AppColors.primaryBlueBorder,
+                          color: isDark ? AppColors.figmaDarkBorder : AppColors.primaryBlueBorder,
                           width: 1.5,
                         ),
                       ),
@@ -511,23 +530,23 @@ class _O015RegisterClinicScreenState
                           Icon(
                             state.credentialFileName != null ? Icons.check_circle : Icons.cloud_upload_outlined,
                             size: 38,
-                            color: AppColors.primaryBlue,
+                            color: isDark ? AppColors.figmaDarkPrimary : AppColors.primaryBlue,
                           ),
                           const SizedBox(height: 10),
                           Text(
                             state.credentialFileName ?? 'Subir Credenciales Profesionales',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: AppColors.primaryBlue,
+                            style: TextStyle(
+                              color: isDark ? AppColors.figmaDarkPrimary : AppColors.primaryBlue,
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
+                          Text(
                             'PDF o JPG, máx 5MB',
                             style: TextStyle(
-                              color: AppColors.lightTextSecondary,
+                              color: isDark ? AppColors.figmaDarkMutedText : AppColors.lightTextSecondary,
                               fontSize: 12,
                             ),
                           ),
@@ -538,55 +557,56 @@ class _O015RegisterClinicScreenState
                   const SizedBox(height: 20),
 
                   // 9. Checkbox Consentimiento Ley 29733 (Variante 1 / 2)
-                  InkWell(
-                    onTap: () {
-                      ref
-                          .read(registrationControllerProvider.notifier)
-                          .toggleConsent(!state.consentAccepted);
-                    },
-                    borderRadius: BorderRadius.circular(6),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4.0),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: Checkbox(
-                              value: state.consentAccepted,
-                              onChanged: (val) {
-                                ref
-                                    .read(registrationControllerProvider.notifier)
-                                    .toggleConsent(val ?? false);
-                              },
-                              activeColor: AppColors.primaryBlue,
-                              checkColor: Colors.white,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-                              side: const BorderSide(color: Color(0xFFCBD5E1), width: 1.5),
-                            ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4.0),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: Checkbox(
+                            key: const Key('o015_consent_checkbox'),
+                            value: state.consentAccepted,
+                            onChanged: (val) {
+                              ref
+                                  .read(registrationControllerProvider.notifier)
+                                  .toggleConsent(val ?? false);
+                            },
+                            activeColor: isDark ? AppColors.figmaDarkPrimary : AppColors.primaryBlue,
+                            checkColor: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                            side: BorderSide(color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFCBD5E1), width: 1.5),
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () {
+                              ref
+                                  .read(registrationControllerProvider.notifier)
+                                  .toggleConsent(!state.consentAccepted);
+                            },
                             child: Text.rich(
                               TextSpan(
                                 text: 'Acepto los ',
-                                style: const TextStyle(color: AppColors.lightTextSecondary, fontSize: 13, height: 1.4),
+                                style: TextStyle(color: isDark ? AppColors.figmaDarkMutedText : AppColors.lightTextSecondary, fontSize: 13, height: 1.4),
                                 children: [
                                   TextSpan(
                                     text: 'términos y el tratamiento de mis datos personales (Ley N.° 29733).',
-                                    style: const TextStyle(
-                                      color: AppColors.primaryBlue,
+                                    style: TextStyle(
+                                      color: isDark ? AppColors.figmaDarkPrimary : AppColors.primaryBlue,
                                       decoration: TextDecoration.underline,
                                       fontWeight: FontWeight.w600,
                                     ),
+                                    recognizer: _termsRecognizer,
                                   ),
                                 ],
                               ),
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 28),
@@ -596,9 +616,9 @@ class _O015RegisterClinicScreenState
                       margin: const EdgeInsets.only(bottom: 16),
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFEF2F2),
+                        color: isDark ? const Color(0xFF450A0A) : const Color(0xFFFEF2F2),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFFCA5A5)),
+                        border: Border.all(color: isDark ? const Color(0xFF991B1B) : const Color(0xFFFCA5A5)),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -608,8 +628,8 @@ class _O015RegisterClinicScreenState
                           Expanded(
                             child: Text(
                               state.generalError!,
-                              style: const TextStyle(
-                                color: Color(0xFFB91C1C),
+                              style: TextStyle(
+                                color: isDark ? const Color(0xFFFCA5A5) : const Color(0xFFB91C1C),
                                 fontSize: 13,
                                 fontWeight: FontWeight.w500,
                                 height: 1.3,
@@ -627,7 +647,7 @@ class _O015RegisterClinicScreenState
                     child: ElevatedButton(
                       onPressed: state.isLoading ? null : _handleSubmit,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primaryBlue,
+                        backgroundColor: isDark ? AppColors.figmaDarkPrimary : AppColors.primaryBlue,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
@@ -662,13 +682,13 @@ class _O015RegisterClinicScreenState
     );
   }
 
-  Widget _buildFieldLabel(String label) {
+  Widget _buildFieldLabel(String label, [bool isDark = false]) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8.0),
       child: Text(
         label,
-        style: const TextStyle(
-          color: AppColors.lightTextSecondary,
+        style: TextStyle(
+          color: isDark ? AppColors.figmaDarkMutedText : AppColors.lightTextSecondary,
           fontSize: 11,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.6,
@@ -714,13 +734,14 @@ class _O015RegisterClinicScreenState
     TextInputType? keyboardType,
     ValueChanged<String>? onChanged,
     bool hasError = false,
+    bool isDark = false,
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? AppColors.figmaDarkSurface : Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: hasError ? AppColors.errorRed : AppColors.lightBorder,
+          color: hasError ? AppColors.errorRed : (isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder),
           width: hasError ? 1.5 : 1.0,
         ),
       ),
@@ -729,13 +750,13 @@ class _O015RegisterClinicScreenState
         obscureText: obscureText,
         keyboardType: keyboardType,
         onChanged: onChanged,
-        style: const TextStyle(color: AppColors.lightTextPrimary, fontSize: 14),
+        style: TextStyle(color: isDark ? AppColors.figmaDarkText : AppColors.lightTextPrimary, fontSize: 14),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 14),
+          hintStyle: TextStyle(color: isDark ? AppColors.figmaDarkMutedText : const Color(0xFF94A3B8), fontSize: 14),
           prefixIcon: Icon(
             prefixIcon,
-            color: hasError ? AppColors.errorRed : AppColors.lightTextSecondary,
+            color: hasError ? AppColors.errorRed : (isDark ? AppColors.figmaDarkMutedText : AppColors.lightTextSecondary),
             size: 20,
           ),
           suffixIcon: suffixIcon,
@@ -748,26 +769,27 @@ class _O015RegisterClinicScreenState
   Widget _buildLocationStatusMessage(
     RegistrationState state,
     bool addressModifiedAfterConfirmation,
-    bool isLocationConfirmed,
-  ) {
+    bool isLocationConfirmed, [
+    bool isDark = false,
+  ]) {
     if (addressModifiedAfterConfirmation) {
       return Container(
         margin: const EdgeInsets.only(top: 8),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFFBEB),
+          color: isDark ? const Color(0xFF451A03) : const Color(0xFFFFFBEB),
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFFDE68A)),
+          border: Border.all(color: isDark ? const Color(0xFF92400E) : const Color(0xFFFDE68A)),
         ),
-        child: const Row(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFFD97706)),
-            SizedBox(width: 8),
+            const Icon(Icons.warning_amber_rounded, size: 16, color: Color(0xFFD97706)),
+            const SizedBox(width: 8),
             Expanded(
               child: Text(
                 'Has modificado la dirección escrita. Pulsa «Seleccionar en Mapa» para reconfirmar la ubicación exacta.',
-                style: TextStyle(fontSize: 12, color: Color(0xFFB45309), height: 1.3),
+                style: TextStyle(fontSize: 12, color: isDark ? const Color(0xFFFDE68A) : const Color(0xFFB45309), height: 1.3),
               ),
             ),
           ],
@@ -780,9 +802,9 @@ class _O015RegisterClinicScreenState
         margin: const EdgeInsets.only(top: 8),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: const Color(0xFFECFDF5),
+          color: isDark ? const Color(0xFF064E3B) : const Color(0xFFECFDF5),
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFFA7F3D0)),
+          border: Border.all(color: isDark ? const Color(0xFF047857) : const Color(0xFFA7F3D0)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -792,7 +814,7 @@ class _O015RegisterClinicScreenState
             Expanded(
               child: Text(
                 'Ubicación confirmada en el mapa (${state.selectedLatitude.toStringAsFixed(4)}, ${state.selectedLongitude.toStringAsFixed(4)}). Puedes pulsar «Seleccionar en Mapa» si deseas ajustarla.',
-                style: const TextStyle(fontSize: 12, color: Color(0xFF065F46), height: 1.3),
+                style: TextStyle(fontSize: 12, color: isDark ? const Color(0xFFA7F3D0) : const Color(0xFF065F46), height: 1.3),
               ),
             ),
           ],
@@ -808,19 +830,19 @@ class _O015RegisterClinicScreenState
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
+        color: isDark ? AppColors.figmaDarkCard : const Color(0xFFF1F5F9),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.info_outline, size: 16, color: Color(0xFF64748B)),
+          Icon(Icons.info_outline, size: 16, color: isDark ? AppColors.figmaDarkMutedText : const Color(0xFF64748B)),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               guideText,
-              style: const TextStyle(fontSize: 12, color: Color(0xFF475569), height: 1.3),
+              style: TextStyle(fontSize: 12, color: isDark ? AppColors.figmaDarkText : const Color(0xFF475569), height: 1.3),
             ),
           ),
         ],

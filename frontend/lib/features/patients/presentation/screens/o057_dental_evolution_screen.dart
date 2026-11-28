@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/constants/app_colors.dart';
 import '../../data/patient_record_repository.dart';
 
 class O057DentalEvolutionScreen extends StatefulWidget {
@@ -65,10 +66,15 @@ class _O057DentalEvolutionScreenState extends State<O057DentalEvolutionScreen> {
     final toothNumber = tooth['tooth_number'] as int;
     String currentStatus = tooth['status'] ?? 'HEALTHY';
     final notesCtrl = TextEditingController(text: tooth['condition_notes'] ?? '');
+    final isDark = AppColors.isDark(context);
+    final sheetBg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final textPrimary = isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF0F172A);
+    final textSecondary = isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF64748B);
+    final borderCol = isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0);
 
     await showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF131D27),
+      backgroundColor: sheetBg,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -114,11 +120,11 @@ class _O057DentalEvolutionScreenState extends State<O057DentalEvolutionScreen> {
                             children: [
                               Text(
                                 'Pieza FDI #$toothNumber',
-                                style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                                style: TextStyle(color: textPrimary, fontSize: 16, fontWeight: FontWeight.bold),
                               ),
                               Text(
                                 _getToothName(toothNumber),
-                                style: const TextStyle(color: Colors.white54, fontSize: 12),
+                                style: TextStyle(color: textSecondary, fontSize: 12),
                               ),
                             ],
                           ),
@@ -137,26 +143,26 @@ class _O057DentalEvolutionScreenState extends State<O057DentalEvolutionScreen> {
                       ),
                     ],
                   ),
-                  const Divider(color: Color(0xFF1E2D3D), height: 24),
-                  const Text('Estado Registrado:', style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w600)),
+                  Divider(color: borderCol, height: 24),
+                  Text('Estado Registrado:', style: TextStyle(color: textSecondary, fontSize: 13, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     children: [
-                      _buildStatusChip('HEALTHY', 'Saludable', currentStatus, (s) => setModalState(() => currentStatus = s)),
-                      _buildStatusChip('IN_TREATMENT', 'En Tratamiento', currentStatus, (s) => setModalState(() => currentStatus = s)),
-                      _buildStatusChip('SCHEDULED', 'Programado', currentStatus, (s) => setModalState(() => currentStatus = s)),
-                      _buildStatusChip('ALERT', 'Alerta', currentStatus, (s) => setModalState(() => currentStatus = s)),
+                      _buildStatusChip('HEALTHY', 'Saludable', currentStatus, isDark, (s) => setModalState(() => currentStatus = s)),
+                      _buildStatusChip('IN_TREATMENT', 'En Tratamiento', currentStatus, isDark, (s) => setModalState(() => currentStatus = s)),
+                      _buildStatusChip('SCHEDULED', 'Programado', currentStatus, isDark, (s) => setModalState(() => currentStatus = s)),
+                      _buildStatusChip('ALERT', 'Alerta', currentStatus, isDark, (s) => setModalState(() => currentStatus = s)),
                     ],
                   ),
                   const SizedBox(height: 14),
                   TextField(
                     controller: notesCtrl,
-                    style: const TextStyle(color: Colors.white),
-                    decoration: const InputDecoration(
+                    style: TextStyle(color: textPrimary),
+                    decoration: InputDecoration(
                       labelText: 'Notas Clínicas de la Pieza',
-                      labelStyle: TextStyle(color: Colors.white70),
-                      enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.white24)),
+                      labelStyle: TextStyle(color: textSecondary),
+                      enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: isDark ? Colors.white24 : Colors.black12)),
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -203,40 +209,43 @@ class _O057DentalEvolutionScreenState extends State<O057DentalEvolutionScreen> {
     );
   }
 
-  Widget _buildStatusChip(String value, String label, String selectedValue, ValueChanged<String> onSelected) {
+  Widget _buildStatusChip(String value, String label, String selectedValue, bool isDark, ValueChanged<String> onSelected) {
     final isSelected = value == selectedValue;
     final color = _getStatusColor(value);
     return ChoiceChip(
       label: Text(
         label,
         style: TextStyle(
-          color: isSelected ? Colors.white : Colors.white70,
+          color: isSelected ? Colors.white : (isDark ? Colors.white70 : const Color(0xFF64748B)),
           fontSize: 11,
           fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
         ),
       ),
       selected: isSelected,
       selectedColor: color,
-      backgroundColor: const Color(0xFF0A1118),
-      side: BorderSide(color: isSelected ? color : const Color(0xFF1E2D3D)),
+      backgroundColor: isDark ? const Color(0xFF0A1118) : const Color(0xFFF1F5F9),
+      side: BorderSide(color: isSelected ? color : (isDark ? const Color(0xFF1E2D3D) : const Color(0xFFE2E8F0))),
       onSelected: (_) => onSelected(value),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
     const primaryColor = Color(0xFF007A8C);
-    const darkBg = Color(0xFF0A1118);
-    const cardBg = Color(0xFF131D27);
-    const surfaceBorder = Color(0xFF1E2D3D);
+    final bg = isDark ? AppColors.figmaDarkBg : const Color(0xFFF8FAFC);
+    final cardBg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final surfaceBorder = isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0);
+    final textPrimary = isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF0F172A);
+    final textSecondary = isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF64748B);
 
     return Scaffold(
-      backgroundColor: darkBg,
+      backgroundColor: bg,
       appBar: AppBar(
         backgroundColor: cardBg,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: Icon(Icons.arrow_back, color: textPrimary),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -245,24 +254,24 @@ class _O057DentalEvolutionScreenState extends State<O057DentalEvolutionScreen> {
             }
           },
         ),
-        title: const Text(
+        title: Text(
           'Evolución Dental 3D',
-          style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600),
+          style: TextStyle(color: textPrimary, fontSize: 18, fontWeight: FontWeight.w600),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white70),
+            icon: Icon(Icons.refresh, color: textSecondary),
             onPressed: _loadEvolution,
           ),
         ],
       ),
-      body: _buildBody(primaryColor, cardBg, surfaceBorder),
+      body: _buildBody(primaryColor, bg, cardBg, surfaceBorder, textPrimary, textSecondary),
     );
   }
 
-  Widget _buildBody(Color primaryColor, Color cardBg, Color surfaceBorder) {
+  Widget _buildBody(Color primaryColor, Color bg, Color cardBg, Color surfaceBorder, Color textPrimary, Color textSecondary) {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator(color: Color(0xFF007A8C)));
+      return Center(child: CircularProgressIndicator(color: primaryColor));
     }
 
     if (_errorMessage != null || _evolutionData == null) {
@@ -274,7 +283,7 @@ class _O057DentalEvolutionScreenState extends State<O057DentalEvolutionScreen> {
             children: [
               const Icon(Icons.error_outline, size: 48, color: Colors.amber),
               const SizedBox(height: 12),
-              Text(_errorMessage ?? 'Error al cargar evolución dental', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
+              Text(_errorMessage ?? 'Error al cargar evolución dental', textAlign: TextAlign.center, style: TextStyle(color: textSecondary)),
               const SizedBox(height: 16),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: primaryColor),
@@ -325,12 +334,12 @@ class _O057DentalEvolutionScreenState extends State<O057DentalEvolutionScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.info_outline, color: Colors.cyanAccent, size: 20),
+                const Icon(Icons.info_outline, color: Colors.cyan, size: 20),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     disclaimer,
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                    style: TextStyle(color: textSecondary, fontSize: 12),
                   ),
                 ),
               ],
@@ -352,11 +361,11 @@ class _O057DentalEvolutionScreenState extends State<O057DentalEvolutionScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Presupuesto Aprobado', style: TextStyle(color: Colors.white54, fontSize: 11)),
+                      Text('Presupuesto Aprobado', style: TextStyle(color: textSecondary, fontSize: 11)),
                       const SizedBox(height: 4),
                       Text(
                         'S/. ${approvedBudget.toStringAsFixed(2)}',
-                        style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                        style: TextStyle(color: textPrimary, fontSize: 16, fontWeight: FontWeight.bold),
                       ),
                     ],
                   ),
@@ -374,11 +383,11 @@ class _O057DentalEvolutionScreenState extends State<O057DentalEvolutionScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Próxima Cita', style: TextStyle(color: Colors.white54, fontSize: 11)),
+                      Text('Próxima Cita', style: TextStyle(color: textSecondary, fontSize: 11)),
                       const SizedBox(height: 4),
                       Text(
                         nextAppointment != null ? nextAppointment.toString().substring(0, 10) : 'No programada',
-                        style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600),
+                        style: TextStyle(color: textPrimary, fontSize: 14, fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
@@ -399,20 +408,20 @@ class _O057DentalEvolutionScreenState extends State<O057DentalEvolutionScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _buildStatItem('Saludable', '$healthyCount', const Color(0xFF4CAF50)),
-                _buildStatItem('Tratamiento', '$inTreatmentCount', const Color(0xFFFF9800)),
-                _buildStatItem('Programado', '$scheduledCount', const Color(0xFF2196F3)),
-                _buildStatItem('Alerta', '$alertCount', const Color(0xFFE53935)),
+                _buildStatItem('Saludable', '$healthyCount', const Color(0xFF4CAF50), textSecondary),
+                _buildStatItem('Tratamiento', '$inTreatmentCount', const Color(0xFFFF9800), textSecondary),
+                _buildStatItem('Programado', '$scheduledCount', const Color(0xFF2196F3), textSecondary),
+                _buildStatItem('Alerta', '$alertCount', const Color(0xFFE53935), textSecondary),
               ],
             ),
           ),
           const SizedBox(height: 20),
 
           // Arcada Dental Superior (Maxilar)
-          const Center(
+          Center(
             child: Text(
               'MAXILAR SUPERIOR',
-              style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2),
+              style: TextStyle(color: textSecondary, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2),
             ),
           ),
           const SizedBox(height: 10),
@@ -425,19 +434,19 @@ class _O057DentalEvolutionScreenState extends State<O057DentalEvolutionScreen> {
           // Arcada Dental Inferior (Mandíbula)
           _buildArchRow(lowerRight, lowerLeft, teethMap),
           const SizedBox(height: 10),
-          const Center(
+          Center(
             child: Text(
               'MANDÍBULA INFERIOR',
-              style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2),
+              style: TextStyle(color: textSecondary, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2),
             ),
           ),
           const SizedBox(height: 24),
 
           // Guía interactiva
-          const Center(
+          Center(
             child: Text(
               'Toca cualquier pieza dental para consultar o actualizar su estado.',
-              style: TextStyle(color: Colors.white38, fontSize: 12),
+              style: TextStyle(color: textSecondary.withValues(alpha: 0.7), fontSize: 12),
             ),
           ),
           const SizedBox(height: 16),
@@ -461,7 +470,7 @@ class _O057DentalEvolutionScreenState extends State<O057DentalEvolutionScreen> {
           Container(
             width: 2,
             height: 48,
-            color: Colors.white24,
+            color: Colors.grey.withValues(alpha: 0.3),
             margin: const EdgeInsets.symmetric(horizontal: 8),
           ),
           Row(
@@ -518,12 +527,12 @@ class _O057DentalEvolutionScreenState extends State<O057DentalEvolutionScreen> {
     );
   }
 
-  Widget _buildStatItem(String label, String value, Color color) {
+  Widget _buildStatItem(String label, String value, Color color, Color textSecondary) {
     return Column(
       children: [
         Text(value, style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.bold)),
         const SizedBox(height: 2),
-        Text(label, style: const TextStyle(color: Colors.white54, fontSize: 10)),
+        Text(label, style: TextStyle(color: textSecondary, fontSize: 10)),
       ],
     );
   }

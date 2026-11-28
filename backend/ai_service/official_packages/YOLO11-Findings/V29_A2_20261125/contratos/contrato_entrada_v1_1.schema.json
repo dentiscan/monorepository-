@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dentiscan.local/schemas/yolo11-findings/contrato_entrada_v1_1.schema.json",
+  "title": "DentiScan YOLO11-Findings Input Contract v1.1.0",
+  "description": "Esquema formal v1.1.0 de solicitud logica para inferencia de YOLO11-Findings (sin PII ni datos clinicos identificables).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "image_id",
+    "image_format",
+    "inference_options"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.1.0"
+    },
+    "synthetic_example": {
+      "type": "boolean"
+    },
+    "image_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9_.-]+$"
+    },
+    "image_format": {
+      "type": "string",
+      "enum": ["png", "jpg", "jpeg", "bmp", "tif", "tiff", "webp", "ndarray_rgb", "bytes"]
+    },
+    "expected_dimensions_px": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 16, "maximum": 12000 },
+        "height": { "type": "integer", "minimum": 16, "maximum": 12000 }
+      }
+    },
+    "inference_options": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "imgsz",
+        "confidence_threshold",
+        "iou_nms",
+        "max_det",
+        "device",
+        "half",
+        "retina_masks",
+        "agnostic_nms"
+      ],
+      "properties": {
+        "imgsz": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 2048
+        },
+        "confidence_threshold": {
+          "type": "number",
+          "exclusiveMinimum": 0.0,
+          "maximum": 1.0
+        },
+        "iou_nms": {
+          "type": "number",
+          "exclusiveMinimum": 0.0,
+          "maximum": 1.0
+        },
+        "max_det": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "device": {
+          "type": "string",
+          "enum": ["cpu", "cuda", "cuda:0"]
+        },
+        "half": {
+          "type": "boolean"
+        },
+        "retina_masks": {
+          "type": "boolean"
+        },
+        "agnostic_nms": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

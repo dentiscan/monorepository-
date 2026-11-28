@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
 import '../data/finance_repository.dart';
 
 class O075PaymentReceiptModal extends StatelessWidget {
@@ -18,19 +19,22 @@ class O075PaymentReceiptModal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
     const primaryColor = Color(0xFF00B4D8);
-    const darkBg = Color(0xFF0F172A);
-    const cardBg = Color(0xFF1E293B);
-    const surfaceBorder = Color(0xFF334155);
+    final bg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final cardBg = isDark ? AppColors.figmaDarkElevated : const Color(0xFFF8FAFC);
+    final surfaceBorder = isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0);
+    final textPrimary = isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF0F172A);
+    final textSecondary = isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF64748B);
 
     return Dialog(
-      backgroundColor: darkBg,
+      backgroundColor: bg,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: Container(
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
-          color: darkBg,
+          color: bg,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: surfaceBorder),
         ),
@@ -51,32 +55,32 @@ class O075PaymentReceiptModal extends StatelessWidget {
                           color: Colors.greenAccent.withValues(alpha: 0.15),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.check_circle, color: Colors.greenAccent, size: 24),
+                        child: const Icon(Icons.check_circle, color: Colors.green, size: 24),
                       ),
                       const SizedBox(width: 10),
-                      const Column(
+                      Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             'Recibo de Pago',
-                            style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+                            style: TextStyle(color: textPrimary, fontSize: 17, fontWeight: FontWeight.bold),
                           ),
                           Text(
                             'Comprobante Electrónico',
-                            style: TextStyle(color: Colors.white54, fontSize: 12),
+                            style: TextStyle(color: textSecondary, fontSize: 12),
                           ),
                         ],
                       ),
                     ],
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: Colors.white54),
+                    icon: Icon(Icons.close, color: textSecondary),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
               ),
               const SizedBox(height: 16),
-              const Divider(color: surfaceBorder, height: 1),
+              Divider(color: surfaceBorder, height: 1),
               const SizedBox(height: 16),
 
               // Membrete de la clínica
@@ -91,12 +95,12 @@ class O075PaymentReceiptModal extends StatelessWidget {
                   children: [
                     Text(
                       receipt.clinicName,
-                      style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: textPrimary, fontSize: 14, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       receipt.clinicAddress,
-                      style: const TextStyle(color: Colors.white54, fontSize: 11),
+                      style: TextStyle(color: textSecondary, fontSize: 11),
                     ),
                   ],
                 ),
@@ -104,22 +108,22 @@ class O075PaymentReceiptModal extends StatelessWidget {
               const SizedBox(height: 16),
 
               // Detalles del Recibo
-              _buildRow('N° de Recibo:', receipt.receiptNumber, isHighlight: true),
+              _buildRow('N° de Recibo:', receipt.receiptNumber, textPrimary, textSecondary, isHighlight: true),
               const SizedBox(height: 8),
-              _buildRow('Paciente:', receipt.patientName),
+              _buildRow('Paciente:', receipt.patientName, textPrimary, textSecondary),
               const SizedBox(height: 8),
-              _buildRow('Concepto:', receipt.concept),
+              _buildRow('Concepto:', receipt.concept, textPrimary, textSecondary),
               const SizedBox(height: 8),
-              _buildRow('Método de Pago:', receipt.paymentMethod),
+              _buildRow('Método de Pago:', receipt.paymentMethod, textPrimary, textSecondary),
               if (receipt.referenceCode != null && receipt.referenceCode!.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                _buildRow('N° Operación:', receipt.referenceCode!),
+                _buildRow('N° Operación:', receipt.referenceCode!, textPrimary, textSecondary),
               ],
               const SizedBox(height: 8),
-              _buildRow('Fecha de Pago:', receipt.paymentDate),
+              _buildRow('Fecha de Pago:', receipt.paymentDate, textPrimary, textSecondary),
 
               const SizedBox(height: 16),
-              const Divider(color: surfaceBorder, height: 1),
+              Divider(color: surfaceBorder, height: 1),
               const SizedBox(height: 16),
 
               // Monto Total Destacado
@@ -133,9 +137,9 @@ class O075PaymentReceiptModal extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'TOTAL PAGADO:',
-                      style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: textPrimary, fontSize: 14, fontWeight: FontWeight.bold),
                     ),
                     Text(
                       'S/. ${receipt.amount.toStringAsFixed(2)}',
@@ -154,27 +158,27 @@ class O075PaymentReceiptModal extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF162032),
+                  color: isDark ? const Color(0xFF162032) : const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(
+                    Row(
                       children: [
-                        Icon(Icons.verified_user_outlined, size: 14, color: Colors.greenAccent),
-                        SizedBox(width: 6),
+                        Icon(Icons.verified_user_outlined, size: 14, color: isDark ? Colors.greenAccent : Colors.green.shade700),
+                        const SizedBox(width: 6),
                         Text(
                           'Sello de Autenticidad Digital',
-                          style: TextStyle(color: Colors.greenAccent, fontSize: 11, fontWeight: FontWeight.bold),
+                          style: TextStyle(color: isDark ? Colors.greenAccent : Colors.green.shade700, fontSize: 11, fontWeight: FontWeight.bold),
                         ),
                       ],
                     ),
                     const SizedBox(height: 4),
                     Text(
                       receipt.verificationHash,
-                      style: const TextStyle(
-                        color: Colors.white54,
+                      style: TextStyle(
+                        color: textSecondary,
                         fontSize: 11,
                         fontFamily: 'monospace',
                         letterSpacing: 0.8,
@@ -193,8 +197,8 @@ class O075PaymentReceiptModal extends StatelessWidget {
                       icon: const Icon(Icons.share_outlined, size: 18),
                       label: const Text('Compartir'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white70,
-                        side: const BorderSide(color: surfaceBorder),
+                        foregroundColor: textSecondary,
+                        side: BorderSide(color: surfaceBorder),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
@@ -218,8 +222,8 @@ class O075PaymentReceiptModal extends StatelessWidget {
                       ),
                       onPressed: () {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Descargando ${receipt.receiptNumber}...'),
+                          const SnackBar(
+                            content: Text('Descargando comprobante...'),
                             backgroundColor: primaryColor,
                           ),
                         );
@@ -236,18 +240,18 @@ class O075PaymentReceiptModal extends StatelessWidget {
     );
   }
 
-  Widget _buildRow(String label, String value, {bool isHighlight = false}) {
+  Widget _buildRow(String label, String value, Color textPrimary, Color textSecondary, {bool isHighlight = false}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           label,
-          style: const TextStyle(color: Colors.white60, fontSize: 13),
+          style: TextStyle(color: textSecondary, fontSize: 13),
         ),
         Text(
           value,
           style: TextStyle(
-            color: isHighlight ? const Color(0xFF00B4D8) : Colors.white,
+            color: isHighlight ? const Color(0xFF00B4D8) : textPrimary,
             fontSize: 13,
             fontWeight: isHighlight ? FontWeight.bold : FontWeight.w500,
           ),

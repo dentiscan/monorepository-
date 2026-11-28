@@ -1,16 +1,60 @@
 import io
 import json
 import uuid
+import os as _os, sys as _sys
+_REPO_ROOT = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+if _REPO_ROOT not in _sys.path:
+    _sys.path.insert(0, _REPO_ROOT)
+from tests.qa_env import get_qa_test_password
 import pytest
 import httpx
 
-BASE_URL = "http://localhost:8000"
+import os
+from tests.qa_safety_guard import (
+    verify_gateway_url,
+    verify_environment_flag,
+    clean_qa_users_by_pattern,
+    clean_qa_user,
+    register_test_user,
+)
+
+BASE_URL = os.getenv("GATEWAY_TEST_URL", "http://localhost:8005")
+verify_environment_flag()
+verify_gateway_url(BASE_URL)
+
+
+_registered_dentist_emails = set()
 
 
 @pytest.fixture(scope="session")
 def client():
     with httpx.Client(base_url=BASE_URL, timeout=15.0) as c:
+        orig_post = c.post
+
+        def tracked_post(*args, **kwargs):
+            resp = orig_post(*args, **kwargs)
+            url_str = str(args[0]) if args else str(kwargs.get("url", ""))
+            if "/api/v1/registration/dentist" in url_str and resp.status_code in (200, 201):
+                try:
+                    data = resp.json()
+                    if "email" in data:
+                        clean_em = data["email"].lower().strip()
+                        _registered_dentist_emails.add(clean_em)
+                        register_test_user(clean_em)
+                except Exception:
+                    pass
+            return resp
+
+        c.post = tracked_post
         yield c
+
+
+@pytest.fixture(autouse=True)
+def cleanup_hu0002_dentists_after_test():
+    yield
+    while _registered_dentist_emails:
+        email = _registered_dentist_emails.pop()
+        clean_qa_user(email)
 
 
 def test_01_gateway_health(client):
@@ -34,7 +78,7 @@ def test_02_registration_successful_ca1(client):
     idempotency_key = f"idem-{uuid.uuid4().hex[:16]}"
     unique_suffix = uuid.uuid4().hex[:10]
     email = f"dr.carlos.{unique_suffix}@dentiscan.pe"
-    password = "TestPassword2026!#"
+    password = get_qa_test_password("QA_TEST_DENTIST_PASSWORD")
     cop_number = f"{(uuid.uuid4().int % 899999) + 100000}"  # 5 digits valid
 
     # Fake PDF file with PDF magic bytes
@@ -122,7 +166,7 @@ def test_03_cop_validation_ca2(client):
         headers = {"Idempotency-Key": f"idem-badcop-{uuid.uuid4().hex[:12]}"}
         data = {
             "email": f"badcop.{uuid.uuid4().hex[:10]}@test.com",
-            "password": "Password123#",
+            "password": get_qa_test_password("QA_TEST_PATIENT_PASSWORD"),
             "first_name": "Juan",
             "last_name": "Pérez",
             "cop_number": bad_cop,
@@ -142,7 +186,7 @@ def test_03_cop_validation_ca2(client):
     headers1 = {"Idempotency-Key": f"idem-dup1-{uuid.uuid4().hex[:12]}"}
     data1 = {
         "email": f"cop.first.{uuid.uuid4().hex[:10]}@test.com",
-        "password": "Password123#",
+        "password": get_qa_test_password("QA_TEST_PATIENT_PASSWORD"),
         "first_name": "Primero",
         "last_name": "Odontologo",
         "cop_number": fixed_cop,
@@ -160,7 +204,7 @@ def test_03_cop_validation_ca2(client):
     headers2 = {"Idempotency-Key": f"idem-dup2-{uuid.uuid4().hex[:12]}"}
     data2 = {
         "email": f"cop.second.{uuid.uuid4().hex[:10]}@test.com",
-        "password": "Password123#",
+        "password": get_qa_test_password("QA_TEST_PATIENT_PASSWORD"),
         "first_name": "Segundo",
         "last_name": "Odontologo",
         "cop_number": fixed_cop,
@@ -186,7 +230,7 @@ def test_04_clinic_data_and_schedules_ca3(client):
     headers = {"Idempotency-Key": f"idem-noclinic-{uuid.uuid4().hex[:12]}"}
     bad_data = {
         "email": f"noclinic.{uuid.uuid4().hex[:10]}@test.com",
-        "password": "Password123#",
+        "password": get_qa_test_password("QA_TEST_PATIENT_PASSWORD"),
         "first_name": "Ana",
         "last_name": "López",
         "cop_number": f"{hash(uuid.uuid4().hex) % 90000 + 10000}",
@@ -211,7 +255,7 @@ def test_05_subsequent_access_ca4(client):
     """
     unique_id = uuid.uuid4().hex[:10]
     email = f"dr.auth.{unique_id}@dentiscan.pe"
-    password = "TestPassword2026!#"
+    password = get_qa_test_password("QA_TEST_DENTIST_PASSWORD")
     cop = f"{(uuid.uuid4().int % 899999) + 100000}"
 
     # 1. Register dentist
@@ -262,7 +306,7 @@ def test_05_subsequent_access_ca4(client):
     # 4. Reject invalid password
     bad_login = client.post(
         "/api/v1/auth/login",
-        json={"email": email, "password": "WrongPasswordXYZ123"}
+        json={"email": email, "password": "invalid_probe_value_xyz"}
     )
     assert bad_login.status_code == 401
     assert "inválidas" in bad_login.json()["detail"].lower() or "invalid" in bad_login.json()["detail"].lower()
@@ -277,7 +321,7 @@ def test_06_idempotency_mismatch_and_status(client):
     idem_key = f"idem-reuse-{uuid.uuid4().hex[:12]}"
     data1 = {
         "email": f"user1.{uuid.uuid4().hex[:10]}@test.com",
-        "password": "Password123#",
+        "password": get_qa_test_password("QA_TEST_PATIENT_PASSWORD"),
         "first_name": "Mario",
         "last_name": "Vargas",
         "cop_number": f"{hash(uuid.uuid4().hex) % 90000 + 10000}",
@@ -328,7 +372,7 @@ def test_07_saga_compensation_on_clinic_failure(client):
 
     data = {
         "email": test_email,
-        "password": "Password123#",
+        "password": get_qa_test_password("QA_TEST_PATIENT_PASSWORD"),
         "first_name": "Luis",
         "last_name": "Rollback",
         "cop_number": test_cop,
@@ -352,7 +396,7 @@ def test_07_saga_compensation_on_clinic_failure(client):
     # Verify Compensation: login with test_email must return 401 because user was deleted
     login_resp = client.post(
         "/api/v1/auth/login",
-        json={"email": test_email, "password": "Password123#"}
+        json={"email": test_email, "password": get_qa_test_password("QA_TEST_PATIENT_PASSWORD")}
     )
     assert login_resp.status_code == 401, "El usuario compensado no debe poder iniciar sesión"
 
@@ -369,7 +413,7 @@ def test_08_consent_mandatory_validation(client):
 
     data_without_consent = {
         "email": f"noconsent.{unique_suffix}@dentiscan.pe",
-        "password": "Password123#",
+        "password": get_qa_test_password("QA_TEST_PATIENT_PASSWORD"),
         "first_name": "Pedro",
         "last_name": "Consent",
         "cop_number": cop,
@@ -431,7 +475,7 @@ def test_09_special_schedules_persistence_and_past_dates(client):
 
     data = {
         "email": email,
-        "password": "Password123#",
+        "password": get_qa_test_password("QA_TEST_PATIENT_PASSWORD"),
         "first_name": "Valentin",
         "last_name": "Alcedo",
         "cop_number": cop,
@@ -476,7 +520,7 @@ def test_10_special_schedules_duplicate_rejection(client):
 
     data = {
         "email": email,
-        "password": "Password123#",
+        "password": get_qa_test_password("QA_TEST_PATIENT_PASSWORD"),
         "first_name": "Doctor",
         "last_name": "Duplicado",
         "cop_number": cop,
@@ -511,7 +555,7 @@ def test_11_malformed_pdf_header_only_rejected(client):
 
     data = {
         "email": email,
-        "password": "Password123#",
+        "password": get_qa_test_password("QA_TEST_PATIENT_PASSWORD"),
         "first_name": "Test",
         "last_name": "HeaderOnly",
         "cop_number": cop,
@@ -545,7 +589,7 @@ def test_12_malformed_pdf_truncated_no_eof_rejected(client):
 
     data = {
         "email": email,
-        "password": "Password123#",
+        "password": get_qa_test_password("QA_TEST_PATIENT_PASSWORD"),
         "first_name": "Test",
         "last_name": "NoEOF",
         "cop_number": cop,
@@ -586,7 +630,7 @@ def test_13_valid_pdf_document_accepted(client):
 
     data = {
         "email": email,
-        "password": "Password123#",
+        "password": get_qa_test_password("QA_TEST_PATIENT_PASSWORD"),
         "first_name": "Mariana",
         "last_name": "Salas",
         "cop_number": cop,
@@ -631,7 +675,7 @@ def test_15_password_short_rejected_controlled_422_not_500(client):
     unique_suffix = uuid.uuid4().hex[:10]
     data = {
         "email": f"dr.shortpass.{unique_suffix}@dentiscan.pe",
-        "password": "102455",  # 6 chars: short
+        "password": "s" * 6,  # 6 chars: short
         "first_name": "Prueba",
         "last_name": "Prueba",
         "cop_number": f"{(uuid.uuid4().int % 899999) + 100000}",
@@ -656,7 +700,7 @@ def test_16_single_word_name_or_empty_rejected_422(client):
     unique_suffix = uuid.uuid4().hex[:10]
     data = {
         "email": f"dr.badname.{unique_suffix}@dentiscan.pe",
-        "password": "ValidPassword2026!#",
+        "password": get_qa_test_password("QA_TEST_DENTIST_PASSWORD"),
         "first_name": "   ",
         "last_name": "",
         "cop_number": f"{(uuid.uuid4().int % 899999) + 100000}",
@@ -684,7 +728,7 @@ def test_17_identical_retry_with_same_idempotency_key_succeeds(client):
     unique_suffix = uuid.uuid4().hex[:10]
     data = {
         "email": f"dr.retry.{unique_suffix}@dentiscan.pe",
-        "password": "PasswordSegura2026!#",
+        "password": get_qa_test_password("QA_TEST_DENTIST_PASSWORD"),
         "first_name": "Valeria",
         "last_name": "Rojas",
         "cop_number": f"{(uuid.uuid4().int % 899999) + 100000}",
@@ -719,7 +763,7 @@ def test_18_duplicate_email_rejected_409_clean_compensation(client):
     # 1. Registrar primer usuario
     data1 = {
         "email": email,
-        "password": "PasswordSegura2026!#",
+        "password": get_qa_test_password("QA_TEST_DENTIST_PASSWORD"),
         "first_name": "Primer",
         "last_name": "Odontólogo",
         "cop_number": cop1,

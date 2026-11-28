@@ -3,8 +3,11 @@ import json
 import psycopg2
 from psycopg2.extras import RealDictCursor
 
-# Connect using local port 5433 or via docker
-db_url = os.environ.get("DATABASE_URL", "postgresql://dentiscan_admin:replace_with_secure_admin_password@localhost:5433/dentiscan_db")
+from qa_target_guard import assert_safe_qa_db
+
+# Requiere DATABASE_URL explicito apuntando a QA (:5433 / dentiscan_test_db) o Staging autorizado
+db_url = os.environ.get("DATABASE_URL")
+assert_safe_qa_db(db_url or "", allow_staging_db=True, verify_connection=True)
 
 try:
     conn = psycopg2.connect(db_url)

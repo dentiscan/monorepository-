@@ -1,0 +1,70 @@
+{
+  "model_identity": {
+    "model_name": "DentiScan — YOLO11-Caries",
+    "role": "Modelo oficial de detección de posibles lesiones cariosas",
+    "training_version": "V26.1",
+    "selected_checkpoint": "best.pt, época 51",
+    "selection_status": "MODELO_OFICIAL_DENTISCAN",
+    "delivery_status": "LISTO_PARA_INTEGRACION_DENTISCAN",
+    "current_implementation_status": "PENDIENTE_INTEGRACION_CONJUNTA",
+    "architecture": "yolo11s",
+    "task": "detect",
+    "delivery_package_version": "VERSION_FINAL_A0_20261121",
+    "training_run_official": "V26.1",
+    "historical_evaluator_reference": "V27.7 (Congelada)"
+  },
+  "checkpoint": {
+    "filename": "best.pt",
+    "size_bytes": 19263194,
+    "sha256": "193e65bc076ccfd63f0cd4c5e990e57aabf0407f442ac4db472511ebae5d88af",
+    "best_epoch": 51,
+    "executed_epochs": 81,
+    "planned_epochs": 200,
+    "early_stopping_patience": 30,
+    "selection_criterion": "fitness_oficial_ultralytics"
+  },
+  "hyperparameters": {
+    "imgsz": 1024,
+    "batch_size_training": 4,
+    "optimizer": "AdamW",
+    "lr0": 0.001,
+    "seed": 20261107,
+    "single_cls": true
+  },
+  "class_mapping": {
+    "internal_id": 0,
+    "internal_checkpoint_label": "item",
+    "dataset_yaml_label": "caries",
+    "clinical_concept": "posible_lesion_cariosa",
+    "contract_label": "suspected_caries"
+  },
+  "operating_points": {
+    "canonical": {
+      "confidence_threshold": 0.30,
+      "nms_iou_threshold": 0.45,
+      "description": "Punto balanceado provisional para validación (V26.1/V27.7)"
+    },
+    "screening": {
+      "confidence_threshold": 0.25,
+      "nms_iou_threshold": 0.50,
+      "description": "Punto de alta sensibilidad para tamizaje o alerta temprana"
+    }
+  },
+  "validation_metrics_epoch_51": {
+    "precision_box": 0.67702,
+    "recall_box": 0.55225,
+    "map50_box": 0.60309,
+    "map50_95_box": 0.33561,
+    "val_dataset_size": 1318,
+    "train_dataset_size": 10537
+  },
+  "governance": {
+    "test_partition_status": "TEST_NO_DISPONIBLE",
+    "independent_validation_status": "PENDIENTE_VALIDACION_INDEPENDIENTE",
+    "dentist_mandatory_supervision": true,
+    "autonomous_diagnosis_authorized": false,
+    "clinical_scope": "Supervisión obligatoria del odontólogo. No autorizado para diagnóstico clínico autónomo.",
+    "patient_independence_status": "PACIENTE_ID_NO_TRAZABLE_ORIGEN",
+    "academic_thesis_status": "MODELO_OFICIAL_DENTISCAN"
+  }
+}

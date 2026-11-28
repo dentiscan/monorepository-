@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../data/radiograph_repository.dart';
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/guards/membership_guard.dart';
+import '../../../subscriptions/presentation/controllers/subscription_controller.dart';
+import 'o032_ai_panoramic_viewer_screen.dart';
 
 class O031RadiographsGalleryScreen extends StatefulWidget {
   final String patientId;
@@ -90,6 +95,43 @@ class _O031RadiographsGalleryScreenState extends State<O031RadiographsGalleryScr
               ],
             ),
             actions: [
+              ElevatedButton.icon(
+                key: const Key('open_ai_panoramic_viewer_btn'),
+                icon: const Icon(Icons.auto_awesome, color: Colors.amberAccent, size: 16),
+                label: const Text('Auditoría IA', style: TextStyle(fontSize: 12)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0284C7),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                ),
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => O032AiPanoramicViewerScreen(
+                        radiographId: rad['id']?.toString() ?? '',
+                        patientId: widget.patientId,
+                        patientName: widget.patientName ?? 'Paciente',
+                        imageUrl: rad['image_url'] ?? '',
+                        repository: _repository,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              IconButton(
+                key: const Key('reassign_radiograph_button'),
+                icon: const Icon(Icons.swap_horiz, color: Colors.cyanAccent),
+                tooltip: 'Reasignar Paciente (O-145)',
+                onPressed: () async {
+                  Navigator.of(ctx).pop();
+                  await context.push(
+                    '/patients/${widget.patientId}/radiographs/reassign?radiograph_id=${rad['id']}',
+                  );
+                  _loadRadiographs();
+                },
+              ),
               IconButton(
                 icon: const Icon(Icons.close, color: Colors.white),
                 onPressed: () => Navigator.of(ctx).pop(),
@@ -158,18 +200,21 @@ class _O031RadiographsGalleryScreenState extends State<O031RadiographsGalleryScr
 
   @override
   Widget build(BuildContext context) {
-    const primaryColor = Color(0xFF007A8C);
-    const darkBg = Color(0xFF0A1118);
-    const cardBg = Color(0xFF131D27);
-    const surfaceBorder = Color(0xFF1E2D3D);
+    final isDark = AppColors.isDark(context);
+    final primaryColor = isDark ? AppColors.figmaDarkPrimary : const Color(0xFF0284C7);
+    final bg = isDark ? AppColors.figmaDarkBg : const Color(0xFFF8FAFC);
+    final cardBg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final surfaceBorder = isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0);
+    final textPrimary = isDark ? Colors.white : const Color(0xFF1E293B);
+    final textSecondary = isDark ? AppColors.figmaDarkMutedText : const Color(0xFF64748B);
 
     return Scaffold(
-      backgroundColor: darkBg,
+      backgroundColor: bg,
       appBar: AppBar(
         backgroundColor: cardBg,
-        elevation: 0,
+        elevation: 0.5,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: Icon(Icons.arrow_back, color: textPrimary),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
@@ -180,11 +225,11 @@ class _O031RadiographsGalleryScreenState extends State<O031RadiographsGalleryScr
         ),
         title: Text(
           widget.patientName != null ? 'Galería: ${widget.patientName}' : 'Galería Radiográfica',
-          style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600),
+          style: TextStyle(color: textPrimary, fontSize: 18, fontWeight: FontWeight.w600),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white70),
+            icon: Icon(Icons.refresh, color: textSecondary),
             onPressed: _loadRadiographs,
           ),
         ],
@@ -194,7 +239,26 @@ class _O031RadiographsGalleryScreenState extends State<O031RadiographsGalleryScr
         icon: const Icon(Icons.add_a_photo, color: Colors.white),
         label: const Text('Subir Placa', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
         onPressed: () async {
-          await context.push('/patients/${widget.patientId}/radiographs/new');
+          try {
+            final container = ProviderScope.containerOf(context, listen: false);
+            if (container.read(subscriptionControllerProvider).isExpired) {
+              if (!MembershipGuard.canPerform(
+                context,
+                operationName: 'Subir nueva radiografía y análisis de IA',
+              )) {
+                return;
+              }
+            }
+          } catch (_) {
+            // Tests aislados de O031 sin ProviderScope ni router.
+          }
+          final extra = widget.patientName != null && widget.patientName!.trim().isNotEmpty
+              ? {'patient_name': widget.patientName!.trim()}
+              : null;
+          await context.push(
+            '/patients/${widget.patientId}/radiographs/new',
+            extra: extra,
+          );
           _loadRadiographs();
         },
       ),
@@ -203,26 +267,26 @@ class _O031RadiographsGalleryScreenState extends State<O031RadiographsGalleryScr
           // Barra de Filtro Temporal por Año (HU0027 CA3)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: cardBg,
               border: Border(bottom: BorderSide(color: surfaceBorder)),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(Icons.filter_list, size: 18, color: Colors.white70),
-                    SizedBox(width: 8),
-                    Text('Filtrar por Año:', style: TextStyle(color: Colors.white70, fontSize: 13)),
+                    Icon(Icons.filter_list, size: 18, color: textSecondary),
+                    const SizedBox(width: 8),
+                    Text('Filtrar por Año:', style: TextStyle(color: textSecondary, fontSize: 13)),
                   ],
                 ),
                 DropdownButton<int?>(
                   value: _selectedYear,
-                  dropdownColor: const Color(0xFF1A2634),
-                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                  dropdownColor: cardBg,
+                  style: TextStyle(color: textPrimary, fontSize: 13),
                   underline: const SizedBox(),
-                  icon: const Icon(Icons.keyboard_arrow_down, color: Colors.white70),
+                  icon: Icon(Icons.keyboard_arrow_down, color: textSecondary),
                   items: _yearOptions.map((y) {
                     return DropdownMenuItem<int?>(
                       value: y,
@@ -237,16 +301,23 @@ class _O031RadiographsGalleryScreenState extends State<O031RadiographsGalleryScr
 
           // Grilla de Radiografías (HU0027 CA1)
           Expanded(
-            child: _buildGalleryContent(primaryColor, cardBg, surfaceBorder),
+            child: _buildGalleryContent(isDark, primaryColor, cardBg, surfaceBorder, textPrimary, textSecondary),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildGalleryContent(Color primaryColor, Color cardBg, Color surfaceBorder) {
+  Widget _buildGalleryContent(
+    bool isDark,
+    Color primaryColor,
+    Color cardBg,
+    Color surfaceBorder,
+    Color textPrimary,
+    Color textSecondary,
+  ) {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator(color: Color(0xFF007A8C)));
+      return Center(child: CircularProgressIndicator(color: primaryColor));
     }
 
     if (_errorMessage != null) {
@@ -258,7 +329,7 @@ class _O031RadiographsGalleryScreenState extends State<O031RadiographsGalleryScr
             children: [
               const Icon(Icons.error_outline, size: 48, color: Colors.amber),
               const SizedBox(height: 12),
-              Text(_errorMessage!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
+              Text(_errorMessage!, textAlign: TextAlign.center, style: TextStyle(color: textSecondary)),
               const SizedBox(height: 16),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: primaryColor),
@@ -278,11 +349,11 @@ class _O031RadiographsGalleryScreenState extends State<O031RadiographsGalleryScr
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.photo_library_outlined, size: 54, color: Colors.white.withValues(alpha: 0.3)),
+              Icon(Icons.photo_library_outlined, size: 54, color: textSecondary.withValues(alpha: 0.4)),
               const SizedBox(height: 14),
-              const Text(
+              Text(
                 'No hay radiografías registradas',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
+                style: TextStyle(color: textPrimary, fontSize: 16, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 6),
               Text(
@@ -290,7 +361,7 @@ class _O031RadiographsGalleryScreenState extends State<O031RadiographsGalleryScr
                     ? 'No se encontraron placas correspondientes al año $_selectedYear.'
                     : 'Usa el botón "Subir Placa" para agregar la primera radiografía del paciente.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white54, fontSize: 13),
+                style: TextStyle(color: textSecondary, fontSize: 13),
               ),
             ],
           ),
@@ -334,13 +405,13 @@ class _O031RadiographsGalleryScreenState extends State<O031RadiographsGalleryScr
                     child: Container(
                       width: double.infinity,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0F1722),
+                        color: isDark ? const Color(0xFF0F1722) : const Color(0xFFE2E8F0),
                         borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
                       ),
                       child: Stack(
                         alignment: Alignment.center,
                         children: [
-                          const Icon(Icons.photo_size_select_actual_outlined, size: 48, color: Colors.white24),
+                          Icon(Icons.photo_size_select_actual_outlined, size: 48, color: isDark ? Colors.white24 : Colors.black26),
                           Positioned(
                             top: 8,
                             right: 8,
@@ -373,7 +444,7 @@ class _O031RadiographsGalleryScreenState extends State<O031RadiographsGalleryScr
                       children: [
                         Text(
                           filename,
-                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                          style: TextStyle(color: textPrimary, fontSize: 12, fontWeight: FontWeight.bold),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -381,16 +452,20 @@ class _O031RadiographsGalleryScreenState extends State<O031RadiographsGalleryScr
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(dateStr, style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                            Text(dateStr, style: TextStyle(color: textSecondary, fontSize: 10)),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: Colors.amber.withValues(alpha: 0.15),
+                                color: isDark ? const Color(0xFF78350F).withValues(alpha: 0.4) : const Color(0xFFFEF3C7),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
                                 aiStatus == 'NO_AI_ANALYSIS' ? 'Sin IA' : 'Procesado',
-                                style: const TextStyle(color: Colors.amber, fontSize: 9, fontWeight: FontWeight.bold),
+                                style: TextStyle(
+                                  color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
                           ],

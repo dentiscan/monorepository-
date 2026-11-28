@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DentiScanToothInferenceContract_V12",
+  "description": "Contrato formal de producción para el adaptador de segmentación dental (YOLO11-Tooth V12). Validación obligatoria, política geométrica fail-closed estricta, pseudonimización segura sin secretos estáticos incrustados, consistencia de cuadrante FDI y dimensiones validadas.",
+  "type": "object",
+  "required": [
+    "metadata",
+    "teeth_detections"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "metadata": {
+      "type": "object",
+      "required": [
+        "model_name",
+        "model_version",
+        "model_sha256",
+        "image_id",
+        "image_width_px",
+        "image_height_px",
+        "coordinate_units",
+        "orientation",
+        "clinical_scope",
+        "periapical_compatibility_certified",
+        "bitewing_compatibility_certified",
+        "patient_independence_certified",
+        "device_used",
+        "inference_time_ms",
+        "total_teeth_detected",
+        "discarded_detections_count",
+        "geometric_tolerance_px",
+        "duplicate_teeth_found"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "model_name": {
+          "type": "string",
+          "const": "DentiScan-YOLO11-Tooth-Seg"
+        },
+        "model_version": {
+          "type": "string",
+          "const": "V12-Production-Ready"
+        },
+        "model_sha256": {
+          "type": "string",
+          "const": "26c1b4b13c48539e4ee11cea5d7e0fb9b69ec175212590ab934195ae7aaad587"
+        },
+        "image_id": {
+          "type": "string",
+          "pattern": "^IMG_[a-f0-9]{16}\\.jpg$",
+          "description": "Identificador pseudonimizado seguro mediante token criptográfico o HMAC de configuración externa."
+        },
+        "image_width_px": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "image_height_px": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "coordinate_units": {
+          "type": "string",
+          "const": "original_image_pixels"
+        },
+        "orientation": {
+          "type": "string",
+          "enum": [
+            "unknown",
+            "standard_radiographic"
+          ]
+        },
+        "clinical_scope": {
+          "type": "string",
+          "const": "panoramic_dental_segmentation"
+        },
+        "periapical_compatibility_certified": {
+          "type": "boolean",
+          "const": false,
+          "description": "Compatibilidad con radiografías periapicales no certificada (entrenado exclusivamente en panorámicas)."
+        },
+        "bitewing_compatibility_certified": {
+          "type": "boolean",
+          "const": false,
+          "description": "Compatibilidad con radiografías bitewing no certificada sin evaluación formal específica."
+        },
+        "patient_independence_certified": {
+          "type": "boolean",
+          "const": false,
+          "description": "Independencia de paciente no certificada por ausencia de identificadores clínicos de cohorte."
+        },
+        "device_used": {
+          "type": "string"
+        },
+        "inference_time_ms": {
+          "type": "number",
+          "minimum": 0.0
+        },
+        "total_teeth_detected": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "discarded_detections_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Número de detecciones descartadas por violar controles geométricos o anatómicos (política fail-closed)."
+        },
+        "geometric_tolerance_px": {
+          "type": "number",
+          "minimum": 0.0,
+          "description": "Margen de tolerancia técnica en píxeles aplicado a la inscripción polígono-bbox."
+        },
+        "duplicate_teeth_found": {
+          "type": "boolean",
+          "description": "Indica si se encontraron múltiples detecciones para un mismo código FDI, conservando la de mayor confianza."
+        }
+      }
+    },
+    "teeth_detections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "instance_id",
+          "fdi_code",
+          "fdi_quadrant",
+          "anatomical_description",
+          "confidence",
+          "bounding_box_px",
+          "polygon_contour_px",
+          "polygon_area_px2",
+          "bbox_polygon_consistent",
+          "fdi_quadrant_consistent"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "instance_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "fdi_code": {
+            "type": "string",
+            "enum": [
+              "11", "12", "13", "14", "15", "16", "17", "18",
+              "21", "22", "23", "24", "25", "26", "27", "28",
+              "31", "32", "33", "34", "35", "36", "37", "38",
+              "41", "42", "43", "44", "45", "46", "47", "48"
+            ]
+          },
+          "fdi_quadrant": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "anatomical_description": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0.0,
+            "maximum": 1.0
+          },
+          "bounding_box_px": {
+            "type": "object",
+            "required": [
+              "x_min",
+              "y_min",
+              "x_max",
+              "y_max"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "x_min": { "type": "number", "minimum": 0.0 },
+              "y_min": { "type": "number", "minimum": 0.0 },
+              "x_max": { "type": "number", "minimum": 0.0 },
+              "y_max": { "type": "number", "minimum": 0.0 }
+            }
+          },
+          "polygon_contour_px": {
+            "type": "array",
+            "minItems": 3,
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          "polygon_area_px2": {
+            "type": "number",
+            "exclusiveMinimum": 0.0
+          },
+          "bbox_polygon_consistent": {
+            "type": "boolean",
+            "const": true,
+            "description": "Obligatoriamente true en salida validada (las detecciones inconsistentes se descartan en fail-closed)."
+          },
+          "fdi_quadrant_consistent": {
+            "type": "boolean",
+            "const": true,
+            "description": "Obligatoriamente true en salida validada (cuadrante numérico coincidente con FDI)."
+          }
+        }
+      }
+    }
+  }
+}

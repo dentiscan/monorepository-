@@ -18,7 +18,7 @@ class ReceiptPdfGenerator {
     String? ruc,
   }) {
     final date = emissionDate ?? '26 de Octubre de 2026';
-    final safeRuc = ruc ?? '20608976543';
+    final safeRuc = ruc ?? '00000000';
 
     // Desglose de montos
     final double total = double.tryParse(amountSoles.replaceAll(',', '')) ?? 89.00;

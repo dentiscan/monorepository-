@@ -1,0 +1,116 @@
+{
+  "schema_version": "1.1.0",
+  "synthetic_example": true,
+  "model_id": "yolo11_findings",
+  "model_version": "V29_A2_20261125",
+  "selection_status": "MODELO_OFICIAL_DENTISCAN",
+  "technical_status": "LISTO_PARA_INTEGRACION_DENTISCAN",
+  "implementation_status": "PENDIENTE_INTEGRACION_CONJUNTA",
+  "weights_sha256": "68ffd63c0e157ae8dceedb375a674d58f30789ee552b30fbe1ae92b77a522de5",
+  "inference_status": "OK_PARTIAL_DETECTIONS",
+  "image_id": "SYNTHETIC_EXAMPLE_PARTIAL_V1_1_A2_001",
+  "image_width": 1280,
+  "image_height": 640,
+  "coordinate_system": "original_image_pixels",
+  "inference_parameters": {
+    "imgsz": 640,
+    "confidence_threshold": 0.3,
+    "iou_nms": 0.7,
+    "max_det": 300,
+    "retina_masks": false,
+    "agnostic_nms": false,
+    "half_precision_applied": false,
+    "precision_mode": "fp32",
+    "device_requested": "cpu",
+    "device_executed": "cpu",
+    "per_class_thresholds_enabled": false,
+    "raw_scores_preserved": true,
+    "config_precedence_applied": {
+      "confidence_threshold": "config_file",
+      "iou_nms": "config_file",
+      "imgsz": "config_file",
+      "max_det": "config_file",
+      "retina_masks": "config_file",
+      "agnostic_nms": "config_file",
+      "half_precision": "config_file"
+    },
+    "inference_time_ms": 94.1
+  },
+  "detections": [
+    {
+      "detection_id": 1,
+      "class_id": 11,
+      "class_name": "filling",
+      "semantic_group": "restoration_or_prosthesis",
+      "confidence": 0.6712,
+      "bbox_xyxy": [
+        320.0,
+        220.0,
+        356.0,
+        260.0
+      ],
+      "mask_polygon": [
+        [
+          322.0,
+          222.0
+        ],
+        [
+          354.0,
+          222.0
+        ],
+        [
+          354.0,
+          258.0
+        ],
+        [
+          322.0,
+          258.0
+        ]
+      ],
+      "polygon_area_px2": 1152.0,
+      "validation_support": {
+        "has_val_gt_support": true,
+        "val_gt_boxes": 5765,
+        "val_gt_masks_real": 4978,
+        "val_support_tier": "ALTO (>=200)",
+        "clinical_probability_calibrated": false
+      },
+      "fdi_association_mode": "optional_spatial_association_with_tooth"
+    }
+  ],
+  "threshold_policy": {
+    "mode": "uniform_threshold",
+    "confidence_threshold_applied": 0.3,
+    "iou_nms_applied": 0.7,
+    "per_class_thresholds_enabled": false,
+    "calibration_scope": "EXPLORATORY_VALIDATION_ONLY",
+    "clinical_probability_calibrated": false,
+    "differs_from_scientific_eval_conf_0_001": true
+  },
+  "provenance": {
+    "research_model_id": "YOLO11-Findings-V1",
+    "candidate_id": "Candidato A (Piloto Fase 2)",
+    "best_epoch": 12,
+    "architecture": "YOLO11s-seg",
+    "ultralytics_version": "8.4.215",
+    "torch_version": "2.14.1+cu126",
+    "adapter_version": "V29_A2_20261125",
+    "device_lifecycle_policy": "ONE_INSTANCE_PER_DEVICE",
+    "processing_status": "PARTIAL_DETECTIONS_GEOMETRY_FILTERED",
+    "raw_detections_count": 2,
+    "total_detections_emitted": 1,
+    "discarded_invalid_geometry_count": 1,
+    "discard_reasons": {
+      "ZERO_POLYGON_AREA": 1
+    },
+    "exif_orientation_tag": null
+  },
+  "review_required": true,
+  "clinical_certification": false,
+  "independent_test_available": false,
+  "limitations": [
+    "Ejemplo sintetico ilustrativo de resultado parcial (OK_PARTIAL_DETECTIONS) en contrato v1.1.0.",
+    "No existe actualmente un Test independiente acreditado para YOLO11-Findings.",
+    "No existe certificacion clinica ni autorizacion para diagnostico autonomo; revision obligatoria por odontologo."
+  ]
+}

@@ -3,29 +3,40 @@
 - Carga de Fotografía Profesional
 - Seguridad y Cambio de Contraseña
 """
+import os as _os, sys as _sys
+_REPO_ROOT = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+if _REPO_ROOT not in _sys.path:
+    _sys.path.insert(0, _REPO_ROOT)
+from tests.qa_env import get_qa_test_password
 
+import os
 import json
 import uuid
 import pytest
 import httpx
+from tests.qa_safety_guard import verify_all_guards, clean_qa_user
 
-GATEWAY_BASE_URL = "http://localhost:8000"
+GATEWAY_BASE_URL = os.environ.get("GATEWAY_QA_URL", "http://localhost:8005")
+verify_all_guards(GATEWAY_BASE_URL)
 
 
 @pytest.fixture
 def unique_dentist_data():
     uid = uuid.uuid4().hex[:6]
     cop_num = f"{(hash(uid) % 80000) + 10000}"
-    return {
-        "email": f"dr.o039.{uid}@dentiscan.pe",
-        "password": "InitialPassword2026!",
-        "new_password": "NewSecurePassword2026#",
+    email = f"dr.o039.{uid}@dentiscan.pe"
+    data = {
+        "email": email,
+        "password": get_qa_test_password("QA_TEST_DENTIST_PASSWORD"),
+        "new_password": get_qa_test_password("QA_TEST_DENTIST_PASSWORD_NEW"),
         "first_name": "Valeria",
         "last_name": f"Castro {uid.capitalize()}",
         "cop_number": cop_num,
         "clinic_name": f"Dental Studio {uid.capitalize()}",
         "clinic_address": "Av. Las Palmeras 450",
     }
+    yield data
+    clean_qa_user(email)
 
 
 def register_dentist(client: httpx.Client, data: dict) -> dict:
@@ -37,7 +48,7 @@ def register_dentist(client: httpx.Client, data: dict) -> dict:
         {"day_of_week": 1, "interval_index": 1, "opening_time": "08:00", "closing_time": "18:00", "is_closed": False},
         {"day_of_week": 7, "interval_index": 1, "opening_time": None, "closing_time": None, "is_closed": True},
     ]
-    data = {
+    reg_data = {
         "email": data["email"],
         "password": data["password"],
         "first_name": data["first_name"],
@@ -57,7 +68,7 @@ def register_dentist(client: httpx.Client, data: dict) -> dict:
     headers = {"Idempotency-Key": f"reg-{uuid.uuid4().hex}"}
     resp = client.post(
         f"{GATEWAY_BASE_URL}/api/v1/registration/dentist",
-        data=data,
+        data=reg_data,
         files=files,
         headers=headers,
     )
@@ -140,7 +151,7 @@ def test_hu0062_o039_password_change_flow(unique_dentist_data):
         # 1. Attempt with incorrect old password
         bad_change = client.post(
             f"{GATEWAY_BASE_URL}/api/v1/dentist/change-password",
-            json={"old_password": "WrongPassword123!", "new_password": new_pass},
+            json={"old_password": "invalid_probe_value_999", "new_password": new_pass},
             headers=headers,
         )
         assert bad_change.status_code == 400

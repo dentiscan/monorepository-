@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DentiScanDentistPanoramicContract",
+  "description": "Contrato de intercambio JSON entre DentiScan Mobile/Web y el Microservicio de IA para radiografías panorámicas dentales evaluadas por odontólogos.",
+  "type": "object",
+  "required": [
+    "analysis_id",
+    "request_id",
+    "pipeline",
+    "status",
+    "image_metadata",
+    "teeth",
+    "caries_suspicions",
+    "other_findings",
+    "summary",
+    "clinical_governance"
+  ],
+  "properties": {
+    "analysis_id": {
+      "type": "string",
+      "description": "Identificador único universal del análisis"
+    },
+    "request_id": {
+      "type": "string",
+      "description": "Identificador de la petición original emitida por DentiScan"
+    },
+    "patient_id": {
+      "type": ["string", "null"],
+      "description": "ID del paciente"
+    },
+    "radiograph_id": {
+      "type": ["string", "null"],
+      "description": "ID de la radiografía en el archivo clínico"
+    },
+    "odontologist_id": {
+      "type": ["string", "null"],
+      "description": "ID del cirujano dentista a cargo de la validación"
+    },
+    "pipeline": {
+      "type": "string",
+      "enum": ["PANORAMIC"]
+    },
+    "status": {
+      "type": "string",
+      "enum": ["COMPLETED", "FAILED", "INVALID_IMAGE"]
+    },
+    "image_metadata": {
+      "type": "object",
+      "required": ["width", "height", "modality"],
+      "properties": {
+        "width": { "type": "integer" },
+        "height": { "type": "integer" },
+        "aspect_ratio": { "type": "number" },
+        "modality": { "type": "string", "enum": ["panoramic_radiograph"] }
+      }
+    },
+    "teeth": {
+      "type": "array",
+      "description": "Lista de piezas dentales detectadas y numeradas bajo norma FDI (11-48)",
+      "items": {
+        "type": "object",
+        "required": ["tooth_index", "fdi", "confidence", "box", "box_normalized"],
+        "properties": {
+          "tooth_index": { "type": "integer" },
+          "fdi": { "type": "string", "pattern": "^[1-4][1-8]$" },
+          "confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+          "box": {
+            "type": "array",
+            "items": { "type": "integer" },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "box_normalized": {
+            "type": "object",
+            "required": ["x1_norm", "y1_norm", "x2_norm", "y2_norm"],
+            "properties": {
+              "x1_norm": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+              "y1_norm": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+              "x2_norm": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+              "y2_norm": { "type": "number", "minimum": 0.0, "maximum": 1.0 }
+            }
+          }
+        }
+      }
+    },
+    "caries_suspicions": {
+      "type": "array",
+      "description": "Sospechas de caries detectadas primariamente por YOLO11-Caries con segmentación Attention U-Net",
+      "items": {
+        "type": "object",
+        "required": [
+          "caries_id",
+          "confidence",
+          "box",
+          "box_normalized",
+          "associated_fdi",
+          "segmentation_mask",
+          "severity_assessment"
+        ],
+        "properties": {
+          "caries_id": { "type": "string" },
+          "confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+          "box": {
+            "type": "array",
+            "items": { "type": "integer" },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "box_normalized": { "type": "object" },
+          "associated_fdi": { "type": ["string", "null"] },
+          "association_confidence": { "type": "number" },
+          "association_status": { "type": "string" },
+          "findings_cross_detected": { "type": "boolean" },
+          "segmentation_mask": {
+            "type": "object",
+            "required": ["polygons_pixel", "polygons_normalized", "mask_area_pixels"],
+            "properties": {
+              "polygons_pixel": { "type": "array" },
+              "polygons_normalized": { "type": "array" },
+              "mask_area_pixels": { "type": "integer" }
+            }
+          },
+          "severity_assessment": {
+            "type": "object",
+            "required": ["status", "classification_enabled"],
+            "properties": {
+              "status": { "type": "string", "enum": ["MODEL_NOT_READY", "UNVERIFIED_HYPOTHESIS"] },
+              "classification_enabled": { "type": "boolean", "const": false },
+              "disclaimer": { "type": "string" },
+              "reason": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "other_findings": {
+      "type": "array",
+      "description": "Hallazgos complementarios detectados por YOLO11-Findings (lesiones periapicales, dientes retenidos)",
+      "items": {
+        "type": "object",
+        "required": ["finding_id", "finding_type", "confidence", "box", "box_normalized", "clinical_status"],
+        "properties": {
+          "finding_id": { "type": "string" },
+          "finding_type": { "type": "string", "enum": ["periapical_lesion", "impacted_tooth"] },
+          "confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+          "box": { "type": "array" },
+          "box_normalized": { "type": "object" },
+          "clinical_status": { "type": "string", "const": "PROVISIONAL_FINDING_REQUIRES_CONFIRMATION" }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["teeth_count", "caries_count", "other_findings_count"],
+      "properties": {
+        "teeth_count": { "type": "integer" },
+        "caries_count": { "type": "integer" },
+        "other_findings_count": { "type": "integer" }
+      }
+    },
+    "clinical_governance": {
+      "type": "object",
+      "required": ["requires_odontological_confirmation", "severity_status", "disclaimer"],
+      "properties": {
+        "requires_odontological_confirmation": { "type": "boolean", "const": true },
+        "severity_status": { "type": "string", "const": "MODEL_NOT_READY" },
+        "disclaimer": { "type": "string" }
+      }
+    }
+  }
+}

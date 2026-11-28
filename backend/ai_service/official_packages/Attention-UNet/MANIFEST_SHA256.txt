@@ -1,0 +1,28 @@
+# SHA-256 Manifest for Attention-UNet (Generated 2026-11-25T19:52:13.724178)
+# Total files: 25
+
+9096487c85ee78dfef9934240c4e0b01a5204eb103a5a16745d245e3e35a134b          2728  config/model_config.json
+b1326f34413acba6995143bc3c402d4baf221211900f6c20dfcb8979e005cc3e          4854  evaluation/english_summary_short_paper.md
+128fee30037ced95bbc7b2d053978a980e6ffeb76d03d5e205da17a77ae69dec          9416  evaluation/scientific_report.md
+ecb46352bdfa8fe4b5a0b37a6c0800284d37236e46dedfa6edd849a1b937fc6f         50111  evaluation/test_metrics.json
+9b8be1b8a2e1ca056ac2ac883c8e28f4aec4f7b41df2e2c866c405cf98e77b54         51237  evaluation/validation_metrics.json
+0cbe20766214cef159b3970e0a819088703211a4189f46539c4e19f84d9284a3           533  examples/example_request_panoramic_crop.json
+42d526e66fe498aad8b4d65c818845b1d52f2e15814ea0021070101c141dd122           315  examples/example_request_single_roi.json
+fc5836fc154d34efb1285ed4cd8a1eb0d97482b9a653cbf01c2f3492ffdf73da          2647  examples/functional_test_results.json
+0e552d2a9fff46570ae1d63aaaddd6c84d68b8c22c2dc35eaae43a86e93955d0          2241  examples/run_example.py
+eaa2ccfa2414ffc7f4877dcad5cdf7f942c9076162d06297b0f389a4474ae441          1521  examples/synthetic_tooth_roi_400x300.png
+eec0e734831a41ae2899d865da17f8771450ce545778c46927bf17b7057ad805            82  inference/__init__.py
+965fa59745fd69b4477f85dd1ebf8bada779f84ca436e684d985a6617be0ad44          2632  inference/attention_unet.py
+20c0905b65c66d12e7ae6a60ee7359c327798c038672b28916c44e28b0cc309b         14793  inference/inference_attention_unet.py
+5500c088c5366eeb7ebdea3a0c2e77b2aa18af70a40167442b3f0c13cd132bcb          3049  inference/letterbox_transforms.py
+6656548f6f6d6beeaf13fb8671ed0094b87c0fab9c8965f328f24f088e652e11         14796  inference/postprocess_coordinates.py
+32344c3af1891e97de2eee99a3b68423328d2ac7c8ffd7b1a710a6f9d4b82d86            78  integration/__init__.py
+aa303ba9402fdfd55218cdab9224036970d370b74c6d54d86294756896f38e53          8488  integration/adapter.py
+1079ce61be429f0f6ed9a37aa7ca78a75c0d8ff079881629d879a09f1f43d550          2585  integration/input_schema.json
+64dfddb83859bf87afa72783c377214ce2f9fd5c8594a7c21eb3e847b708b6f6          7444  integration/output_schema.json
+98ce6699c4fe5a7f69ec77e0069317c681fa4ccfed3008a51a5d29fa8fb56f6f          5266  MODEL_CARD.md
+4b0eda99edd3193bb684ca3da3cebdef1a15866a6d5b25eff2637053e8bd8a3f      22118451  models/exp3_2_best.pt
+bfc0ca088a121d58056d3e44efc8a03b3d282f59656ede29905fc386337df6cf          5090  README.md
+5d6fba4898dd5ba3df9509be24d7fa38fd51bde9e09e5ed98d54471f44a44a4a           378  requirements.txt
+0461d0587cbee99f5daf05ee5113a60feec21624e33b9fd9c9e0ad55c365c7e8            74  tests/__init__.py
+fe773e5255e974a739e9ba28ae8c2bbe9093b4d2d1a08ce9c805dcb758e2a151         14027  tests/test_attention_unet_package.py

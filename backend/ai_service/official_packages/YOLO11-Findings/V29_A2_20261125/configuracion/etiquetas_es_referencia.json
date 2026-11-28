@@ -1,0 +1,217 @@
+{
+  "mapping_scope": "UI_DISPLAY_REFERENCE_ONLY_DO_NOT_ALTER_MODEL_CATALOG",
+  "catalog_version": "V29_A0_20261124",
+  "canonical_source": "configuracion/catalogo_35_clases.json",
+  "labels_by_class_id": {
+    "0": {
+      "class_id": 0,
+      "canonical_class_name": "abcess",
+      "display_name_es": "Absceso (grafia heredada abcess)",
+      "semantic_group": "periapical_or_infectious"
+    },
+    "1": {
+      "class_id": 1,
+      "canonical_class_name": "ankylosed_teeth",
+      "display_name_es": "Dientes anquilosados",
+      "semantic_group": "eruption_or_impaction"
+    },
+    "2": {
+      "class_id": 2,
+      "canonical_class_name": "ankyolised_teeth",
+      "display_name_es": "Dientes anquilosados (variante ortografica ankyolised_teeth)",
+      "semantic_group": "eruption_or_impaction"
+    },
+    "3": {
+      "class_id": 3,
+      "canonical_class_name": "ankyolised_tooth",
+      "display_name_es": "Diente anquilosado (variante ortografica ankyolised_tooth)",
+      "semantic_group": "eruption_or_impaction"
+    },
+    "4": {
+      "class_id": 4,
+      "canonical_class_name": "attrited_tooth",
+      "display_name_es": "Diente con atricion / desgaste",
+      "semantic_group": "tooth_wear_or_structural"
+    },
+    "5": {
+      "class_id": 5,
+      "canonical_class_name": "bone_loss",
+      "display_name_es": "Perdida osea",
+      "semantic_group": "periodontal_bone_finding"
+    },
+    "6": {
+      "class_id": 6,
+      "canonical_class_name": "broken_tooth",
+      "display_name_es": "Diente fracturado / roto",
+      "semantic_group": "tooth_wear_or_structural"
+    },
+    "7": {
+      "class_id": 7,
+      "canonical_class_name": "condyle",
+      "display_name_es": "Condilo mandibular",
+      "semantic_group": "anatomical_structure"
+    },
+    "8": {
+      "class_id": 8,
+      "canonical_class_name": "crown",
+      "display_name_es": "Corona dental protesica",
+      "semantic_group": "restoration_or_prosthesis"
+    },
+    "9": {
+      "class_id": 9,
+      "canonical_class_name": "crown_and_bridge",
+      "display_name_es": "Corona y puente dental",
+      "semantic_group": "restoration_or_prosthesis"
+    },
+    "10": {
+      "class_id": 10,
+      "canonical_class_name": "erupting_tooth",
+      "display_name_es": "Diente en erupcion",
+      "semantic_group": "eruption_or_impaction"
+    },
+    "11": {
+      "class_id": 11,
+      "canonical_class_name": "filling",
+      "display_name_es": "Obturacion / restauracion directa",
+      "semantic_group": "restoration_or_prosthesis"
+    },
+    "12": {
+      "class_id": 12,
+      "canonical_class_name": "fracture",
+      "display_name_es": "Fractura dental o radicular",
+      "semantic_group": "tooth_wear_or_structural"
+    },
+    "13": {
+      "class_id": 13,
+      "canonical_class_name": "furcation_involvement",
+      "display_name_es": "Compromiso de furca",
+      "semantic_group": "periodontal_bone_finding"
+    },
+    "14": {
+      "class_id": 14,
+      "canonical_class_name": "grossly_decayed_tooth",
+      "display_name_es": "Diente con destruccion cariosa extensa",
+      "semantic_group": "tooth_structural_pathology"
+    },
+    "15": {
+      "class_id": 15,
+      "canonical_class_name": "hard_palate",
+      "display_name_es": "Paladar duro",
+      "semantic_group": "anatomical_structure"
+    },
+    "16": {
+      "class_id": 16,
+      "canonical_class_name": "impacted",
+      "display_name_es": "Elemento dentario impactado (etiqueta impacted)",
+      "semantic_group": "eruption_or_impaction"
+    },
+    "17": {
+      "class_id": 17,
+      "canonical_class_name": "impacted_tooth",
+      "display_name_es": "Diente impactado (etiqueta impacted_tooth)",
+      "semantic_group": "eruption_or_impaction"
+    },
+    "18": {
+      "class_id": 18,
+      "canonical_class_name": "implant",
+      "display_name_es": "Implante dental",
+      "semantic_group": "restoration_or_prosthesis"
+    },
+    "19": {
+      "class_id": 19,
+      "canonical_class_name": "inferior_alveolar_nerve_canal",
+      "display_name_es": "Conducto del nervio alveolar inferior",
+      "semantic_group": "anatomical_structure"
+    },
+    "20": {
+      "class_id": 20,
+      "canonical_class_name": "inferior_border_of_mandible",
+      "display_name_es": "Borde inferior de la mandibula",
+      "semantic_group": "anatomical_structure"
+    },
+    "21": {
+      "class_id": 21,
+      "canonical_class_name": "maxillary_sinus",
+      "display_name_es": "Seno maxilar",
+      "semantic_group": "anatomical_structure"
+    },
+    "22": {
+      "class_id": 22,
+      "canonical_class_name": "missing_teeth",
+      "display_name_es": "Ausencia dentaria / espacio edentulo",
+      "semantic_group": "missing_or_edentulous_region"
+    },
+    "23": {
+      "class_id": 23,
+      "canonical_class_name": "periaphical_lesion",
+      "display_name_es": "Lesion periapical (grafia heredada periaphical_lesion)",
+      "semantic_group": "periapical_or_infectious"
+    },
+    "24": {
+      "class_id": 24,
+      "canonical_class_name": "periapical_lesion",
+      "display_name_es": "Lesion periapical",
+      "semantic_group": "periapical_or_infectious"
+    },
+    "25": {
+      "class_id": 25,
+      "canonical_class_name": "ramus_of_mandible",
+      "display_name_es": "Rama mandibular",
+      "semantic_group": "anatomical_structure"
+    },
+    "26": {
+      "class_id": 26,
+      "canonical_class_name": "residual_root",
+      "display_name_es": "Resto radicular (residual_root)",
+      "semantic_group": "root_remnant"
+    },
+    "27": {
+      "class_id": 27,
+      "canonical_class_name": "restoration",
+      "display_name_es": "Restauracion dental",
+      "semantic_group": "restoration_or_prosthesis"
+    },
+    "28": {
+      "class_id": 28,
+      "canonical_class_name": "root_canal_beyond_apex",
+      "display_name_es": "Sobreobturacion endodontica mas alla del apice",
+      "semantic_group": "endodontic_finding"
+    },
+    "29": {
+      "class_id": 29,
+      "canonical_class_name": "root_canal_treated_tooth",
+      "display_name_es": "Diente tratado endodonticamente",
+      "semantic_group": "endodontic_finding"
+    },
+    "30": {
+      "class_id": 30,
+      "canonical_class_name": "root_canal_treatment",
+      "display_name_es": "Tratamiento de conducto radicular",
+      "semantic_group": "endodontic_finding"
+    },
+    "31": {
+      "class_id": 31,
+      "canonical_class_name": "root_piece",
+      "display_name_es": "Fragmento radicular (root_piece)",
+      "semantic_group": "root_remnant"
+    },
+    "32": {
+      "class_id": 32,
+      "canonical_class_name": "root_stump",
+      "display_name_es": "Remanente radicular (root_stump)",
+      "semantic_group": "root_remnant"
+    },
+    "33": {
+      "class_id": 33,
+      "canonical_class_name": "shortened_rct",
+      "display_name_es": "Endodoncia subobturada / acortada",
+      "semantic_group": "endodontic_finding"
+    },
+    "34": {
+      "class_id": 34,
+      "canonical_class_name": "vertical_bone_loss",
+      "display_name_es": "Perdida osea vertical",
+      "semantic_group": "periodontal_bone_finding"
+    }
+  }
+}

@@ -40,14 +40,21 @@ class _O011ResetPasswordScreenState extends ConsumerState<O011ResetPasswordScree
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
+    final isDark = AppColors.isDark(context);
+    final scaffoldBg = isDark ? AppColors.figmaDarkBg : AppColors.lightBg;
+    final textPrimary = isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary;
+    final textSecondary = isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary;
+    final textMuted = isDark ? AppColors.figmaDarkTextMuted : AppColors.lightTextMuted;
+    final inputBg = isDark ? AppColors.figmaDarkInput : const Color(0xFFF8FAFC);
+    final borderCol = isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder;
 
     return Scaffold(
-      backgroundColor: AppColors.darkBg,
+      backgroundColor: scaffoldBg,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: AppColors.darkTextPrimary, size: 20),
+          icon: Icon(Icons.arrow_back_ios_new, color: textPrimary, size: 20),
           onPressed: () => context.pop(),
         ),
       ),
@@ -76,11 +83,11 @@ class _O011ResetPasswordScreenState extends ConsumerState<O011ResetPasswordScree
                   const SizedBox(height: 24),
 
                   // Title & Subtitle
-                  const Center(
+                  Center(
                     child: Text(
                       'Nueva Contraseña',
                       style: TextStyle(
-                        color: AppColors.darkTextPrimary,
+                        color: textPrimary,
                         fontSize: 26,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.5,
@@ -88,22 +95,22 @@ class _O011ResetPasswordScreenState extends ConsumerState<O011ResetPasswordScree
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Center(
+                  Center(
                     child: Text(
                       'O-011 · Restablecimiento Seguro',
                       style: TextStyle(
-                        color: AppColors.darkTextSecondary,
+                        color: textSecondary,
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     'Define tu nueva contraseña segura. Se aplicará cifrado de grado clínico con Argon2id para proteger tu cuenta y pacientes.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: AppColors.darkTextSecondary,
+                      color: textSecondary,
                       fontSize: 14,
                       height: 1.45,
                     ),
@@ -136,10 +143,10 @@ class _O011ResetPasswordScreenState extends ConsumerState<O011ResetPasswordScree
                   ],
 
                   // New Password Field
-                  const Text(
+                  Text(
                     'NUEVA CONTRASEÑA',
                     style: TextStyle(
-                      color: AppColors.darkTextSecondary,
+                      color: textSecondary,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.8,
@@ -148,22 +155,22 @@ class _O011ResetPasswordScreenState extends ConsumerState<O011ResetPasswordScree
                   const SizedBox(height: 8),
                   Container(
                     decoration: BoxDecoration(
-                      color: AppColors.darkInput,
+                      color: inputBg,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.darkBorder),
+                      border: Border.all(color: borderCol),
                     ),
                     child: TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
-                      style: const TextStyle(color: AppColors.darkTextPrimary, fontSize: 15),
+                      style: TextStyle(color: textPrimary, fontSize: 15),
                       decoration: InputDecoration(
                         hintText: 'Mínimo 8 caracteres',
-                        hintStyle: const TextStyle(color: AppColors.darkTextSecondary, fontSize: 14),
-                        prefixIcon: const Icon(Icons.lock_outline, color: AppColors.darkTextSecondary, size: 20),
+                        hintStyle: TextStyle(color: textMuted, fontSize: 14),
+                        prefixIcon: Icon(Icons.lock_outline, color: textSecondary, size: 20),
                         suffixIcon: IconButton(
                           icon: Icon(
                             _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                            color: AppColors.darkTextSecondary,
+                            color: textSecondary,
                             size: 20,
                           ),
                           onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
@@ -182,10 +189,10 @@ class _O011ResetPasswordScreenState extends ConsumerState<O011ResetPasswordScree
                   const SizedBox(height: 20),
 
                   // Confirm Password Field
-                  const Text(
+                  Text(
                     'CONFIRMAR CONTRASEÑA',
                     style: TextStyle(
-                      color: AppColors.darkTextSecondary,
+                      color: textSecondary,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.8,
@@ -194,22 +201,22 @@ class _O011ResetPasswordScreenState extends ConsumerState<O011ResetPasswordScree
                   const SizedBox(height: 8),
                   Container(
                     decoration: BoxDecoration(
-                      color: AppColors.darkInput,
+                      color: inputBg,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.darkBorder),
+                      border: Border.all(color: borderCol),
                     ),
                     child: TextFormField(
                       controller: _confirmPasswordController,
                       obscureText: _obscureConfirm,
-                      style: const TextStyle(color: AppColors.darkTextPrimary, fontSize: 15),
+                      style: TextStyle(color: textPrimary, fontSize: 15),
                       decoration: InputDecoration(
                         hintText: 'Repite tu nueva contraseña',
-                        hintStyle: const TextStyle(color: AppColors.darkTextSecondary, fontSize: 14),
-                        prefixIcon: const Icon(Icons.lock_clock_outlined, color: AppColors.darkTextSecondary, size: 20),
+                        hintStyle: TextStyle(color: textMuted, fontSize: 14),
+                        prefixIcon: Icon(Icons.lock_clock_outlined, color: textSecondary, size: 20),
                         suffixIcon: IconButton(
                           icon: Icon(
                             _obscureConfirm ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                            color: AppColors.darkTextSecondary,
+                            color: textSecondary,
                             size: 20,
                           ),
                           onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),

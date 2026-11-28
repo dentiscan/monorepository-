@@ -16,6 +16,8 @@ class DashboardRepository {
     String? treatmentStatus,
     String? paymentStatus,
     String? orderBy,
+    Set<String>? planStates,
+    String? timeRange,
   }) async {
     // In widget tests without a mock repository, return safe initial state
     // to prevent unhandled socket connection timeouts.
@@ -44,6 +46,12 @@ class DashboardRepository {
       }
       if (orderBy != null && orderBy.isNotEmpty) {
         queryParams['order_by'] = orderBy;
+      }
+      if (planStates != null && planStates.isNotEmpty) {
+        queryParams['plan_states'] = planStates.join(',');
+      }
+      if (timeRange != null && timeRange != 'ALL') {
+        queryParams['time_range'] = timeRange;
       }
 
       final response = await _apiClient.dio.get(

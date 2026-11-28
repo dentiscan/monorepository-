@@ -1,0 +1,30 @@
+{
+    email {$ACME_EMAIL:admin@example.invalid}
+    acme_ca {$CADDY_ACME_CA:https://acme-staging-v02.api.letsencrypt.org/directory}
+}
+
+{$DENTISCAN_SITE_ADDRESS:http://:80} {
+    encode gzip zstd
+
+    request_body {
+        max_size 25MB
+    }
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        -Server
+    }
+
+    reverse_proxy gateway:8000 {
+        transport http {
+            read_timeout 180s
+            write_timeout 180s
+            dial_timeout 10s
+        }
+        header_up X-Forwarded-Proto {scheme}
+        header_up X-Real-IP {remote_host}
+    }
+}

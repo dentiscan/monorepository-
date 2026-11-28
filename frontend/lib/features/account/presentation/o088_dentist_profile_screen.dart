@@ -1,15 +1,18 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/config/api_config.dart';
 import '../../../core/storage/token_storage.dart';
 import '../../appointments/data/appointment_repository.dart';
+import '../../auth/presentation/controllers/auth_controller.dart';
 import '../data/account_repository.dart';
 
 /// Pantalla Oficial de Edición de Perfil Clínico del Odontólogo
 /// Basada exactamente en el diseño Figma O-039 · Editar Perfil Clínico (Node ID: 1984:82568)
-class O088DentistProfileScreen extends StatefulWidget {
+class O088DentistProfileScreen extends ConsumerStatefulWidget {
   final AccountRepository? repository;
   final AppointmentRepository? appointmentRepository;
 
@@ -20,10 +23,10 @@ class O088DentistProfileScreen extends StatefulWidget {
   });
 
   @override
-  State<O088DentistProfileScreen> createState() => _O088DentistProfileScreenState();
+  ConsumerState<O088DentistProfileScreen> createState() => _O088DentistProfileScreenState();
 }
 
-class _O088DentistProfileScreenState extends State<O088DentistProfileScreen> {
+class _O088DentistProfileScreenState extends ConsumerState<O088DentistProfileScreen> {
   final _formKey = GlobalKey<FormState>();
   late final AccountRepository _repository;
   late final AppointmentRepository _appointmentRepository;
@@ -52,6 +55,7 @@ class _O088DentistProfileScreenState extends State<O088DentistProfileScreen> {
   String _selectedSpecialty = 'Odontología General';
   String _clinicName = '';
   String _clinicAddress = '';
+  String? _contactEmail;
   bool _phoneVisible = true;
   bool _emailVisible = true;
   bool _isLoading = true;
@@ -116,6 +120,10 @@ class _O088DentistProfileScreenState extends State<O088DentistProfileScreen> {
           _bioController.text = p['bio'] ?? '';
           _phoneVisible = p['phone_visible'] ?? true;
           _emailVisible = p['email_visible'] ?? true;
+          final dynamic rawEmail = p['email'] ?? p['contact_email'];
+          _contactEmail = (rawEmail is String && rawEmail.isNotEmpty)
+              ? rawEmail
+              : ref.read(authControllerProvider).userEmail;
 
           if (p['clinic_name'] != null && (p['clinic_name'] as String).isNotEmpty) {
             _clinicName = p['clinic_name'];
@@ -295,7 +303,7 @@ class _O088DentistProfileScreenState extends State<O088DentistProfileScreen> {
         'email_visible': _emailVisible,
       };
 
-      await _repository.updateProfile(req);
+      final updatedProfile = await _repository.updateProfile(req);
 
       // 3. Modificar contraseña si corresponde
       if (wantsPasswordChange) {
@@ -308,6 +316,30 @@ class _O088DentistProfileScreenState extends State<O088DentistProfileScreen> {
         _confirmPasswordController.clear();
       }
 
+      // 4. Sincronizar estado global con Riverpod
+      try {
+        ref.read(authControllerProvider.notifier).fetchProfile();
+      } catch (_) {}
+
+      final consolidatedData = {
+        'first_name': updatedProfile['first_name'] ?? _firstNameController.text.trim(),
+        'last_name': updatedProfile['last_name'] ?? _lastNameController.text.trim(),
+        'specialty': updatedProfile['specialty'] ?? _selectedSpecialty,
+        'clinic_name': _clinicName.isNotEmpty
+            ? _clinicName
+            : (updatedProfile['clinic_name'] ?? 'Clínica Dental DentiScan Central'),
+        'clinic_address': _clinicAddress,
+        'cop_number': _copController.text.trim(),
+        'profile_photo_url': _savedProfilePhotoUrl,
+        'bio': _bioController.text.trim(),
+        'phone': _phoneController.text.trim(),
+        'secondary_phone': _secondaryPhoneController.text.trim(),
+        'email': updatedProfile['email'] ?? _contactEmail ?? ref.read(authControllerProvider).userEmail,
+        'email_visible': _emailVisible,
+        'phone_visible': _phoneVisible,
+        'id': updatedProfile['id'] ?? '',
+      };
+
       if (mounted) {
         setState(() => _isSaving = false);
         ScaffoldMessenger.of(context).showSnackBar(
@@ -316,6 +348,10 @@ class _O088DentistProfileScreenState extends State<O088DentistProfileScreen> {
             backgroundColor: Color(0xFF0D9488),
           ),
         );
+        try {
+          // Navegar a O-127 Perfil actualizado tras confirmación de persistencia
+          context.push('/settings/profile/updated', extra: consolidatedData);
+        } catch (_) {}
       }
     } catch (e) {
       if (mounted) {
@@ -354,29 +390,36 @@ class _O088DentistProfileScreenState extends State<O088DentistProfileScreen> {
     Color? fillColor,
     bool readOnly = false,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final defaultFill = readOnly
+        ? (isDark ? const Color(0xFF1E2D42) : const Color(0xFFF1F5F9))
+        : (isDark ? AppColors.figmaDarkInput : Colors.white);
+    final borderColor = isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0);
+    final focusColor = isDark ? AppColors.figmaCyanAccent : const Color(0xFF0284C7);
+
     return InputDecoration(
       labelText: labelText,
-      labelStyle: const TextStyle(
-        color: Color(0xFF64748B),
+      labelStyle: TextStyle(
+        color: isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF64748B),
         fontSize: 13,
         fontWeight: FontWeight.w500,
       ),
       hintText: hintText,
-      hintStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 13),
+      hintStyle: TextStyle(color: isDark ? AppColors.figmaDarkTextMuted : const Color(0xFF94A3B8), fontSize: 13),
       helperText: helperText,
-      helperStyle: const TextStyle(color: Color(0xFF64748B), fontSize: 11),
+      helperStyle: TextStyle(color: isDark ? AppColors.figmaDarkTextMuted : const Color(0xFF64748B), fontSize: 11),
       filled: true,
-      fillColor: fillColor ?? (readOnly ? const Color(0xFFF1F5F9) : Colors.white),
+      fillColor: fillColor ?? defaultFill,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      prefixIcon: Icon(prefixIcon, color: const Color(0xFF94A3B8), size: 20),
+      prefixIcon: Icon(prefixIcon, color: isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF94A3B8), size: 20),
       suffixIcon: suffixIcon,
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderSide: BorderSide(color: borderColor),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF0284C7), width: 1.5),
+        borderSide: BorderSide(color: focusColor, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -417,10 +460,19 @@ class _O088DentistProfileScreenState extends State<O088DentistProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final scaffoldBg = isDark ? AppColors.figmaDarkBg : const Color(0xFFF8FAFC);
+    final cardBg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final textDark = isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF0F172A);
+    final textMuted = isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF64748B);
+    final borderColor = isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0);
+    final appBarBg = isDark ? AppColors.figmaDarkBg : Colors.white;
+    final accentCyan = isDark ? AppColors.figmaCyanAccent : const Color(0xFF0284C7);
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: scaffoldBg,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: appBarBg,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
@@ -440,31 +492,31 @@ class _O088DentistProfileScreenState extends State<O088DentistProfileScreen> {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: isDark ? const Color(0xFF1E2D42) : const Color(0xFFF1F5F9),
                   shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: borderColor),
                 ),
-                child: const Center(
+                child: Center(
                   child: Icon(
                     Icons.arrow_back_ios_new,
                     size: 16,
-                    color: Color(0xFF1E293B),
+                    color: textDark,
                   ),
                 ),
               ),
             ),
           ),
         ),
-        title: const Text(
+        title: Text(
           'Editar Perfil Clínico',
           style: TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 17,
-            color: Color(0xFF0F172A),
+            color: textDark,
           ),
         ),
-        shape: const Border(
-          bottom: BorderSide(color: Color(0xFFE2E8F0), width: 1.0),
+        shape: Border(
+          bottom: BorderSide(color: borderColor, width: 1.0),
         ),
       ),
       body: _isLoading
@@ -477,7 +529,7 @@ class _O088DentistProfileScreenState extends State<O088DentistProfileScreen> {
                   // 1. ZONA SUPERIOR BLANCA: FOTOGRAFÍA CIRCULAR Y SUBIR FOTO (Figma O-039)
                   Container(
                     width: double.infinity,
-                    color: Colors.white,
+                    color: cardBg,
                     padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
                     child: Column(
                       children: [
@@ -491,9 +543,9 @@ class _O088DentistProfileScreenState extends State<O088DentistProfileScreen> {
                                 height: 96,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: const Color(0xFFF1F5F9),
+                                  color: isDark ? const Color(0xFF1E2D42) : const Color(0xFFF1F5F9),
                                   border: Border.all(
-                                    color: const Color(0xFFCBD5E1),
+                                    color: borderColor,
                                     width: 2.5,
                                   ),
                                 ),
@@ -520,9 +572,9 @@ class _O088DentistProfileScreenState extends State<O088DentistProfileScreen> {
                                 child: Container(
                                   padding: const EdgeInsets.all(7),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF0F172A),
+                                    color: accentCyan,
                                     shape: BoxShape.circle,
-                                    border: Border.all(color: Colors.white, width: 2),
+                                    border: Border.all(color: cardBg, width: 2),
                                   ),
                                   child: const Icon(
                                     Icons.camera_alt,
@@ -539,12 +591,12 @@ class _O088DentistProfileScreenState extends State<O088DentistProfileScreen> {
                           key: const Key('upload_photo_button'),
                           onTap: _pickProfilePhoto,
                           borderRadius: BorderRadius.circular(8),
-                          child: const Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                             child: Text(
                               'Subir nueva foto',
                               style: TextStyle(
-                                color: Color(0xFF0284C7),
+                                color: accentCyan,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 14,
                               ),
@@ -554,7 +606,7 @@ class _O088DentistProfileScreenState extends State<O088DentistProfileScreen> {
                       ],
                     ),
                   ),
-                  Container(height: 1, color: const Color(0xFFE2E8F0)),
+                  Container(height: 1, color: borderColor),
 
                   // 2. CUERPO CON TARJETAS BLANCAS SEGÚN FIGMA O-039
                   Padding(
@@ -569,9 +621,9 @@ class _O088DentistProfileScreenState extends State<O088DentistProfileScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: cardBg,
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              border: Border.all(color: borderColor),
                             ),
                             child: Row(
                               children: [
@@ -579,12 +631,12 @@ class _O088DentistProfileScreenState extends State<O088DentistProfileScreen> {
                                   width: 44,
                                   height: 44,
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFE0F2FE),
+                                    color: accentCyan.withValues(alpha: 0.15),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
-                                  child: const Icon(
+                                  child: Icon(
                                     Icons.medical_services_outlined,
-                                    color: Color(0xFF0284C7),
+                                    color: accentCyan,
                                     size: 24,
                                   ),
                                 ),
@@ -600,19 +652,19 @@ class _O088DentistProfileScreenState extends State<O088DentistProfileScreen> {
                                           final full = '$fn $ln'.trim();
                                           return full.isNotEmpty ? 'Dr(a). $full' : 'Dr(a). Valentin Paredes';
                                         }(),
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontWeight: FontWeight.bold,
                                           fontSize: 15,
-                                          color: Color(0xFF0F172A),
+                                          color: textDark,
                                         ),
                                       ),
                                       const SizedBox(height: 3),
                                       Text(
                                         'Colegiatura: COP ${_copController.text} • $_selectedSpecialty',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w500,
-                                          color: Color(0xFF64748B),
+                                          color: textMuted,
                                         ),
                                       ),
                                     ],
@@ -813,6 +865,7 @@ class _O088DentistProfileScreenState extends State<O088DentistProfileScreen> {
                           TextFormField(
                             controller: _phoneController,
                             keyboardType: TextInputType.phone,
+                            onChanged: (_) => setState(() {}),
                             decoration: _buildInputDecoration(
                               labelText: 'Teléfono Principal',
                               prefixIcon: Icons.phone_outlined,
@@ -855,6 +908,7 @@ class _O088DentistProfileScreenState extends State<O088DentistProfileScreen> {
                               child: Column(
                               children: [
                                 SwitchListTile(
+                                  key: const Key('phone_visible_switch'),
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                                   title: const Text(
                                     'Mostrar Teléfono a Pacientes',
@@ -864,9 +918,20 @@ class _O088DentistProfileScreenState extends State<O088DentistProfileScreen> {
                                       color: Color(0xFF0F172A),
                                     ),
                                   ),
-                                  subtitle: const Text(
-                                    'Permite contacto directo para consultas y citas',
-                                    style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                                  subtitle: Text(
+                                    () {
+                                      final phone = _phoneController.text.trim();
+                                      if (phone.isNotEmpty) {
+                                        return _phoneVisible
+                                            ? 'Visible para pacientes: $phone'
+                                            : 'Oculto: tu teléfono ($phone) no será visible para pacientes';
+                                      }
+                                      return 'Permite contacto directo para consultas y citas';
+                                    }(),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: _phoneVisible ? const Color(0xFF0D9488) : const Color(0xFF64748B),
+                                    ),
                                   ),
                                   value: _phoneVisible,
                                   onChanged: (v) => setState(() => _phoneVisible = v),
@@ -880,6 +945,7 @@ class _O088DentistProfileScreenState extends State<O088DentistProfileScreen> {
                                   color: Color(0xFFF1F5F9),
                                 ),
                                 SwitchListTile(
+                                  key: const Key('email_visible_switch'),
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                                   title: const Text(
                                     'Mostrar Correo a Pacientes',
@@ -889,9 +955,22 @@ class _O088DentistProfileScreenState extends State<O088DentistProfileScreen> {
                                       color: Color(0xFF0F172A),
                                     ),
                                   ),
-                                  subtitle: const Text(
-                                    'Visible en ficha de clínica y comprobantes electrónicos',
-                                    style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                                  subtitle: Text(
+                                    () {
+                                      final email = (_contactEmail?.isNotEmpty == true)
+                                          ? _contactEmail!
+                                          : (ref.read(authControllerProvider).userEmail ?? '');
+                                      if (email.isNotEmpty) {
+                                        return _emailVisible
+                                            ? 'Visible para pacientes: $email (correo de tu cuenta)'
+                                            : 'Oculto: tu correo de cuenta ($email) no será visible para pacientes';
+                                      }
+                                      return 'Visible en ficha de clínica y comprobantes electrónicos';
+                                    }(),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: _emailVisible ? const Color(0xFF0D9488) : const Color(0xFF64748B),
+                                    ),
                                   ),
                                   value: _emailVisible,
                                   onChanged: (v) => setState(() => _emailVisible = v),
@@ -1014,7 +1093,8 @@ class _O088DentistProfileScreenState extends State<O088DentistProfileScreen> {
       bottomNavigationBar: Container(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: cardBg,
+          border: Border(top: BorderSide(color: borderColor)),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.05),
@@ -1048,7 +1128,7 @@ class _O088DentistProfileScreenState extends State<O088DentistProfileScreen> {
                 ),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0F172A), // Dark navy Figma O-039
+                backgroundColor: isDark ? AppColors.figmaPurpleButton : const Color(0xFF0F172A),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 elevation: 0,
               ),

@@ -1,0 +1,101 @@
+{
+  "catalog_version": "1.1.0",
+  "component": "YOLO11-Findings",
+  "non_error_outcomes": {
+    "OK_WITH_DETECTIONS": "Inferencia ejecutada correctamente; todas las detecciones originales pasaron la validacion geometrica.",
+    "OK_PARTIAL_DETECTIONS": "Inferencia ejecutada correctamente con resultado parcial: al menos 1 deteccion valida emitida y >= 1 deteccion original descartada por geometria/datos invalidos (ver provenance.discard_reasons).",
+    "OK_NO_DETECTIONS": "Inferencia valida donde el modelo no emitio ninguna deteccion original (raw_detections_count=0). NO certifica ausencia clinica de hallazgos y NUNCA se devuelve si existieron detecciones originales totalmente descartadas."
+  },
+  "errors": [
+    {
+      "error_code": "INTEGRITY_CHECK_FAILED",
+      "recommended_http_status": 500,
+      "fail_closed": true,
+      "description": "Tamano fisico o hash SHA-256 del archivo de pesos best.pt no coincide con 20530084 B / 68ffd63c... o el archivo es inaccesible."
+    },
+    {
+      "error_code": "MODEL_NOT_LOADED",
+      "recommended_http_status": 503,
+      "fail_closed": true,
+      "description": "Se solicito inferencia cuando el adaptador aun no cargo el checkpoint en memoria."
+    },
+    {
+      "error_code": "MODEL_LOAD_FAILED",
+      "recommended_http_status": 500,
+      "fail_closed": true,
+      "description": "Fallo al deserializar el checkpoint o incompatibilidad de dependencias."
+    },
+    {
+      "error_code": "CONFIG_MISSING",
+      "recommended_http_status": 500,
+      "fail_closed": true,
+      "description": "Falta algun archivo obligatorio de configuracion, catalogo de 35 clases o esquema JSON."
+    },
+    {
+      "error_code": "CONFIG_INVALID",
+      "recommended_http_status": 500,
+      "fail_closed": true,
+      "description": "El archivo de configuracion contiene parametros faltantes o politicas prohibidas."
+    },
+    {
+      "error_code": "IMAGE_NOT_FOUND",
+      "recommended_http_status": 400,
+      "fail_closed": true,
+      "description": "La ruta de imagen proporcionada no existe o no apunta a un archivo legible."
+    },
+    {
+      "error_code": "UNSUPPORTED_IMAGE_FORMAT",
+      "recommended_http_status": 415,
+      "fail_closed": true,
+      "description": "Formato o extension de archivo no permitido por el adaptador."
+    },
+    {
+      "error_code": "INVALID_INPUT",
+      "recommended_http_status": 422,
+      "fail_closed": true,
+      "description": "Imagen corrupta, dimensiones fuera de rango [16, 12000], NaN/Inf, image_id invalido o umbrales fuera de rango."
+    },
+    {
+      "error_code": "DEVICE_UNAVAILABLE",
+      "recommended_http_status": 503,
+      "fail_closed": true,
+      "description": "Dispositivo no permitido o CUDA solicitado cuando no esta disponible."
+    },
+    {
+      "error_code": "DEVICE_MISMATCH",
+      "recommended_http_status": 409,
+      "fail_closed": true,
+      "description": "La solicitud pide un dispositivo distinto al dispositivo asignado a esta instancia (poliza ONE_INSTANCE_PER_DEVICE)."
+    },
+    {
+      "error_code": "PRECISION_NOT_SUPPORTED",
+      "recommended_http_status": 422,
+      "fail_closed": true,
+      "description": "Precision FP16 (half=True) solicitada en un dispositivo que no la admite fail-closed (ej. CPU)."
+    },
+    {
+      "error_code": "BOX_MASK_ALIGNMENT_ERROR",
+      "recommended_http_status": 500,
+      "fail_closed": true,
+      "description": "Desalineacion 1:1 detectada antes de zip() entre cantidad/cardinalidad de cajas, IDs, scores y mascaras."
+    },
+    {
+      "error_code": "ALL_DETECTIONS_DISCARDED",
+      "recommended_http_status": 500,
+      "fail_closed": true,
+      "description": "Existieron detecciones originales (raw_detections_count > 0) pero el 100% fue descartado por geometria o datos invalidos. Prohibido degradar silenciosamente a OK_NO_DETECTIONS."
+    },
+    {
+      "error_code": "INFERENCE_ERROR",
+      "recommended_http_status": 500,
+      "fail_closed": true,
+      "description": "Fallo en ejecucion del motor de inferencia, discrepancia dispositivo/precision o inconsistencia de orig_shape."
+    },
+    {
+      "error_code": "SCHEMA_VALIDATION_ERROR",
+      "recommended_http_status": 500,
+      "fail_closed": true,
+      "description": "La salida producida viola contrato_salida_v1_1.schema.json."
+    }
+  ]
+}

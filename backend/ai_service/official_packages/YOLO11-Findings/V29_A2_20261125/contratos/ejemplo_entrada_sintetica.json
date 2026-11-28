@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.1.0",
+  "synthetic_example": true,
+  "image_id": "SYNTHETIC_EXAMPLE_INPUT_V1_1_001",
+  "image_format": "png",
+  "expected_dimensions_px": {
+    "width": 1280,
+    "height": 640
+  },
+  "inference_options": {
+    "imgsz": 640,
+    "confidence_threshold": 0.30,
+    "iou_nms": 0.70,
+    "max_det": 300,
+    "device": "cpu",
+    "half": false,
+    "retina_masks": false,
+    "agnostic_nms": false
+  }
+}

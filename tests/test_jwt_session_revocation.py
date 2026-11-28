@@ -1,4 +1,4 @@
-"""Automated test suite for immediate JWT access token and refresh token revocation.
+"""Automated test suite for immediate JWT access token and refresh token revocation. (Migrated to QA Stack)
 
 Verifies:
 1. Access token is valid and accepted by protected endpoints before revocation.
@@ -8,12 +8,23 @@ Verifies:
 5. Rotated refresh tokens can be exchanged successfully.
 """
 
+import os
 import uuid
 import pytest
 import httpx
 import subprocess
 
-GATEWAY_BASE_URL = "http://localhost:8000"
+from tests.qa_safety_guard import (
+    verify_gateway_url,
+    verify_environment_flag,
+    clean_qa_user,
+    QA_CONTAINER,
+    QA_DB_NAME
+)
+
+GATEWAY_BASE_URL = os.getenv("GATEWAY_TEST_URL", "http://localhost:8005")
+verify_environment_flag()
+verify_gateway_url(GATEWAY_BASE_URL)
 
 
 @pytest.fixture
@@ -24,7 +35,7 @@ def test_client():
 
 @pytest.fixture
 def ephemeral_patient_user(test_client):
-    """Creates a temporary patient user for revocation tests without altering audit accounts."""
+    """Creates a temporary patient user for revocation tests and cleans it up from QA DB."""
     uid = uuid.uuid4().hex[:8]
     email = f"patient.revoc.{uid}@example.com"
     password = f"P@ssw0rd{uid.capitalize()}!"
@@ -39,13 +50,16 @@ def ephemeral_patient_user(test_client):
     resp = test_client.post("/api/v1/registration/patient", json=payload)
     assert resp.status_code == 201, f"Failed to register test patient: {resp.text}"
     data = resp.json()
-    return {
-        "email": email,
-        "password": password,
-        "user_id": data["user_id"],
-        "access_token": data["access_token"],
-        "refresh_token": data["refresh_token"],
-    }
+    try:
+        yield {
+            "email": email,
+            "password": password,
+            "user_id": data["user_id"],
+            "access_token": data["access_token"],
+            "refresh_token": data["refresh_token"],
+        }
+    finally:
+        clean_qa_user(email)
 
 
 def test_01_access_token_valid_before_revocation(test_client, ephemeral_patient_user):
@@ -139,59 +153,62 @@ def test_05_revocation_on_password_reset_flow(test_client):
     orig_pass = f"OrigPass{uid}#1"
     new_pass = f"NewPass{uid}#2"
 
-    # 1. Register user
-    reg_resp = test_client.post("/api/v1/registration/patient", json={
-        "email": email,
-        "password": orig_pass,
-        "full_name": f"User Reset {uid}",
-        "phone": "+51987654321",
-        "consent_accepted": True,
-        "consent_version": "1.0",
-    })
-    assert reg_resp.status_code == 201
-    old_access_token = reg_resp.json()["access_token"]
-    old_refresh_token = reg_resp.json()["refresh_token"]
+    try:
+        # 1. Register user
+        reg_resp = test_client.post("/api/v1/registration/patient", json={
+            "email": email,
+            "password": orig_pass,
+            "full_name": f"User Reset {uid}",
+            "phone": "+51987654321",
+            "consent_accepted": True,
+            "consent_version": "1.0",
+        })
+        assert reg_resp.status_code == 201
+        old_access_token = reg_resp.json()["access_token"]
+        old_refresh_token = reg_resp.json()["refresh_token"]
 
-    # Confirm old access token works
-    assert test_client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {old_access_token}"}).status_code == 200
+        # Confirm old access token works
+        assert test_client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {old_access_token}"}).status_code == 200
 
-    # 2. Execute password reset flow
-    forgot_resp = test_client.post("/api/v1/auth/forgot-password", json={"email": email})
-    assert forgot_resp.status_code == 200
-    otp = forgot_resp.json().get("dev_otp")
-    if not otp:
-        # Fetch OTP directly from DB in case dev_otp is omitted
-        db_otp = subprocess.run(
-            ["docker", "exec", "-i", "dentiscan-postgres", "psql", "-U", "dentiscan_admin", "-d", "dentiscan_db", "-t", "-A", "-c",
-             f"SELECT otp_code_dev FROM identity_schema.password_reset_otps WHERE email = '{email}' AND is_used = false ORDER BY created_at DESC LIMIT 1;"],
-            capture_output=True, text=True
-        )
-        otp = db_otp.stdout.strip()
+        # 2. Execute password reset flow
+        forgot_resp = test_client.post("/api/v1/auth/forgot-password", json={"email": email})
+        assert forgot_resp.status_code == 200
+        otp = forgot_resp.json().get("dev_otp")
+        if not otp:
+            # Fetch OTP directly from QA DB in case dev_otp is omitted
+            db_otp = subprocess.run(
+                ["docker", "exec", "-i", QA_CONTAINER, "psql", "-U", "dentiscan_test_admin", "-d", QA_DB_NAME, "-t", "-A", "-c",
+                 f"SELECT otp_code_dev FROM identity_schema.password_reset_otps WHERE email = '{email}' AND is_used = false ORDER BY created_at DESC LIMIT 1;"],
+                capture_output=True, text=True
+            )
+            otp = db_otp.stdout.strip()
 
-    verify_otp_resp = test_client.post("/api/v1/auth/verify-otp", json={"email": email, "otp": otp})
-    assert verify_otp_resp.status_code == 200
-    reset_token = verify_otp_resp.json()["reset_token"]
+        verify_otp_resp = test_client.post("/api/v1/auth/verify-otp", json={"email": email, "otp": otp})
+        assert verify_otp_resp.status_code == 200
+        reset_token = verify_otp_resp.json()["reset_token"]
 
-    reset_resp = test_client.post("/api/v1/auth/reset-password", json={
-        "email": email,
-        "reset_token": reset_token,
-        "new_password": new_pass,
-    })
-    assert reset_resp.status_code == 200
+        reset_resp = test_client.post("/api/v1/auth/reset-password", json={
+            "email": email,
+            "reset_token": reset_token,
+            "new_password": new_pass,
+        })
+        assert reset_resp.status_code == 200
 
-    # 3. Assert old access token is REJECTED
-    old_token_check = test_client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {old_access_token}"})
-    assert old_token_check.status_code == 401
+        # 3. Assert old access token is REJECTED
+        old_token_check = test_client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {old_access_token}"})
+        assert old_token_check.status_code == 401
 
-    # 4. Assert old refresh token is REJECTED
-    old_refresh_check = test_client.post("/api/v1/auth/refresh", json={"refresh_token": old_refresh_token})
-    assert old_refresh_check.status_code == 401
+        # 4. Assert old refresh token is REJECTED
+        old_refresh_check = test_client.post("/api/v1/auth/refresh", json={"refresh_token": old_refresh_token})
+        assert old_refresh_check.status_code == 401
 
-    # 5. Assert login with old password fails
-    assert test_client.post("/api/v1/auth/login", json={"email": email, "password": orig_pass}).status_code == 401
+        # 5. Assert login with old password fails
+        assert test_client.post("/api/v1/auth/login", json={"email": email, "password": orig_pass}).status_code == 401
 
-    # 6. Assert login with new password succeeds and new access token works
-    login_new = test_client.post("/api/v1/auth/login", json={"email": email, "password": new_pass})
-    assert login_new.status_code == 200
-    new_access = login_new.json()["access_token"]
-    assert test_client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {new_access}"}).status_code == 200
+        # 6. Assert login with new password succeeds and new access token works
+        login_new = test_client.post("/api/v1/auth/login", json={"email": email, "password": new_pass})
+        assert login_new.status_code == 200
+        new_access = login_new.json()["access_token"]
+        assert test_client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {new_access}"}).status_code == 200
+    finally:
+        clean_qa_user(email)

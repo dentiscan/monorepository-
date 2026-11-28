@@ -1,0 +1,14 @@
+# Dependencias oficiales para el adaptador de inferencia YOLO11-Caries
+# DentiScan - VERSION_FINAL_A0_20261121
+
+# Core Deep Learning & Computer Vision
+ultralytics==8.4.215
+torch>=2.0.0
+numpy>=1.24.0
+Pillow>=9.5.0
+
+# Validación de contratos y utilidades
+jsonschema>=4.17.0
+
+# Pruebas unitarias y de integración
+pytest>=7.0.0

@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/config/api_config.dart';
 
 class AppointmentModel {
@@ -18,6 +19,11 @@ class AppointmentModel {
   final String? reason;
   final String? notes;
   final String? cancellationReason;
+  final String? clinicalTag;
+  final String? clinicalTagType;
+  final String? statusTag;
+  final List<String>? procedureNames;
+  final String? appointmentCategory;
   final String? createdAt;
   final String? updatedAt;
 
@@ -35,6 +41,11 @@ class AppointmentModel {
     this.reason,
     this.notes,
     this.cancellationReason,
+    this.clinicalTag,
+    this.clinicalTagType,
+    this.statusTag,
+    this.procedureNames,
+    this.appointmentCategory,
     this.createdAt,
     this.updatedAt,
   });
@@ -54,9 +65,87 @@ class AppointmentModel {
       reason: json['reason']?.toString(),
       notes: json['notes']?.toString(),
       cancellationReason: json['cancellation_reason']?.toString(),
+      clinicalTag: json['clinical_tag']?.toString(),
+      clinicalTagType: json['clinical_tag_type']?.toString(),
+      statusTag: json['status_tag']?.toString() ?? json['status']?.toString(),
+      procedureNames: json['procedure_names'] is List
+          ? (json['procedure_names'] as List).map((e) => e.toString()).toList()
+          : null,
+      appointmentCategory: json['appointment_category']?.toString(),
       createdAt: json['created_at']?.toString(),
       updatedAt: json['updated_at']?.toString(),
     );
+  }
+
+  String get displayCategory {
+    if (appointmentCategory != null && appointmentCategory!.trim().isNotEmpty) {
+      return appointmentCategory!.trim().toUpperCase();
+    }
+    final ctt = (clinicalTagType ?? '').toUpperCase().trim();
+    final ct = (clinicalTag ?? '').toUpperCase().trim();
+    if (ctt == 'FIRST_CONSULTATION' || ct == 'PRIMERA CONSULTA') {
+      return 'FIRST_CONSULTATION';
+    }
+    if (ctt == 'XRAY_REVIEW' || ctt == 'DIAGNOSIS' || ct.contains('X-RAY') || ct.contains('DIAGNÓSTICO') || ct.contains('DIAGNOSTICO')) {
+      return 'XRAY_DIAGNOSIS';
+    }
+    if (ct == 'LIMPIEZA' || ct == 'PROFILAXIS' || ct == 'MANTENIMIENTO' || ct == 'DESTARTAJE') {
+      return 'MAINTENANCE_CLEANING';
+    }
+    if (ctt == 'PROCEDURES' || ctt == 'TREATMENT') {
+      return 'PROCEDURES';
+    }
+    return 'OTHER';
+  }
+
+  String get displayClinicalTag {
+    if (clinicalTag != null && clinicalTag!.trim().isNotEmpty) {
+      return clinicalTag!.trim().toUpperCase();
+    }
+    final r = (reason ?? '').toUpperCase().trim();
+    if (r.contains('RADIO') || r.contains('RAYOS') || r.contains('X-RAY')) {
+      return 'REVISIÓN X-RAY';
+    }
+    if (r.contains('DIAGNÓSTICO') || r.contains('DIAGNOSTICO')) {
+      return 'DIAGNÓSTICO';
+    }
+    if (r.contains('ENDODONCIA')) {
+      return 'ENDODONCIA';
+    }
+    if (r.contains('LIMPIEZA') || r.contains('PROFILAXIS')) {
+      return 'LIMPIEZA';
+    }
+    if (r.contains('RESINA')) {
+      return 'RESINA SIMPLE';
+    }
+    if (r.contains('EXTRACCI')) {
+      return 'EXTRACCIÓN SIMPLE';
+    }
+    if (r.contains('PROCEDIMIENTO')) {
+      return 'PROCEDIMIENTOS';
+    }
+    return r.isNotEmpty ? r : (appointmentType.isNotEmpty ? appointmentType.toUpperCase() : 'CONSULTA');
+  }
+
+  String get displayStatusTag {
+    final s = (statusTag ?? status).toUpperCase().trim();
+    if (s == 'CONFIRMED') return 'CONFIRMADA';
+    if (s == 'CANCELLED') return 'CANCELADA';
+    if (s == 'SCHEDULED') return 'PROGRAMADA';
+    return s;
+  }
+
+  int get durationMinutes {
+    try {
+      final sParts = startTime.split(':');
+      final eParts = endTime.split(':');
+      final sMins = int.parse(sParts[0]) * 60 + int.parse(sParts[1]);
+      final eMins = int.parse(eParts[0]) * 60 + int.parse(eParts[1]);
+      final diff = eMins - sMins;
+      return diff > 0 ? diff : 30;
+    } catch (_) {
+      return 30;
+    }
   }
 
   Map<String, dynamic> toJson() {
@@ -276,11 +365,20 @@ class AppointmentRepository {
     isActive: true,
     schedules: [
       ClinicScheduleItem(dayOfWeek: 1, intervalIndex: 1, openingTime: '08:00:00', closingTime: '13:00:00'),
-      ClinicScheduleItem(dayOfWeek: 1, intervalIndex: 2, openingTime: '15:00:00', closingTime: '20:00:00'),
-      ClinicScheduleItem(dayOfWeek: 2, intervalIndex: 1, openingTime: '08:00:00', closingTime: '18:00:00'),
+      ClinicScheduleItem(dayOfWeek: 1, intervalIndex: 2, openingTime: '14:00:00', closingTime: '18:00:00'),
+      ClinicScheduleItem(dayOfWeek: 2, intervalIndex: 1, openingTime: '08:00:00', closingTime: '13:00:00'),
+      ClinicScheduleItem(dayOfWeek: 2, intervalIndex: 2, openingTime: '14:00:00', closingTime: '18:00:00'),
+      ClinicScheduleItem(dayOfWeek: 3, intervalIndex: 1, openingTime: '08:00:00', closingTime: '13:00:00'),
+      ClinicScheduleItem(dayOfWeek: 3, intervalIndex: 2, openingTime: '14:00:00', closingTime: '18:00:00'),
+      ClinicScheduleItem(dayOfWeek: 4, intervalIndex: 1, openingTime: '08:00:00', closingTime: '13:00:00'),
+      ClinicScheduleItem(dayOfWeek: 4, intervalIndex: 2, openingTime: '14:00:00', closingTime: '18:00:00'),
+      ClinicScheduleItem(dayOfWeek: 5, intervalIndex: 1, openingTime: '08:00:00', closingTime: '13:00:00'),
+      ClinicScheduleItem(dayOfWeek: 5, intervalIndex: 2, openingTime: '14:00:00', closingTime: '18:00:00'),
+      ClinicScheduleItem(dayOfWeek: 6, intervalIndex: 1, openingTime: '08:00:00', closingTime: '13:00:00'),
       ClinicScheduleItem(dayOfWeek: 7, intervalIndex: 1, isClosed: true),
     ],
     specialSchedules: [
+      ClinicSpecialScheduleItem(specificDate: '2026-11-20', reason: 'Mantenimiento de Unidades Dentales', isClosed: true),
       ClinicSpecialScheduleItem(specificDate: '2026-12-25', reason: 'Navidad', isClosed: true),
     ],
   );
@@ -304,7 +402,63 @@ class AppointmentRepository {
     String? timeBlock,
   }) async {
     if (_isTest) {
-      var filtered = List<AppointmentModel>.from(_mockAppointments);
+      final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+      var allMocks = List<AppointmentModel>.from(_mockAppointments);
+      if (!allMocks.any((a) => a.appointmentDate == today)) {
+        allMocks.addAll([
+          AppointmentModel(
+            id: 'app-today-001',
+            clinicId: 'clinic-001',
+            patientId: 'pat-001',
+            patientName: 'Carlos Benítez',
+            appointmentDate: today,
+            startTime: '09:00:00',
+            endTime: '10:00:00',
+            appointmentType: 'EVALUACION',
+            status: 'PROGRAMADA',
+            reason: 'Evaluación de dolor leve',
+            notes: 'Primera visita diagnóstica',
+            clinicalTag: 'PRIMERA CONSULTA',
+            clinicalTagType: 'FIRST_CONSULTATION',
+            statusTag: 'PROGRAMADA',
+            appointmentCategory: 'FIRST_CONSULTATION',
+          ),
+          AppointmentModel(
+            id: 'app-today-002',
+            clinicId: 'clinic-001',
+            patientId: 'pat-002',
+            patientName: 'Elena Rosales',
+            appointmentDate: today,
+            startTime: '15:00:00',
+            endTime: '16:00:00',
+            appointmentType: 'TRATAMIENTO',
+            status: 'CONFIRMADA',
+            reason: 'Curación con resina compuesta',
+            notes: 'Pieza 16 Oclusal',
+            clinicalTag: 'RESINA SIMPLE',
+            clinicalTagType: 'TREATMENT',
+            statusTag: 'CONFIRMADA',
+            appointmentCategory: 'PROCEDURES',
+          ),
+          AppointmentModel(
+            id: 'app-today-003',
+            clinicId: 'clinic-001',
+            patientId: 'pat-003',
+            patientName: 'Mauricio Solano',
+            appointmentDate: today,
+            startTime: '19:30:00',
+            endTime: '20:30:00',
+            appointmentType: 'CONTROL',
+            status: 'PROGRAMADA',
+            reason: 'Control semestral',
+            clinicalTag: 'CONTROL',
+            clinicalTagType: 'REASON',
+            statusTag: 'PROGRAMADA',
+            appointmentCategory: 'OTHER',
+          ),
+        ]);
+      }
+      var filtered = allMocks;
       if (appointmentDate != null) {
         filtered = filtered.where((a) => a.appointmentDate == appointmentDate).toList();
       }
@@ -312,7 +466,20 @@ class AppointmentRepository {
         filtered = filtered.where((a) => a.status.toUpperCase() == status.toUpperCase()).toList();
       }
       if (appointmentType != null && appointmentType.isNotEmpty) {
-        filtered = filtered.where((a) => a.appointmentType.toUpperCase() == appointmentType.toUpperCase()).toList();
+        final at = appointmentType.toUpperCase().trim();
+        filtered = filtered.where((a) {
+          final cat = a.displayCategory;
+          if (at == 'FIRST_CONSULTATION' || at == 'PRIMERA_CONSULTA' || at == 'PRIMERA CONSULTA') {
+            return cat == 'FIRST_CONSULTATION';
+          } else if (at == 'XRAY_DIAGNOSIS' || at == 'REVISION_XRAY_DIAGNOSTICO') {
+            return cat == 'XRAY_DIAGNOSIS';
+          } else if (at == 'PROCEDURES' || at == 'PROCEDIMIENTOS') {
+            return cat == 'PROCEDURES';
+          } else if (at == 'MAINTENANCE_CLEANING' || at == 'MANTENIMIENTO_LIMPIEZA') {
+            return cat == 'MAINTENANCE_CLEANING';
+          }
+          return a.appointmentType.toUpperCase() == at;
+        }).toList();
       }
       if (timeBlock != null && timeBlock.isNotEmpty) {
         final tb = timeBlock.toUpperCase();
@@ -392,6 +559,9 @@ class AppointmentRepository {
         notes: notes,
       );
       _mockAppointments.add(newApp);
+      if (reason != null && reason.trim().isNotEmpty) {
+        _mockLearnedReasons.add(reason.trim());
+      }
       return newApp;
     }
 
@@ -541,6 +711,57 @@ class AppointmentRepository {
     throw Exception('Error al actualizar estado de la cita: ${response.statusCode}');
   }
 
+  Future<AppointmentModel> confirmAppointment({
+    required String appointmentId,
+  }) async {
+    if (_isTest) {
+      final index = _mockAppointments.indexWhere((a) => a.id == appointmentId);
+      if (index >= 0) {
+        final updated = AppointmentModel(
+          id: appointmentId,
+          clinicId: _mockAppointments[index].clinicId,
+          patientId: _mockAppointments[index].patientId,
+          patientName: _mockAppointments[index].patientName,
+          appointmentDate: _mockAppointments[index].appointmentDate,
+          startTime: _mockAppointments[index].startTime,
+          endTime: _mockAppointments[index].endTime,
+          appointmentType: _mockAppointments[index].appointmentType,
+          status: 'CONFIRMADA',
+          reason: _mockAppointments[index].reason,
+          notes: _mockAppointments[index].notes,
+        );
+        _mockAppointments[index] = updated;
+        return updated;
+      } else {
+        final updated = AppointmentModel(
+          id: appointmentId,
+          clinicId: 'clinic-001',
+          patientId: 'pat-001',
+          patientName: 'Carlos Auditor QA',
+          appointmentDate: '2026-11-12',
+          startTime: '10:00:00',
+          endTime: '10:45:00',
+          appointmentType: 'EVALUACION',
+          status: 'CONFIRMADA',
+          reason: 'Tratamiento restaurador',
+        );
+        _mockAppointments.add(updated);
+        return updated;
+      }
+    }
+
+    final token = await _getToken();
+    final response = await _dio.post(
+      ApiConfig.appointmentConfirm(appointmentId),
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      return AppointmentModel.fromJson(response.data as Map<String, dynamic>);
+    }
+    throw Exception('Error al confirmar la cita: ${response.statusCode}');
+  }
+
   Future<ClinicDetailModel> getMyClinic() async {
     if (_isTest) {
       return _mockClinic;
@@ -549,6 +770,23 @@ class AppointmentRepository {
     final token = await _getToken();
     final response = await _dio.get(
       ApiConfig.myClinicSettings,
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+
+    if (response.statusCode == 200) {
+      return ClinicDetailModel.fromJson(response.data as Map<String, dynamic>);
+    }
+    throw Exception('Error al cargar datos de clínica: ${response.statusCode}');
+  }
+
+  Future<ClinicDetailModel> getClinicById(String clinicId) async {
+    if (_isTest) {
+      return _mockClinic;
+    }
+
+    final token = await _getToken();
+    final response = await _dio.get(
+      '${ApiConfig.baseUrl}/api/v1/clinics/$clinicId',
       options: Options(headers: {'Authorization': 'Bearer $token'}),
     );
 
@@ -646,4 +884,396 @@ class AppointmentRepository {
     }
     throw Exception('Error al actualizar horarios de la clínica: ${response.statusCode}');
   }
+
+  static final List<String> _mockLearnedReasons = [];
+
+  Future<List<String>> getAppointmentReasons({String? query}) async {
+    if (_isTest) {
+      final combined = <String>[];
+      final seen = <String>{};
+      for (final r in _mockLearnedReasons) {
+        final norm = _normalizeReason(r);
+        if (seen.add(norm)) combined.add(r);
+      }
+      for (final app in _mockAppointments) {
+        if (app.reason != null && app.reason!.isNotEmpty) {
+          final norm = _normalizeReason(app.reason!);
+          if (seen.add(norm)) combined.add(app.reason!);
+        }
+      }
+      for (final base in kBaseDentalReasons) {
+        final norm = _normalizeReason(base);
+        if (seen.add(norm)) combined.add(base);
+      }
+      if (query != null && query.trim().isNotEmpty) {
+        final qNorm = _normalizeReason(query);
+        final exact = combined.where((r) => _normalizeReason(r) == qNorm).toList();
+        final prefix = combined.where((r) => _normalizeReason(r).startsWith(qNorm) && !exact.contains(r)).toList();
+        final contains = combined.where((r) => _normalizeReason(r).contains(qNorm) && !exact.contains(r) && !prefix.contains(r)).toList();
+        return [...exact, ...prefix, ...contains];
+      }
+      return combined;
+    }
+
+    try {
+      final token = await _getToken();
+      final response = await _dio.get(
+        ApiConfig.appointmentReasons,
+        queryParameters: query != null && query.isNotEmpty ? {'query': query} : null,
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+      if (response.statusCode == 200 && response.data is List) {
+        return (response.data as List).map((e) => e.toString()).toList();
+      }
+    } catch (_) {
+      // Fallback a catálogo base local si hay error de red
+    }
+
+    if (query != null && query.trim().isNotEmpty) {
+      final qNorm = _normalizeReason(query);
+      return kBaseDentalReasons.where((r) => _normalizeReason(r).contains(qNorm)).toList();
+    }
+    return kBaseDentalReasons;
+  }
+
+  Future<List<Map<String, dynamic>>> getAvailableSlots({
+    required String appointmentDate,
+    required int durationMinutes,
+    String? excludeAppointmentId,
+    ClinicDetailModel? clinic,
+  }) async {
+    final targetClinic = clinic ?? (_isTest ? _mockClinic : null);
+
+    if (_isTest && targetClinic != null) {
+      return _computeLocalAvailableSlots(
+        targetDateStr: appointmentDate,
+        durationMinutes: durationMinutes,
+        excludeAppointmentId: excludeAppointmentId,
+        clinic: targetClinic,
+        appointments: _mockAppointments,
+      );
+    }
+
+    try {
+      final token = await _getToken();
+      final queryParams = <String, dynamic>{
+        'appointment_date': appointmentDate,
+        'duration_minutes': durationMinutes,
+      };
+      if (excludeAppointmentId != null && excludeAppointmentId.isNotEmpty) {
+        queryParams['exclude_appointment_id'] = excludeAppointmentId;
+      }
+      final response = await _dio.get(
+        ApiConfig.appointmentAvailableSlots,
+        queryParameters: queryParams,
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+
+      if (response.statusCode == 200 && response.data is Map) {
+        final data = response.data as Map<String, dynamic>;
+        final rawSlots = data['available_slots'] as List<dynamic>? ?? [];
+        return rawSlots.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      }
+    } catch (_) {
+      // Fallback local
+    }
+
+    if (targetClinic != null) {
+      return _computeLocalAvailableSlots(
+        targetDateStr: appointmentDate,
+        durationMinutes: durationMinutes,
+        excludeAppointmentId: excludeAppointmentId,
+        clinic: targetClinic,
+        appointments: _mockAppointments,
+      );
+    }
+    return [];
+  }
+
+  Future<List<AppointmentModel>> getClinicBusySlots({
+    required String startDate,
+    required String endDate,
+  }) async {
+    if (_isTest) {
+      return _mockAppointments.where((a) =>
+        a.appointmentDate.compareTo(startDate) >= 0 &&
+        a.appointmentDate.compareTo(endDate) <= 0 &&
+        a.status != 'CANCELADA'
+      ).toList();
+    }
+
+    try {
+      final token = await _getToken();
+      final response = await _dio.get(
+        '${ApiConfig.baseUrl}/api/v1/appointments/clinic-busy-slots',
+        queryParameters: {
+          'start_date': startDate,
+          'end_date': endDate,
+        },
+        options: Options(headers: {'Authorization': 'Bearer $token'}),
+      );
+
+      if (response.statusCode == 200 && response.data is List) {
+        final list = response.data as List;
+        return list.map((e) {
+          final m = Map<String, dynamic>.from(e as Map);
+          return AppointmentModel(
+            id: 'busy_${m['appointment_date']}_${m['start_time']}',
+            clinicId: '',
+            patientId: '',
+            patientName: '',
+            dentistId: '',
+            appointmentDate: m['appointment_date']?.toString() ?? '',
+            startTime: m['start_time']?.toString() ?? '',
+            endTime: m['end_time']?.toString() ?? '',
+            appointmentType: 'EVALUACION',
+            status: 'CONFIRMADA',
+          );
+        }).toList();
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  static List<Map<String, dynamic>> _computeLocalAvailableSlots({
+    required String targetDateStr,
+    required int durationMinutes,
+    String? excludeAppointmentId,
+    required ClinicDetailModel clinic,
+    required List<AppointmentModel> appointments,
+  }) {
+    DateTime targetDate;
+    try {
+      targetDate = DateTime.parse(targetDateStr);
+    } catch (_) {
+      targetDate = DateTime.now();
+    }
+
+    // 1. Feriados / excepciones específicas para esta fecha
+    final intervals = <List<int>>[];
+    bool isHandledBySpecial = false;
+
+    for (final spec in clinic.specialSchedules) {
+      if (spec.specificDate == targetDateStr) {
+        isHandledBySpecial = true;
+        if (spec.isClosed) {
+          return []; // Cierre total
+        }
+        if (spec.openingTime != null && spec.closingTime != null) {
+          final op = _parseTimeToMinutes(spec.openingTime!);
+          final cl = _parseTimeToMinutes(spec.closingTime!);
+          if (op < cl) intervals.add([op, cl]);
+        }
+        break;
+      }
+    }
+
+    // 2. Horarios regulares si no hubo excepción específica para la fecha
+    if (!isHandledBySpecial) {
+      final dow = targetDate.weekday;
+      final daySchedules = clinic.schedules.where((s) => s.dayOfWeek == dow && !s.isClosed).toList();
+      if (daySchedules.isEmpty) {
+        if (clinic.schedules.isNotEmpty) return [];
+        if (dow == 7) return [];
+      }
+
+      for (final s in daySchedules) {
+        if (s.openingTime != null && s.closingTime != null) {
+          final op = _parseTimeToMinutes(s.openingTime!);
+          final cl = _parseTimeToMinutes(s.closingTime!);
+          if (op < cl) intervals.add([op, cl]);
+        }
+      }
+
+      if (intervals.isEmpty) {
+        if (dow <= 5) {
+          intervals.add([8 * 60, 13 * 60]);
+          intervals.add([14 * 60, 18 * 60]);
+        } else if (dow == 6) {
+          intervals.add([8 * 60, 13 * 60]);
+        } else {
+          return [];
+        }
+      }
+    }
+
+    final dayAppointments = appointments.where((a) =>
+      a.appointmentDate == targetDateStr &&
+      a.status != 'CANCELADA' &&
+      (excludeAppointmentId == null || a.id != excludeAppointmentId)
+    ).toList();
+
+    final now = DateTime.now();
+    final isToday = targetDate.year == now.year && targetDate.month == now.month && targetDate.day == now.day;
+    final nowMins = now.hour * 60 + now.minute;
+
+    final step = (durationMinutes % 30 != 0) ? 15 : 30;
+    final slots = <Map<String, dynamic>>[];
+
+    for (final interval in intervals) {
+      final openM = interval[0];
+      final closeM = interval[1];
+
+      int curStart = openM;
+      while (curStart + durationMinutes <= closeM) {
+        final curEnd = curStart + durationMinutes;
+
+        if (isToday && curStart <= nowMins) {
+          curStart += step;
+          continue;
+        }
+
+        final startStr = _formatMinutesToTime(curStart);
+        final endStr = _formatMinutesToTime(curEnd);
+
+        final hasOverlap = dayAppointments.any((a) {
+          final aStart = _parseTimeToMinutes(a.startTime);
+          final aEnd = _parseTimeToMinutes(a.endTime);
+          return curStart < aEnd && curEnd > aStart;
+        });
+
+        if (!hasOverlap) {
+          slots.add({
+            'start_time': startStr,
+            'end_time': endStr,
+            'duration_minutes': durationMinutes,
+            'display': '$startStr – $endStr',
+          });
+        }
+
+        curStart += step;
+      }
+    }
+
+    slots.sort((a, b) => (a['start_time'] as String).compareTo(b['start_time'] as String));
+    return slots;
+  }
+
+  static int _parseTimeToMinutes(String timeStr) {
+    final parts = timeStr.trim().split(':');
+    final h = int.tryParse(parts[0]) ?? 0;
+    final m = parts.length > 1 ? (int.tryParse(parts[1]) ?? 0) : 0;
+    return h * 60 + m;
+  }
+
+  static String _formatMinutesToTime(int totalMinutes) {
+    final h = (totalMinutes ~/ 60).toString().padLeft(2, '0');
+    final m = (totalMinutes % 60).toString().padLeft(2, '0');
+    return '$h:$m';
+  }
+
+  static String _normalizeReason(String text) {
+    var s = text.trim().toLowerCase();
+    s = s
+        .replaceAll(RegExp(r'[áàäâ]'), 'a')
+        .replaceAll(RegExp(r'[éèëê]'), 'e')
+        .replaceAll(RegExp(r'[íìïî]'), 'i')
+        .replaceAll(RegExp(r'[óòöô]'), 'o')
+        .replaceAll(RegExp(r'[úùüû]'), 'u')
+        .replaceAll(RegExp(r'[ñ]'), 'n');
+    return s.replaceAll(RegExp(r'\s+'), ' ');
+  }
 }
+
+const List<String> kBaseDentalReasons = [
+  // Evaluación y diagnóstico
+  'Primera consulta',
+  'Evaluación odontológica general',
+  'Diagnóstico dental',
+  'Revisión radiográfica',
+  'Evaluación panorámica',
+  'Evaluación de caries',
+  'Consulta de segunda opinión',
+  'Control odontológico',
+  'Evaluación preventiva',
+  // Prevención
+  'Profilaxis dental',
+  'Limpieza dental',
+  'Eliminación de sarro',
+  'Aplicación de flúor',
+  'Sellantes dentales',
+  'Educación de higiene bucal',
+  'Mantenimiento preventivo',
+  // Operatoria y restauraciones
+  'Tratamiento de caries',
+  'Resina simple',
+  'Resina compuesta',
+  'Obturación dental',
+  'Cambio de restauración',
+  'Reparación de restauración',
+  'Incrustación dental',
+  'Restauración fracturada',
+  // Endodoncia
+  'Evaluación endodóntica',
+  'Tratamiento de conducto',
+  'Endodoncia unirradicular',
+  'Endodoncia multirradicular',
+  'Retratamiento endodóntico',
+  'Control posterior a endodoncia',
+  'Dolor posterior a endodoncia',
+  // Periodoncia
+  'Evaluación periodontal',
+  'Gingivitis',
+  'Periodontitis',
+  'Raspado y alisado radicular',
+  'Control periodontal',
+  'Mantenimiento periodontal',
+  'Sangrado gingival',
+  // Cirugía y extracciones
+  'Evaluación para extracción',
+  'Extracción simple',
+  'Extracción quirúrgica',
+  'Tercer molar',
+  'Control posoperatorio',
+  'Retiro de suturas',
+  'Cirugía oral',
+  // Prótesis y rehabilitación
+  'Evaluación protésica',
+  'Corona dental',
+  'Puente dental',
+  'Prótesis removible',
+  'Prótesis fija',
+  'Ajuste de prótesis',
+  'Reparación de prótesis',
+  'Rehabilitación oral',
+  // Ortodoncia
+  'Evaluación de ortodoncia',
+  'Instalación de brackets',
+  'Control de ortodoncia',
+  'Ajuste de brackets',
+  'Alineadores',
+  'Retención',
+  'Revisión de aparato ortodóntico',
+  // Implantología
+  'Evaluación para implante',
+  'Planificación de implantes',
+  'Colocación de implante',
+  'Control de implante',
+  'Rehabilitación sobre implantes',
+  // Estética dental
+  'Blanqueamiento dental',
+  'Carillas dentales',
+  'Diseño de sonrisa',
+  'Restauración estética',
+  'Evaluación estética',
+  // Odontopediatría
+  'Evaluación odontopediátrica',
+  'Prevención infantil',
+  'Sellantes en niños',
+  'Restauraciones infantiles',
+  'Pulpotomía',
+  'Pulpectomía',
+  'Control de erupción dental',
+  // Dolor, urgencias y otras consultas
+  'Dolor dental',
+  'Sensibilidad dental',
+  'Inflamación',
+  'Absceso dental',
+  'Trauma dental',
+  'Fractura dental',
+  'Urgencia odontológica',
+  'Evaluación de ATM',
+  'Bruxismo',
+  'Revisión de lesión oral',
+  'Control de tratamiento',
+];

@@ -38,21 +38,27 @@ class DentistBottomNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final navBg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final borderCol = isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder;
+    final selectedCol = isDark ? AppColors.figmaCyanAccent : AppColors.primaryBlue;
+    final unselectedCol = isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary;
+
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: navBg,
         border: Border(
-          top: BorderSide(color: AppColors.lightBorder, width: 1.0),
+          top: BorderSide(color: borderCol, width: 1.0),
         ),
       ),
       child: BottomNavigationBar(
         currentIndex: currentIndex,
         onTap: (index) => _onItemTapped(context, index),
         type: BottomNavigationBarType.fixed,
-        backgroundColor: Colors.white,
+        backgroundColor: navBg,
         elevation: 0,
-        selectedItemColor: AppColors.primaryBlue,
-        unselectedItemColor: AppColors.lightTextSecondary,
+        selectedItemColor: selectedCol,
+        unselectedItemColor: unselectedCol,
         selectedLabelStyle: const TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.bold,

@@ -1,16 +1,29 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:frontend/core/constants/app_colors.dart';
+import 'package:frontend/core/widgets/dentiscan_avatar.dart';
 import 'package:frontend/core/widgets/dentist_bottom_nav_bar.dart';
 import 'package:frontend/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:frontend/features/dashboard/presentation/controllers/dashboard_controller.dart';
-import 'package:frontend/features/dashboard/presentation/screens/o017_dashboard_filters_modal.dart';
+import 'package:frontend/features/dashboard/presentation/screens/o014_search_filters_screen.dart';
 import 'package:frontend/features/subscriptions/presentation/o005_trial_banner_widget.dart';
+import 'package:frontend/features/subscriptions/presentation/controllers/subscription_controller.dart';
+import 'package:frontend/features/subscriptions/presentation/widgets/membership_restriction_dialog.dart';
+import 'package:frontend/features/radiographs/presentation/screens/o030_upload_radiograph_screen.dart';
+import 'package:frontend/features/radiographs/presentation/screens/o058_processing_radiograph_screen.dart';
+import 'package:frontend/features/radiographs/presentation/screens/o032_ai_panoramic_viewer_screen.dart';
+import 'package:frontend/features/communications/data/communication_repository.dart';
 
 /// Pantalla Principal del Dashboard del Odontólogo (O-005 · 1984:49495 / Variante 1984:82357)
 class O005ClinicDashboardScreen extends ConsumerStatefulWidget {
   const O005ClinicDashboardScreen({super.key});
+
+  /// O-082: Flag estático para evitar bucle de redirección.
+  /// Cuando el usuario navega desde O-082 → Dashboard (consultar historial),
+  /// este flag permite acceso en modo solo lectura sin re-redirigir a O-082.
+  static bool fromExpiredScreen = false;
 
   @override
   ConsumerState<O005ClinicDashboardScreen> createState() =>
@@ -18,59 +31,129 @@ class O005ClinicDashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _O005ClinicDashboardScreenState
-    extends ConsumerState<O005ClinicDashboardScreen> {
+    extends ConsumerState<O005ClinicDashboardScreen>
+    with WidgetsBindingObserver {
   bool _isSearching = false;
   final _searchController = TextEditingController();
+  Timer? _processingPollingTimer;
+  int _unreadNotificationsCount = 0;
+  final CommunicationRepository _commRepo = CommunicationRepository();
 
   @override
   void initState() {
     super.initState();
-    Future.microtask(() {
+    WidgetsBinding.instance.addObserver(this);
+    Future.microtask(() async {
       ref.read(authControllerProvider.notifier).fetchProfile();
       ref.read(dashboardControllerProvider.notifier).loadDashboard();
+      await ref.read(subscriptionControllerProvider.notifier).fetchStatus(force: true);
+      if (mounted) {
+        final subState = ref.read(subscriptionControllerProvider);
+        if (subState.hasData && !subState.isExpired) {
+          O005ClinicDashboardScreen.fromExpiredScreen = false;
+        }
+      }
+      _fetchUnreadNotificationsCount();
     });
+  }
+
+  Future<void> _fetchUnreadNotificationsCount() async {
+    try {
+      final res = await _commRepo.getNotifications(unreadOnly: true);
+      if (mounted) {
+        setState(() {
+          _unreadNotificationsCount = res['unread_count'] as int? ?? 0;
+        });
+      }
+    } catch (_) {
+      // Ignorar fallo de red silenciosamente
+    }
+  }
+
+  void _openNotifications() async {
+    await context.push('/notifications');
+    if (mounted) {
+      _fetchUnreadNotificationsCount();
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _processingPollingTimer?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
-  void _handleLogout() async {
-    await ref.read(authControllerProvider.notifier).logout();
-    if (mounted) {
-      context.go('/');
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.read(dashboardControllerProvider.notifier).loadDashboard(silent: true);
+      _fetchUnreadNotificationsCount();
+      // O-082: Verificar si la membresía venció mientras la app estaba en segundo plano
+      _checkSubscriptionOnResume();
     }
   }
 
-  void _openFilters() {
+  /// O-082: Verifica el estado de suscripción al resumir la app
+  void _checkSubscriptionOnResume() {
+    if (O005ClinicDashboardScreen.fromExpiredScreen) return; // Ya viene de O-082
+    final subState = ref.read(subscriptionControllerProvider);
+    if (subState.hasData) {
+      if (subState.isExpired && mounted) {
+        context.go('/subscription/expired', extra: subState.data);
+      } else if (!subState.isExpired) {
+        O005ClinicDashboardScreen.fromExpiredScreen = false;
+      }
+      return;
+    }
+    final authState = ref.read(authControllerProvider);
+    final sub = authState.userData?['subscription'] as Map<String, dynamic>?;
+    if (sub != null) {
+      final isReadOnly = sub['is_read_only'] == true;
+      final isActive = sub['is_active'] == true;
+      if (isReadOnly || !isActive) {
+        if (mounted) {
+          context.go('/subscription/expired', extra: sub);
+        }
+      }
+    }
+  }
+
+  void _syncBackgroundPolling(List<Map<String, dynamic>> rawCases) {
+    final hasProcessing = rawCases.any((c) => (c['clinical_stage'] ?? '') == 'ANALYZING_XRAY_AI');
+    if (hasProcessing) {
+      if (_processingPollingTimer == null || !_processingPollingTimer!.isActive) {
+        _processingPollingTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+          if (!mounted) return;
+          ref.read(dashboardControllerProvider.notifier).loadDashboard(silent: true);
+        });
+      }
+    } else {
+      _processingPollingTimer?.cancel();
+      _processingPollingTimer = null;
+    }
+  }
+
+  void _openFilters() async {
     final dashState = ref.read(dashboardControllerProvider);
-    O017DashboardFiltersModal.show(
-      context,
-      currentPriority: dashState.selectedPriority,
-      currentTreatmentStatus: dashState.selectedTreatmentStatus,
-      currentPaymentStatus: dashState.selectedPaymentStatus,
-      currentOrderBy: dashState.selectedOrderBy,
-      onApply: ({
-        required String priority,
-        required String treatmentStatus,
-        required String paymentStatus,
-        required String orderBy,
-      }) {
-        ref.read(dashboardControllerProvider.notifier).setFilters(
-              priority: priority,
-              treatmentStatus: treatmentStatus,
-              paymentStatus: paymentStatus,
-              orderBy: orderBy,
-            );
-      },
-      onReset: () {
-        ref.read(dashboardControllerProvider.notifier).clearFilters();
-        _searchController.clear();
-        setState(() => _isSearching = false);
-      },
+    final result = await Navigator.of(context).push<DashboardFilterResult>(
+      MaterialPageRoute(
+        builder: (ctx) => O014SearchFiltersScreen(
+          initialPriority: dashState.selectedPriority,
+          initialPlanStates: dashState.selectedPlanStates,
+          initialTimeRange: dashState.selectedTimeRange,
+        ),
+      ),
     );
+
+    if (result != null) {
+      ref.read(dashboardControllerProvider.notifier).setAdvancedFilters(
+            priority: result.priority,
+            planStates: result.planStates,
+            timeRange: result.timeRange,
+          );
+    }
   }
 
   @override
@@ -86,6 +169,8 @@ class _O005ClinicDashboardScreenState
     final authState = ref.watch(authControllerProvider);
     final user = authState.userData?['user'];
     final prof = authState.userData?['professional'];
+    final dentistPhoto = authState.dentistProfilePhotoUrl ??
+        (prof is Map ? prof['profile_photo_url'] as String? : null);
     final clinic = authState.userData?['clinic'];
 
     final doctorName = prof != null
@@ -101,37 +186,42 @@ class _O005ClinicDashboardScreenState
     final pendingReviews = metrics['pending_reviews'] ?? 0;
     final activeTreatments = metrics['active_treatments'] ?? 0;
     final cases = dashState.cases;
+    _syncBackgroundPolling(dashState.rawCases);
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: AppColors.lightBg,
+      backgroundColor: isDark ? AppColors.figmaDarkBg : AppColors.lightBg,
       body: SafeArea(
         child: Column(
           children: [
             // Top App Bar Header con fidelidad exacta a Figma O-005
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-              color: Colors.white,
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.figmaDarkCard : Colors.white,
+                border: Border(
+                  bottom: BorderSide(
+                    color: isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder,
+                    width: 1.0,
+                  ),
+                ),
+              ),
               child: Row(
                 children: [
-                  // Avatar profesional con iniciales
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryBlueLight,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.primaryBlueBorder, width: 1.5),
+                  // Avatar profesional con fotografía o iniciales
+                  DentiScanAvatar(
+                    photoUrl: dentistPhoto,
+                    name: doctorName,
+                    initials: doctorName.isNotEmpty ? doctorName[0].toUpperCase() : 'D',
+                    radius: 23,
+                    backgroundColor: isDark ? AppColors.figmaDarkCardElevated : AppColors.primaryBlueLight,
+                    textColor: AppColors.primaryBlue,
+                    border: Border.all(
+                      color: isDark ? AppColors.figmaDarkBorder : AppColors.primaryBlueBorder,
+                      width: 1.5,
                     ),
-                    child: Center(
-                      child: Text(
-                        doctorName.isNotEmpty ? doctorName[0].toUpperCase() : 'D',
-                        style: const TextStyle(
-                          color: AppColors.primaryBlue,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
+                    fontSize: 18,
                   ),
                   const SizedBox(width: 12),
 
@@ -147,8 +237,8 @@ class _O005ClinicDashboardScreenState
                                 'Odontólogo $doctorName',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppColors.lightTextPrimary,
+                                style: TextStyle(
+                                  color: isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary,
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -170,8 +260,8 @@ class _O005ClinicDashboardScreenState
                           clinicName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: AppColors.lightTextSecondary,
+                          style: TextStyle(
+                            color: isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary,
                             fontSize: 12,
                           ),
                         ),
@@ -179,16 +269,29 @@ class _O005ClinicDashboardScreenState
                     ),
                   ),
 
-                  // Acciones: Notificaciones (Figma) y Cerrar Sesión (HU0041)
+                  // Acción: Notificaciones (Figma O-005 con indicador dinámico de no leídas)
                   IconButton(
-                    icon: const Icon(Icons.notifications_none_outlined, color: AppColors.lightTextSecondary),
+                    key: const Key('o005_notifications_bell_button'),
+                    icon: _unreadNotificationsCount > 0
+                        ? Badge.count(
+                            count: _unreadNotificationsCount,
+                            backgroundColor: const Color(0xFFEF4444),
+                            textColor: Colors.white,
+                            textStyle: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            child: Icon(
+                              Icons.notifications_none_outlined,
+                              color: isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary,
+                            ),
+                          )
+                        : Icon(
+                            Icons.notifications_none_outlined,
+                            color: isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary,
+                          ),
                     tooltip: 'Notificaciones',
-                    onPressed: () => context.push('/notifications'),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.logout, color: AppColors.lightTextMuted, size: 20),
-                    tooltip: 'Cerrar Sesión',
-                    onPressed: _handleLogout,
+                    onPressed: _openNotifications,
                   ),
                 ],
               ),
@@ -198,13 +301,19 @@ class _O005ClinicDashboardScreenState
             Expanded(
               child: RefreshIndicator(
                 onRefresh: () async {
-                  await ref.read(dashboardControllerProvider.notifier).loadDashboard();
+                  await Future.wait([
+                    ref.read(dashboardControllerProvider.notifier).loadDashboard(),
+                    _fetchUnreadNotificationsCount(),
+                    ref.read(subscriptionControllerProvider.notifier).fetchStatus(force: true),
+                  ]);
                 },
                 child: ListView(
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                   children: [
                     // Checkpoint 11 (HU0034, HU0038): Indicador de Días TRIAL
-                    const O005TrialBannerWidget(),
+                    O005TrialBannerWidget(
+                      subscriptionData: ref.watch(subscriptionControllerProvider).data,
+                    ),
                     const SizedBox(height: 8),
 
                     // Tarjetas de Métricas (Pastel Amber & Pastel Mint según Figma)
@@ -306,10 +415,10 @@ class _O005ClinicDashboardScreenState
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
+                        Text(
                           'Casos Entrantes',
                           style: TextStyle(
-                            color: AppColors.lightTextPrimary,
+                            color: isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary,
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
                           ),
@@ -399,13 +508,15 @@ class _O005ClinicDashboardScreenState
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Row(
+                            Row(
                               children: [
-                                Icon(Icons.filter_alt, size: 16, color: AppColors.primaryBlue),
-                                SizedBox(width: 6),
+                                const Icon(Icons.filter_alt, size: 16, color: AppColors.primaryBlue),
+                                const SizedBox(width: 6),
                                 Text(
-                                  'Filtros activos aplicados',
-                                  style: TextStyle(
+                                  dashState.activeFiltersCount > 0
+                                      ? 'Filtros activos (${dashState.activeFiltersCount})'
+                                      : 'Filtros activos aplicados',
+                                  style: const TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.bold,
                                     color: AppColors.primaryBlue,
@@ -477,14 +588,14 @@ class _O005ClinicDashboardScreenState
           ],
         ),
         child: ElevatedButton.icon(
+          key: const Key('dashboard_upload_panoramic_btn'),
           onPressed: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Módulo de radiografías panorámicas: Disponible en la siguiente historia de usuario.'),
-                behavior: SnackBarBehavior.floating,
-                duration: Duration(seconds: 2),
-              ),
-            );
+            if (_isUploadBlockedByExpiredMembership()) {
+              return;
+            }
+            context.push('/radiographs/upload').then((_) {
+              ref.read(dashboardControllerProvider.notifier).loadDashboard();
+            });
           },
           icon: const Icon(Icons.add, color: Colors.white, size: 20),
           label: const Text(
@@ -632,40 +743,290 @@ class _O005ClinicDashboardScreenState
     );
   }
 
+  bool _isUploadBlockedByExpiredMembership() {
+    final subState = ref.read(subscriptionControllerProvider);
+    if (subState.isExpired) {
+      showMembershipRestrictionDialog(
+        context,
+        operationName: 'Subir nueva radiografía y análisis de IA',
+        subscriptionData: subState.data,
+      );
+      return true;
+    }
+    return false;
+  }
+
+  void _handleStageTap(BuildContext context, Map<String, dynamic> patientCase) {
+    final caseId = patientCase['id']?.toString() ?? '';
+    final name = patientCase['full_name']?.toString() ?? 'Paciente';
+    final stage = patientCase['clinical_stage']?.toString() ?? '';
+    final radId = patientCase['radiograph_id']?.toString();
+    final imgUrl = patientCase['image_url']?.toString() ?? '';
+    final evalId = patientCase['evaluation_id']?.toString();
+    final orderId = patientCase['order_id']?.toString();
+    final budgetId = patientCase['budget_id']?.toString();
+
+    switch (stage) {
+      case 'PRE_EVALUATED_AI':
+        // Abre O-033 · Evaluación Preliminar IA
+        if (evalId != null && evalId.isNotEmpty) {
+          context.push('/patients/$caseId/evaluations/$evalId');
+        } else {
+          context.push('/patients/$caseId');
+        }
+        break;
+
+      case 'XRAY_ORDER_SENT':
+        // Abre Chat enfocando la orden emitida
+        context.push(
+          '/chat/$caseId',
+          extra: {
+            'patient_name': name,
+            'order_id': orderId,
+            'returnToDashboardOnBack': true,
+          },
+        );
+        break;
+
+      case 'XRAY_PENDING':
+        if (_isUploadBlockedByExpiredMembership()) break;
+        // Abre O-007 · Subir Radiografía con paciente preseleccionado
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (ctx) => O030UploadRadiographScreen(
+              patientId: caseId,
+              patientName: name,
+            ),
+          ),
+        ).then((_) {
+          ref.read(dashboardControllerProvider.notifier).loadDashboard();
+        });
+        break;
+
+      case 'ANALYZING_XRAY_AI':
+        // Abre O-058 · Procesando Radiografía en tiempo real
+        if (radId != null && radId.isNotEmpty) {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (ctx) => O058ProcessingRadiographScreen(
+                radiographId: radId,
+                patientId: caseId,
+                patientName: name,
+                imageUrl: imgUrl,
+              ),
+            ),
+          ).then((_) {
+            ref.read(dashboardControllerProvider.notifier).loadDashboard();
+          });
+        } else {
+          context.push('/patients/$caseId');
+        }
+        break;
+
+      case 'DIAGNOSIS_CONFIRMATION':
+        // Abre O-006 · Visor de Hallazgos IA
+        if (radId != null && radId.isNotEmpty) {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (ctx) => O032AiPanoramicViewerScreen(
+                radiographId: radId,
+                patientId: caseId,
+                patientName: name,
+                imageUrl: imgUrl,
+              ),
+            ),
+          ).then((_) {
+            ref.read(dashboardControllerProvider.notifier).loadDashboard();
+          });
+        } else {
+          context.push('/patients/$caseId');
+        }
+        break;
+
+      case 'TREATMENT_PLAN_SENT':
+        // Abre Chat con la tarjeta del presupuesto
+        context.push(
+          '/chat/$caseId',
+          extra: {
+            'patient_name': name,
+            'budget_id': budgetId,
+            'returnToDashboardOnBack': true,
+          },
+        );
+        break;
+
+      case 'TREATMENT_ACCEPTED':
+        // Abre Modelo Dental 3D Evolutivo
+        context.push('/patients/$caseId/3d-model');
+        break;
+
+      case 'ANALYSIS_FAILED':
+        // Abre O-058 para reintentar o inspeccionar el fallo
+        if (radId != null && radId.isNotEmpty) {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (ctx) => O058ProcessingRadiographScreen(
+                radiographId: radId,
+                patientId: caseId,
+                patientName: name,
+                imageUrl: imgUrl,
+              ),
+            ),
+          ).then((_) {
+            ref.read(dashboardControllerProvider.notifier).loadDashboard();
+          });
+        } else {
+          context.push('/patients/$caseId');
+        }
+        break;
+
+      case 'NO_ACTIVE_PROCESS':
+      default:
+        // Abre Perfil Clínico O-022
+        context.push('/patients/$caseId');
+        break;
+    }
+  }
+
   Widget _buildCaseCard(BuildContext context, Map<String, dynamic> patientCase) {
     final name = patientCase['full_name']?.toString() ?? 'Paciente';
-    final priority = patientCase['priority']?.toString().toUpperCase() ?? 'NORMAL';
-    final priorityLabel = patientCase['priority_label']?.toString() ?? 'Prioridad Normal';
-    final treatLabel = patientCase['treatment_status_label']?.toString() ?? 'En Evaluación';
     final caseId = patientCase['id']?.toString() ?? '';
     final idShort = caseId.isNotEmpty ? caseId.split('-').first.toUpperCase() : '4092';
+    final formattedActivity = patientCase['formatted_activity']?.toString() ?? '#$idShort · Hoy, 09:30 AM';
 
-    // Colores y etiquetas de Prioridad Administrativa asignada por el odontólogo (NO IA inventada)
-    Color prioBg;
-    Color prioColor;
-    String priorityBadgeText;
-    if (priority == 'ALTA') {
-      prioBg = const Color(0xFFFEE2E2);
-      prioColor = const Color(0xFFEF4444);
-      priorityBadgeText = 'PRIORIDAD ALTA';
-    } else if (priority == 'MEDIA') {
-      prioBg = const Color(0xFFFEF3C7);
-      prioColor = const Color(0xFFD97706);
-      priorityBadgeText = 'PRIORIDAD MEDIA';
+    // Riesgo clínico objetivo (preservado para trazabilidad en expediente y datos)
+    final riskLevel = (patientCase['risk_level']?.toString() ?? 'NO_DETERMINADO').toUpperCase();
+    final _ = patientCase['risk_label']?.toString() ??
+        (riskLevel == 'ALTO'
+            ? 'ALTO RIESGO'
+            : riskLevel == 'MODERADO'
+                ? 'MODERADO RIESGO'
+                : riskLevel == 'BAJO'
+                    ? 'BAJO RIESGO'
+                    : 'Riesgo no determinado');
+
+    // Etapa clínica obligatoria
+    final stage = patientCase['clinical_stage']?.toString() ?? 'NO_ACTIVE_PROCESS';
+    final stageLabel = patientCase['clinical_stage_label']?.toString() ??
+        patientCase['treatment_status_label']?.toString() ??
+        'Sin proceso clínico activo';
+
+    // Prioridad Operativa (Figma O-005 / O-014) - Única fuente de verdad:
+    // ALTA: Confirmación de Diagnóstico -> 'PRIORIDAD ALTA' (Fondo rojo claro, texto rojo oscuro)
+    // MEDIA: Radiografía Pendiente, Pre-evaluado por IA -> 'PRIORIDAD MEDIA' (Fondo naranja claro, texto naranja oscuro)
+    // BAJA: Orden Enviada, Analizando Radiografía, Plan Enviado, Tratamiento Aceptado, Sin proceso activo -> 'PRIORIDAD BAJA' (Fondo verde claro, texto verde oscuro)
+    final opPriorityRaw = patientCase['operational_priority']?.toString();
+    final String opPriority;
+    if (opPriorityRaw != null &&
+        opPriorityRaw.isNotEmpty &&
+        opPriorityRaw != 'NORMAL' &&
+        opPriorityRaw != 'null') {
+      opPriority = opPriorityRaw.toUpperCase();
     } else {
-      prioBg = const Color(0xFFEFF6FF);
-      prioColor = const Color(0xFF2563EB);
-      priorityBadgeText = 'PRIORIDAD NORMAL';
+      if (stage == 'DIAGNOSIS_CONFIRMATION') {
+        opPriority = 'HIGH';
+      } else if (stage == 'XRAY_PENDING' || stage == 'PRE_EVALUATED_AI') {
+        opPriority = 'MEDIUM';
+      } else {
+        opPriority = 'LOW_STABLE';
+      }
     }
 
-    // Dot color de estado clínico
-    Color statusDotColor;
-    if (treatLabel.contains('Activo') || treatLabel.contains('Aceptado')) {
-      statusDotColor = const Color(0xFF10B981);
-    } else if (treatLabel.contains('Finalizado')) {
-      statusDotColor = const Color(0xFF8B5CF6);
+    final String opPriorityLabel;
+    if (opPriority == 'HIGH') {
+      opPriorityLabel = 'PRIORIDAD ALTA';
+    } else if (opPriority == 'MEDIUM') {
+      opPriorityLabel = 'PRIORIDAD MEDIA';
     } else {
-      statusDotColor = const Color(0xFF3B82F6);
+      opPriorityLabel = 'PRIORIDAD BAJA';
+    }
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // Colores del Badge de Prioridad Operativa (Figma O-005 exacto)
+    Color priorityBg;
+    Color priorityTextColor;
+    if (opPriority == 'HIGH') {
+      priorityBg = isDark ? const Color(0xFF450A0A) : const Color(0xFFFEE2E2);
+      priorityTextColor = isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
+    } else if (opPriority == 'MEDIUM') {
+      priorityBg = isDark ? const Color(0xFF451A03) : const Color(0xFFFEF3C7);
+      priorityTextColor = isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706);
+    } else {
+      priorityBg = isDark ? const Color(0xFF064E3B) : const Color(0xFFDCFCE7);
+      priorityTextColor = isDark ? const Color(0xFF34D399) : const Color(0xFF16A34A);
+    }
+
+    // Color del dot y estilo de la etapa clínica
+    Color stageDotColor;
+    Color stageBadgeBg;
+    Color stageTextColor;
+    IconData stageActionIcon;
+
+    switch (stage) {
+      case 'TREATMENT_ACCEPTED':
+        stageDotColor = const Color(0xFF10B981);
+        stageBadgeBg = isDark ? const Color(0xFF064E3B) : const Color(0xFFECFDF5);
+        stageTextColor = isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
+        stageActionIcon = Icons.view_in_ar;
+        break;
+
+      case 'ANALYZING_XRAY_AI':
+        stageDotColor = const Color(0xFF0284C7);
+        stageBadgeBg = isDark ? const Color(0xFF0C4A6E) : const Color(0xFFE0F2FE);
+        stageTextColor = isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
+        stageActionIcon = Icons.hourglass_top_rounded;
+        break;
+
+      case 'DIAGNOSIS_CONFIRMATION':
+        stageDotColor = const Color(0xFF2563EB);
+        stageBadgeBg = isDark ? const Color(0xFF1E1B4B) : const Color(0xFFEFF6FF);
+        stageTextColor = isDark ? const Color(0xFF818CF8) : const Color(0xFF2563EB);
+        stageActionIcon = Icons.auto_awesome;
+        break;
+
+      case 'TREATMENT_PLAN_SENT':
+        stageDotColor = const Color(0xFF0284C7);
+        stageBadgeBg = isDark ? const Color(0xFF0C4A6E) : const Color(0xFFF0F9FF);
+        stageTextColor = isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
+        stageActionIcon = Icons.send_rounded;
+        break;
+
+      case 'XRAY_PENDING':
+        stageDotColor = const Color(0xFFEA580C);
+        stageBadgeBg = isDark ? const Color(0xFF431407) : const Color(0xFFFFEDD5);
+        stageTextColor = isDark ? const Color(0xFFFB923C) : const Color(0xFFEA580C);
+        stageActionIcon = Icons.upload_file_rounded;
+        break;
+
+      case 'XRAY_ORDER_SENT':
+        stageDotColor = const Color(0xFFD97706);
+        stageBadgeBg = isDark ? const Color(0xFF451A03) : const Color(0xFFFEF3C7);
+        stageTextColor = isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706);
+        stageActionIcon = Icons.receipt_long_rounded;
+        break;
+
+      case 'PRE_EVALUATED_AI':
+        stageDotColor = const Color(0xFF8B5CF6);
+        stageBadgeBg = isDark ? const Color(0xFF2E1065) : const Color(0xFFF5F3FF);
+        stageTextColor = isDark ? const Color(0xFFA78BFA) : const Color(0xFF7C3AED);
+        stageActionIcon = Icons.camera_alt_outlined;
+        break;
+
+      case 'ANALYSIS_FAILED':
+        stageDotColor = const Color(0xFFEF4444);
+        stageBadgeBg = isDark ? const Color(0xFF450A0A) : const Color(0xFFFEE2E2);
+        stageTextColor = isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
+        stageActionIcon = Icons.error_outline_rounded;
+        break;
+
+      case 'NO_ACTIVE_PROCESS':
+      default:
+        stageDotColor = const Color(0xFF94A3B8);
+        stageBadgeBg = isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC);
+        stageTextColor = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+        stageActionIcon = Icons.folder_open_rounded;
+        break;
     }
 
     final initials = name.trim().isNotEmpty
@@ -675,12 +1036,14 @@ class _O005ClinicDashboardScreenState
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? AppColors.figmaDarkCard : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFF1F5F9)),
+        border: Border.all(
+          color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFF1F5F9),
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -692,18 +1055,8 @@ class _O005ClinicDashboardScreenState
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: () {
-            // HU0050 CA3: Acceso rápido al perfil clínico
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Accediendo al expediente clínico de $name...'),
-                duration: const Duration(seconds: 1),
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
             if (caseId.isNotEmpty) {
-              try {
-                context.push('/patients/$caseId');
-              } catch (_) {}
+              context.push('/patients/$caseId');
             }
           },
           child: Padding(
@@ -711,22 +1064,18 @@ class _O005ClinicDashboardScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Fila Superior: Avatar + Info (Nombre & ID/Fecha) + Badge de Prioridad
+                // Fila Superior: Avatar + Info (Nombre & ID/Fecha) + Badge de Riesgo Clínico
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Avatar con iniciales en pastel
-                    CircleAvatar(
+                    DentiScanAvatar(
+                      photoUrl: patientCase['profile_photo_url'] as String?,
+                      name: name,
+                      initials: initials,
                       radius: 20,
-                      backgroundColor: const Color(0xFFEFF6FF),
-                      child: Text(
-                        initials,
-                        style: const TextStyle(
-                          color: Color(0xFF2563EB),
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                        ),
-                      ),
+                      backgroundColor: isDark ? AppColors.figmaDarkCardElevated : const Color(0xFFEFF6FF),
+                      textColor: isDark ? AppColors.figmaCyanAccent : const Color(0xFF2563EB),
+                      fontSize: 13,
                     ),
                     const SizedBox(width: 12),
 
@@ -737,42 +1086,38 @@ class _O005ClinicDashboardScreenState
                         children: [
                           Text(
                             name,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
-                              color: AppColors.lightTextPrimary,
+                              color: isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            '#$idShort · Hoy, 09:30 AM',
-                            style: const TextStyle(
+                            formattedActivity.startsWith('#') ? formattedActivity : '#$idShort · $formattedActivity',
+                            style: TextStyle(
                               fontSize: 12,
-                              color: Color(0xFF94A3B8),
+                              color: isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF94A3B8),
                             ),
                           ),
                         ],
                       ),
                     ),
 
-                    // Badge de Prioridad Administrativa asignada por el odontólogo
-                    // Con tooltip para retener priority_label detallado
-                    Tooltip(
-                      message: priorityLabel,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: prioBg,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          priorityBadgeText,
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: prioColor,
-                            letterSpacing: 0.3,
-                          ),
+                    // Badge de Prioridad Operativa (Figma O-005)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: priorityBg,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        opPriorityLabel,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          color: priorityTextColor,
+                          letterSpacing: 0.3,
                         ),
                       ),
                     ),
@@ -780,48 +1125,91 @@ class _O005ClinicDashboardScreenState
                 ),
                 const SizedBox(height: 14),
 
-                // Fila Inferior: Estado con dot coloreado + Enlace "Ver Perfil >"
+                // Fila Inferior: Etapa clínica interactiva (pulsable) + Enlace "Ver Perfil >"
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
+                    // Badge Interactivo de Etapa Clínica
+                    Expanded(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => _handleStageTap(context, patientCase),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
-                            color: statusDotColor,
-                            shape: BoxShape.circle,
+                            color: stageBadgeBg,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: stageDotColor.withValues(alpha: 0.25),
+                              width: 1.0,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: stageDotColor,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  stageLabel,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: stageTextColor,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Icon(
+                                stageActionIcon,
+                                size: 14,
+                                color: stageTextColor,
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        Text(
-                          treatLabel,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF64748B),
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                    Row(
-                      children: const [
-                        Text(
-                          'Ver Perfil',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF64748B),
-                          ),
+                    const SizedBox(width: 12),
+
+                    // Enlace "Ver Perfil >"
+                    InkWell(
+                      borderRadius: BorderRadius.circular(6),
+                      onTap: () {
+                        if (caseId.isNotEmpty) {
+                          context.push('/patients/$caseId');
+                        }
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                        child: Row(
+                          children: [
+                            Text(
+                              'Ver Perfil',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF64748B),
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            Icon(
+                              Icons.chevron_right,
+                              size: 16,
+                              color: isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF94A3B8),
+                            ),
+                          ],
                         ),
-                        SizedBox(width: 2),
-                        Icon(
-                          Icons.chevron_right,
-                          size: 16,
-                          color: Color(0xFF94A3B8),
-                        ),
-                      ],
+                      ),
                     ),
                   ],
                 ),

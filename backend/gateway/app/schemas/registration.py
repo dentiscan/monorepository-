@@ -47,13 +47,23 @@ class DentistRegistrationResponse(BaseModel):
 
 class PatientRegistrationRequest(BaseModel):
     full_name: str = Field(..., min_length=2)
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
     email: EmailStr
     password: str = Field(..., min_length=8)
     phone: Optional[str] = None
     clinic_id: Optional[uuid.UUID] = None
     clinic_name: Optional[str] = None
+    invitation_code: Optional[str] = None
     consent_accepted: bool = True
     consent_version: Optional[str] = "1.0"
+
+
+class PatientProfileUpdateRequest(BaseModel):
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    phone: Optional[str] = None
+    profile_photo_url: Optional[str] = None
 
 
 class PatientRegistrationResponse(BaseModel):

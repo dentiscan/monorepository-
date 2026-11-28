@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/core/constants/app_colors.dart';
+import 'package:frontend/core/errors/app_error_handler.dart';
+import 'package:frontend/core/guards/membership_guard.dart';
 import '../../data/treatment_repository.dart';
 
 class O046OdontogramScreen extends StatefulWidget {
@@ -97,10 +100,17 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
     final notesController = TextEditingController();
     String selectedSurface = 'O'; // Oclusal por defecto
 
+    final isDark = AppColors.isDark(context);
+    final modalBg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final fieldBg = isDark ? AppColors.figmaDarkInput : const Color(0xFFF8FAFC);
+    final surfaceBorder = isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder;
+    final textPrimary = isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary;
+    final textSecondary = isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF1E2630),
+      backgroundColor: modalBg,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -125,29 +135,29 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
                   children: [
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Asignar Tratamiento al Plan',
-                            style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+                            style: TextStyle(color: textPrimary, fontSize: 17, fontWeight: FontWeight.bold),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close, color: Colors.white70),
+                          icon: Icon(Icons.close, color: textSecondary),
                           onPressed: () => Navigator.of(modalContext).pop(),
                         ),
                       ],
                     ),
-                    const Divider(color: Color(0xFF2E3846)),
+                    Divider(color: surfaceBorder),
                     const SizedBox(height: 10),
 
                     // Piezas seleccionadas
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0F172A),
+                        color: fieldBg,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFF2E3846)),
+                        border: Border.all(color: surfaceBorder),
                       ),
                       child: Row(
                         children: [
@@ -158,7 +168,7 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
                               _selectedTeeth.isEmpty
                                   ? 'Procedimiento General (sin pieza dental específica)'
                                   : 'Piezas FDI: ${_selectedTeeth.toList()..sort()}',
-                              style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
+                              style: TextStyle(color: textPrimary, fontSize: 13, fontWeight: FontWeight.w600),
                             ),
                           ),
                         ],
@@ -167,26 +177,33 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
                     const SizedBox(height: 14),
 
                     // Selector de Procedimiento del catálogo (HU0023 CA1)
-                    const Text('Procedimiento Clínico *', style: TextStyle(color: Colors.white70, fontSize: 13)),
+                    Text('Procedimiento Clínico *', style: TextStyle(color: textSecondary, fontSize: 13)),
                     const SizedBox(height: 6),
                     DropdownButtonFormField<Map<String, dynamic>>(
                       initialValue: selectedProcedure,
                       isExpanded: true,
                       key: const Key('select_procedure_dropdown'),
-                      dropdownColor: const Color(0xFF1E2630),
-                      style: const TextStyle(color: Colors.white),
+                      dropdownColor: modalBg,
+                      style: TextStyle(color: textPrimary),
                       decoration: InputDecoration(
                         filled: true,
-                        fillColor: const Color(0xFF0F172A),
+                        fillColor: fieldBg,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(color: surfaceBorder),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(color: surfaceBorder),
+                        ),
                       ),
                       items: _catalog.map((proc) {
                         return DropdownMenuItem<Map<String, dynamic>>(
                           value: proc,
                           child: Text(
                             '${proc['name']} (S/. ${(proc['price'] as num).toStringAsFixed(2)})',
-                            style: const TextStyle(color: Colors.white, fontSize: 13),
+                            style: TextStyle(color: textPrimary, fontSize: 13),
                             overflow: TextOverflow.ellipsis,
                           ),
                         );
@@ -209,18 +226,25 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Superficie', style: TextStyle(color: Colors.white70, fontSize: 13)),
+                              Text('Superficie', style: TextStyle(color: textSecondary, fontSize: 13)),
                               const SizedBox(height: 6),
                               DropdownButtonFormField<String>(
                                 initialValue: selectedSurface,
                                 isExpanded: true,
-                                dropdownColor: const Color(0xFF1E2630),
-                                style: const TextStyle(color: Colors.white),
+                                dropdownColor: modalBg,
+                                style: TextStyle(color: textPrimary),
                                 decoration: InputDecoration(
                                   filled: true,
-                                  fillColor: const Color(0xFF0F172A),
+                                  fillColor: fieldBg,
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: BorderSide(color: surfaceBorder),
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: BorderSide(color: surfaceBorder),
+                                  ),
                                 ),
                                 items: const [
                                   DropdownMenuItem(value: 'O', child: Text('Oclusal (O)', overflow: TextOverflow.ellipsis)),
@@ -242,20 +266,27 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Precio Unit. (S/.) *', style: TextStyle(color: Colors.white70, fontSize: 13)),
+                              Text('Precio Unit. (S/.) *', style: TextStyle(color: textSecondary, fontSize: 13)),
                               const SizedBox(height: 6),
                               TextFormField(
                                 controller: priceController,
                                 key: const Key('unit_price_field'),
                                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                style: const TextStyle(color: Colors.white),
+                                style: TextStyle(color: textPrimary),
                                 decoration: InputDecoration(
                                   prefixText: 'S/. ',
-                                  prefixStyle: const TextStyle(color: Colors.tealAccent),
+                                  prefixStyle: const TextStyle(color: Color(0xFF00B4D8)),
                                   filled: true,
-                                  fillColor: const Color(0xFF0F172A),
+                                  fillColor: fieldBg,
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: BorderSide(color: surfaceBorder),
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    borderSide: BorderSide(color: surfaceBorder),
+                                  ),
                                 ),
                                 onChanged: (_) => setModalState(() {}),
                               ),
@@ -267,20 +298,27 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
                     const SizedBox(height: 14),
 
                     // Notas Clínicas
-                    const Text('Notas Clínicas del Tratamiento', style: TextStyle(color: Colors.white70, fontSize: 13)),
+                    Text('Notas Clínicas del Tratamiento', style: TextStyle(color: textSecondary, fontSize: 13)),
                     const SizedBox(height: 6),
                     TextFormField(
                       controller: notesController,
                       key: const Key('treatment_notes_field'),
                       maxLines: 2,
-                      style: const TextStyle(color: Colors.white),
+                      style: TextStyle(color: textPrimary),
                       decoration: InputDecoration(
                         hintText: 'Diagnóstico específico, indicaciones o técnica...',
-                        hintStyle: const TextStyle(color: Colors.white30),
+                        hintStyle: TextStyle(color: textSecondary),
                         filled: true,
-                        fillColor: const Color(0xFF0F172A),
+                        fillColor: fieldBg,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(color: surfaceBorder),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          borderSide: BorderSide(color: surfaceBorder),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -289,9 +327,9 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.teal.withValues(alpha: 0.1),
+                        color: isDark ? const Color(0xFF1E2D42) : const Color(0xFFE0F2FE),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: Colors.teal.withValues(alpha: 0.3)),
+                        border: Border.all(color: isDark ? const Color(0xFF2E4360) : const Color(0xFFBAE6FD)),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -299,14 +337,14 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
                           Expanded(
                             child: Text(
                               'Total ($count ${_selectedTeeth.length <= 1 ? "pieza" : "piezas"}):',
-                              style: const TextStyle(color: Colors.white70, fontSize: 14),
+                              style: TextStyle(color: textSecondary, fontSize: 14),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           const SizedBox(width: 8),
                           Text(
                             'S/. ${totalPrice.toStringAsFixed(2)}',
-                            style: const TextStyle(color: Colors.tealAccent, fontSize: 17, fontWeight: FontWeight.bold),
+                            style: const TextStyle(color: Color(0xFF00B4D8), fontSize: 17, fontWeight: FontWeight.bold),
                           ),
                         ],
                       ),
@@ -324,6 +362,10 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
                           if (price < 0) return;
 
                           // Validation: if procedure requires tooth and none selected
+                          if (!MembershipGuard.canPerform(context, operationName: 'Añadir tratamiento al odontograma')) {
+                            return;
+                          }
+
                           if (selectedProcedure?['category'] == 'OPERATORIA' && _selectedTeeth.isEmpty) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
@@ -358,8 +400,10 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
                             }
                           } catch (e) {
                             if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+                              AppErrorHandler.handleError(
+                                context,
+                                e,
+                                operationName: 'Añadir tratamiento al odontograma',
                               );
                             }
                           }
@@ -385,9 +429,10 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
   Widget _buildToothWidget(int toothNumber) {
     final isSelected = _selectedTeeth.contains(toothNumber);
     final hasTreatments = _patientTreatments.any((t) => t['tooth_number'] == toothNumber);
+    final isDark = AppColors.isDark(context);
 
-    Color bgColor = const Color(0xFF1E2630);
-    Color borderColor = const Color(0xFF2E3846);
+    Color bgColor = isDark ? AppColors.figmaDarkElevated : const Color(0xFFF1F5F9);
+    Color borderColor = isDark ? AppColors.figmaDarkBorder : const Color(0xFFCBD5E1);
     if (isSelected) {
       bgColor = const Color(0xFF00B4D8).withValues(alpha: 0.35);
       borderColor = const Color(0xFF00B4D8);
@@ -418,13 +463,17 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
             Icon(
               Icons.crop_square_rounded,
               size: 16,
-              color: isSelected ? const Color(0xFF00B4D8) : (hasTreatments ? Colors.amber : Colors.white54),
+              color: isSelected
+                  ? const Color(0xFF00B4D8)
+                  : (hasTreatments ? Colors.amber : (isDark ? Colors.white54 : const Color(0xFF64748B))),
             ),
             const SizedBox(height: 2),
             Text(
               '$toothNumber',
               style: TextStyle(
-                color: isSelected ? Colors.white : Colors.white70,
+                color: isSelected
+                    ? (isDark ? Colors.white : const Color(0xFF0369A1))
+                    : (isDark ? Colors.white70 : const Color(0xFF334155)),
                 fontSize: 11,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
               ),
@@ -436,8 +485,11 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
   }
 
   Widget _buildOdontogramTab() {
-    const cardBg = Color(0xFF1E2630);
-    const surfaceBorder = Color(0xFF2E3846);
+    final isDark = AppColors.isDark(context);
+    final cardBg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final surfaceBorder = isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder;
+    final textPrimary = isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary;
+    final textSecondary = isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -461,14 +513,14 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
                         _selectedTeeth.isEmpty
                             ? 'Selecciona una o más piezas dentales'
                             : '${_selectedTeeth.length} ${_selectedTeeth.length == 1 ? "pieza seleccionada" : "piezas seleccionadas"}',
-                        style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                        style: TextStyle(color: textPrimary, fontSize: 14, fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         _selectedTeeth.isEmpty
                             ? 'Toca las piezas en el odontograma FDI para asociar tratamiento.'
                             : 'FDI: ${_selectedTeeth.toList()..sort()}',
-                        style: const TextStyle(color: Colors.white54, fontSize: 12),
+                        style: TextStyle(color: textSecondary, fontSize: 12),
                       ),
                     ],
                   ),
@@ -477,7 +529,7 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
                   TextButton(
                     key: const Key('clear_selection_button'),
                     onPressed: _clearSelection,
-                    child: const Text('Limpiar', style: TextStyle(color: Colors.white70)),
+                    child: Text('Limpiar', style: TextStyle(color: textSecondary)),
                   ),
                   const SizedBox(width: 6),
                 ],
@@ -507,9 +559,9 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
             ),
             child: Column(
               children: [
-                const Text(
+                Text(
                   'ARCADA SUPERIOR (MAXILAR)',
-                  style: TextStyle(color: Colors.white54, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1),
+                  style: TextStyle(color: textSecondary, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1),
                 ),
                 const SizedBox(height: 10),
                 SingleChildScrollView(
@@ -526,11 +578,11 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Row(
+                Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('18..11 (Der)', style: TextStyle(color: Colors.white38, fontSize: 10)),
-                    Text('21..28 (Izq)', style: TextStyle(color: Colors.white38, fontSize: 10)),
+                    Text('18..11 (Der)', style: TextStyle(color: textSecondary, fontSize: 10)),
+                    Text('21..28 (Izq)', style: TextStyle(color: textSecondary, fontSize: 10)),
                   ],
                 ),
               ],
@@ -548,11 +600,11 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
             ),
             child: Column(
               children: [
-                const Row(
+                Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('48..41 (Der)', style: TextStyle(color: Colors.white38, fontSize: 10)),
-                    Text('31..38 (Izq)', style: TextStyle(color: Colors.white38, fontSize: 10)),
+                    Text('48..41 (Der)', style: TextStyle(color: textSecondary, fontSize: 10)),
+                    Text('31..38 (Izq)', style: TextStyle(color: textSecondary, fontSize: 10)),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -570,9 +622,9 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
                   ),
                 ),
                 const SizedBox(height: 10),
-                const Text(
+                Text(
                   'ARCADA INFERIOR (MANDIBULAR)',
-                  style: TextStyle(color: Colors.white54, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1),
+                  style: TextStyle(color: textSecondary, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1),
                 ),
               ],
             ),
@@ -583,11 +635,11 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _buildLegendItem(const Color(0xFF2E3846), 'Saludable / Sin registrar'),
+              _buildLegendItem(isDark ? const Color(0xFF2E3846) : const Color(0xFFCBD5E1), 'Saludable', textSecondary),
               const SizedBox(width: 14),
-              _buildLegendItem(const Color(0xFF00B4D8), 'Seleccionado'),
+              _buildLegendItem(const Color(0xFF00B4D8), 'Seleccionado', textSecondary),
               const SizedBox(width: 14),
-              _buildLegendItem(Colors.amber, 'En Tratamiento'),
+              _buildLegendItem(Colors.amber, 'En Tratamiento', textSecondary),
             ],
           ),
         ],
@@ -595,31 +647,34 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
     );
   }
 
-  Widget _buildLegendItem(Color color, String label) {
+  Widget _buildLegendItem(Color color, String label, Color textSecondary) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
         const SizedBox(width: 6),
-        Text(label, style: const TextStyle(color: Colors.white54, fontSize: 11)),
+        Text(label, style: TextStyle(color: textSecondary, fontSize: 11)),
       ],
     );
   }
 
   Widget _buildPlanTab() {
-    const cardBg = Color(0xFF1E2630);
-    const surfaceBorder = Color(0xFF2E3846);
+    final isDark = AppColors.isDark(context);
+    final cardBg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final surfaceBorder = isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder;
+    final textPrimary = isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary;
+    final textSecondary = isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary;
 
     if (_patientTreatments.isEmpty) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.assignment_outlined, color: Colors.white38, size: 54),
+            Icon(Icons.assignment_outlined, color: textSecondary, size: 54),
             const SizedBox(height: 12),
-            const Text('No hay tratamientos asignados al plan', style: TextStyle(color: Colors.white70, fontSize: 16)),
+            Text('No hay tratamientos asignados al plan', style: TextStyle(color: textPrimary, fontSize: 16)),
             const SizedBox(height: 6),
-            const Text('Selecciona piezas en el odontograma y pulsa "Asignar".', style: TextStyle(color: Colors.white38, fontSize: 13)),
+            Text('Selecciona piezas en el odontograma y pulsa "Asignar".', style: TextStyle(color: textSecondary, fontSize: 13)),
           ],
         ),
       );
@@ -637,15 +692,15 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.teal.withValues(alpha: 0.15),
+            color: isDark ? const Color(0xFF134E48).withValues(alpha: 0.3) : const Color(0xFFCCFBF1),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.teal.withValues(alpha: 0.3)),
+            border: Border.all(color: isDark ? const Color(0xFF0D9488) : const Color(0xFF99F6E4)),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Presupuesto Total del Plan:', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
-              Text('S/. ${totalPlan.toStringAsFixed(2)}', style: const TextStyle(color: Colors.tealAccent, fontSize: 18, fontWeight: FontWeight.bold)),
+              Text('Presupuesto Total del Plan:', style: TextStyle(color: textPrimary, fontSize: 15, fontWeight: FontWeight.bold)),
+              Text('S/. ${totalPlan.toStringAsFixed(2)}', style: const TextStyle(color: Color(0xFF0D9488), fontSize: 18, fontWeight: FontWeight.bold)),
             ],
           ),
         ),
@@ -687,14 +742,14 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
                     children: [
                       Text(
                         t['procedure_name'] ?? 'Procedimiento',
-                        style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                        style: TextStyle(color: textPrimary, fontSize: 15, fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 4),
                       Row(
                         children: [
                           Text(
                             tooth != null ? 'Pieza #$tooth (${t['tooth_surface'] ?? "GENERAL"})' : 'Tratamiento General',
-                            style: const TextStyle(color: Colors.white70, fontSize: 12),
+                            style: TextStyle(color: textSecondary, fontSize: 12),
                           ),
                           const SizedBox(width: 10),
                           Container(
@@ -714,7 +769,7 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
                         const SizedBox(height: 6),
                         Text(
                           t['clinical_notes'],
-                          style: const TextStyle(color: Colors.white54, fontSize: 12, fontStyle: FontStyle.italic),
+                          style: TextStyle(color: textSecondary, fontSize: 12, fontStyle: FontStyle.italic),
                         ),
                       ],
                     ],
@@ -725,7 +780,7 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
                   children: [
                     Text(
                       'S/. ${price.toStringAsFixed(2)}',
-                      style: const TextStyle(color: Colors.tealAccent, fontSize: 15, fontWeight: FontWeight.bold),
+                      style: const TextStyle(color: Color(0xFF00B4D8), fontSize: 15, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 6),
                     IconButton(
@@ -750,8 +805,11 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
 
   @override
   Widget build(BuildContext context) {
-    const bgColor = Color(0xFF0F172A);
-    const cardBg = Color(0xFF1E2630);
+    final isDark = AppColors.isDark(context);
+    final bgColor = isDark ? AppColors.figmaDarkBg : AppColors.lightBg;
+    final cardBg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final textPrimary = isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary;
+    final textSecondary = isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary;
     const primaryColor = Color(0xFF00B4D8);
 
     return Scaffold(
@@ -759,16 +817,27 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
       appBar: AppBar(
         backgroundColor: cardBg,
         elevation: 0,
+        leading: IconButton(
+          key: const Key('o046_back_btn'),
+          icon: Icon(Icons.arrow_back, color: textPrimary),
+          onPressed: () {
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            } else {
+              Navigator.of(context).pushReplacementNamed('/dashboard');
+            }
+          },
+        ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Odontograma y Plan de Tratamiento',
-              style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(color: textPrimary, fontSize: 16, fontWeight: FontWeight.bold),
             ),
             Text(
               widget.patientName,
-              style: const TextStyle(color: Colors.white54, fontSize: 12),
+              style: TextStyle(color: textSecondary, fontSize: 12),
             ),
           ],
         ),
@@ -776,7 +845,7 @@ class _O046OdontogramScreenState extends State<O046OdontogramScreen> with Single
           controller: _tabController,
           indicatorColor: primaryColor,
           labelColor: primaryColor,
-          unselectedLabelColor: Colors.white54,
+          unselectedLabelColor: textSecondary,
           tabs: const [
             Tab(text: 'Odontograma FDI', icon: Icon(Icons.grid_view)),
             Tab(text: 'Plan de Tratamientos', icon: Icon(Icons.list_alt)),

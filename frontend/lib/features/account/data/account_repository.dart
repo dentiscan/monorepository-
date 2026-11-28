@@ -33,6 +33,7 @@ class AccountRepository {
     'specialty': 'Odontología General',
     'phone': '+51987654321',
     'secondary_phone': null,
+    'email': 'valeria.sanchez@dentiscan.pe',
     'bio': 'Odontóloga comprometida con la atención integral y salud bucal preventiva.',
     'profile_photo_url': null,
     'email_visible': true,
@@ -60,6 +61,7 @@ class AccountRepository {
       'specialty': 'Odontología General',
       'phone': '+51987654321',
       'secondary_phone': null,
+      'email': 'valeria.sanchez@dentiscan.pe',
       'bio': 'Odontóloga comprometida con la atención integral y salud bucal preventiva.',
       'profile_photo_url': null,
       'email_visible': true,
@@ -102,6 +104,39 @@ class AccountRepository {
       return response.data as Map<String, dynamic>;
     }
     throw Exception(response.data['detail'] ?? 'Error obteniendo perfil profesional');
+  }
+
+  // Perfil Público del Odontólogo (P-070 / Figma 1984-48308)
+  Future<Map<String, dynamic>> getPublicProfile({String? professionalId, String? clinicId}) async {
+    if (_isTest) {
+      final prof = Map<String, dynamic>.from(_mockProfile);
+      prof['clinic_name'] = 'Clínica Dental DentiScan Central';
+      prof['clinic_city'] = 'Lima';
+      prof['clinic_district'] = 'Miraflores';
+      prof['clinic_address'] = 'Av. Larco 456';
+      prof['clinic_id'] = clinicId ?? 'clinic-uuid-1';
+      return prof;
+    }
+
+    final client = dio ?? Dio();
+    final queryParams = <String, dynamic>{};
+    if (professionalId != null && professionalId.isNotEmpty) {
+      queryParams['professional_id'] = professionalId;
+    }
+    if (clinicId != null && clinicId.isNotEmpty) {
+      queryParams['clinic_id'] = clinicId;
+    }
+
+    final response = await client.get(
+      '${ApiConfig.baseUrl}/api/v1/dentist/public-profile',
+      queryParameters: queryParams.isNotEmpty ? queryParams : null,
+      options: await _getOptions(),
+    );
+
+    if (response.statusCode == 200) {
+      return response.data as Map<String, dynamic>;
+    }
+    throw Exception(response.data['detail'] ?? 'Error obteniendo perfil público');
   }
 
   Future<Map<String, dynamic>> updateProfile(Map<String, dynamic> request) async {

@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../../../core/constants/app_colors.dart';
 
 class O133ReceiptReadyScreen extends StatelessWidget {
   final Map<String, dynamic>? data;
@@ -10,10 +11,12 @@ class O133ReceiptReadyScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const bgColor = Color(0xFFF8FAFC);
-    const textDark = Color(0xFF0F172A);
-    const textMuted = Color(0xFF64748B);
-    const borderColor = Color(0xFFE2E8F0);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? AppColors.figmaDarkBg : const Color(0xFFF8FAFC);
+    final cardBg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final textDark = isDark ? AppColors.figmaDarkText : const Color(0xFF0F172A);
+    final textMuted = isDark ? AppColors.figmaDarkMutedText : const Color(0xFF64748B);
+    final borderColor = isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0);
 
     final invoiceNumber = data?['invoice_number'] ?? 'FAC-2026-00001-A1B2';
     final planName = data?['plan_name'] ?? 'Plan Profesional Mensual';
@@ -24,11 +27,11 @@ class O133ReceiptReadyScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: isDark ? AppColors.figmaDarkCard : Colors.white,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         automaticallyImplyLeading: false,
-        title: const Text(
+        title: Text(
           'Comprobante preparado',
           style: TextStyle(
             fontSize: 17,
@@ -48,7 +51,7 @@ class O133ReceiptReadyScreen extends StatelessWidget {
               width: 80,
               height: 80,
               decoration: BoxDecoration(
-                color: const Color(0xFFE0F2FE),
+                color: isDark ? const Color(0xFF075985).withValues(alpha: 0.4) : const Color(0xFFE0F2FE),
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
@@ -58,16 +61,16 @@ class O133ReceiptReadyScreen extends StatelessWidget {
                   ),
                 ],
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.file_download_done_rounded,
-                color: Color(0xFF0284C7),
+                color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
                 size: 48,
               ),
             ),
             const SizedBox(height: 20),
 
             // Título
-            const Text(
+            Text(
               'Comprobante preparado',
               style: TextStyle(
                 fontSize: 24,
@@ -78,7 +81,7 @@ class O133ReceiptReadyScreen extends StatelessWidget {
             ),
             const SizedBox(height: 8),
 
-            const Text(
+            Text(
               'Tu comprobante de pago ha sido preparado en formato PDF (DEMO — Sin validez tributaria) y está listo para guardarse o compartirse.',
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -94,12 +97,12 @@ class O133ReceiptReadyScreen extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: cardBg,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: borderColor),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
+                    color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
                     blurRadius: 10,
                     offset: const Offset(0, 3),
                   ),
@@ -111,7 +114,7 @@ class O133ReceiptReadyScreen extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'DOCUMENTO GENERADO',
                         style: TextStyle(
                           fontSize: 12,
@@ -123,14 +126,14 @@ class O133ReceiptReadyScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF0FDF4),
+                          color: isDark ? const Color(0xFF064E3B).withValues(alpha: 0.5) : const Color(0xFFF0FDF4),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFF86EFAC)),
+                          border: Border.all(color: isDark ? const Color(0xFF059669) : const Color(0xFF86EFAC)),
                         ),
-                        child: const Text(
+                        child: Text(
                           'Disponible',
                           style: TextStyle(
-                            color: Color(0xFF166534),
+                            color: isDark ? const Color(0xFF34D399) : const Color(0xFF166534),
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),
@@ -139,15 +142,15 @@ class O133ReceiptReadyScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  _buildRow('Comprobante', fileName),
+                  _buildRow('Comprobante', fileName, isDark: isDark),
                   const SizedBox(height: 10),
-                  _buildRow('Plan', planName),
+                  _buildRow('Plan', planName, isDark: isDark),
                   const SizedBox(height: 10),
-                  _buildRow('Pago', 'S/ $amountSoles'),
+                  _buildRow('Pago', 'S/ $amountSoles', isDark: isDark),
                   const SizedBox(height: 10),
-                  _buildRow('Estado', 'Listo para descarga'),
+                  _buildRow('Estado', 'Listo para descarga', isDark: isDark),
                   const SizedBox(height: 10),
-                  _buildRow('Formato', 'PDF / XML tributario'),
+                  _buildRow('Formato', 'PDF / XML tributario', isDark: isDark),
                 ],
               ),
             ),
@@ -178,10 +181,10 @@ class O133ReceiptReadyScreen extends StatelessWidget {
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                   ),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF0F172A),
-                    side: const BorderSide(color: Color(0xFFCBD5E1)),
+                    foregroundColor: textDark,
+                    side: BorderSide(color: borderColor),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    backgroundColor: Colors.white,
+                    backgroundColor: cardBg,
                   ),
                 ),
               ),
@@ -206,7 +209,7 @@ class O133ReceiptReadyScreen extends StatelessWidget {
                   ),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0F172A), // Dark navy Figma
+                  backgroundColor: isDark ? AppColors.figmaDarkElevated : const Color(0xFF0F172A),
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -221,13 +224,16 @@ class O133ReceiptReadyScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildRow(String label, String value) {
+  Widget _buildRow(String label, String value, {bool isDark = false}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+          style: TextStyle(
+            fontSize: 13,
+            color: isDark ? AppColors.figmaDarkMutedText : const Color(0xFF64748B),
+          ),
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -236,10 +242,10 @@ class O133ReceiptReadyScreen extends StatelessWidget {
             textAlign: TextAlign.right,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF0F172A),
+              color: isDark ? AppColors.figmaDarkText : const Color(0xFF0F172A),
             ),
           ),
         ),

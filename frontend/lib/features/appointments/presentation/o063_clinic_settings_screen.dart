@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/core/constants/app_colors.dart';
+import 'package:frontend/core/errors/app_error_handler.dart';
+import 'package:frontend/core/guards/membership_guard.dart';
 import '../data/appointment_repository.dart';
 
 class O063ClinicSettingsScreen extends StatefulWidget {
   final AppointmentRepository? repository;
+  final int initialTabIndex;
 
   const O063ClinicSettingsScreen({
     super.key,
     this.repository,
+    this.initialTabIndex = 0,
   });
 
   @override
@@ -85,6 +90,8 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
             'specific_date': e.specificDate,
             'reason': e.reason ?? 'Feriado / Excepción',
             'is_closed': e.isClosed,
+            'opening_time': e.openingTime,
+            'closing_time': e.closingTime,
           }).toList();
 
           _isLoading = false;
@@ -101,6 +108,9 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
   }
 
   Future<void> _saveLocation() async {
+    if (!MembershipGuard.canPerform(context, operationName: 'Actualizar configuración de clínica')) {
+      return;
+    }
     setState(() => _isLoading = true);
     try {
       final lat = double.tryParse(_latCtrl.text.trim()) ?? -9.9306;
@@ -125,14 +135,19 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al guardar: $e'), backgroundColor: Colors.redAccent),
+        AppErrorHandler.handleError(
+          context,
+          e,
+          operationName: 'Actualizar configuración de clínica',
         );
       }
     }
   }
 
   Future<void> _saveSchedules() async {
+    if (!MembershipGuard.canPerform(context, operationName: 'Actualizar horarios de clínica')) {
+      return;
+    }
     setState(() => _isLoading = true);
     try {
       final schedulesPayload = <Map<String, dynamic>>[];
@@ -161,8 +176,10 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al guardar: $e'), backgroundColor: Colors.redAccent),
+        AppErrorHandler.handleError(
+          context,
+          e,
+          operationName: 'Actualizar horarios de clínica',
         );
       }
     }
@@ -171,6 +188,9 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
   void _addSpecialDateDialog() {
     final reasonCtrl = TextEditingController(text: 'Feriado Local');
     DateTime chosenDate = DateTime(2026, 12, 25);
+    bool isClosed = true;
+    String openTime = '08:00:00';
+    String closeTime = '13:00:00';
 
     showDialog(
       context: context,
@@ -180,35 +200,83 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
             return AlertDialog(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               title: const Text('Agregar Excepción / Feriado'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text('Fecha: ${chosenDate.year}-${chosenDate.month.toString().padLeft(2, '0')}-${chosenDate.day.toString().padLeft(2, '0')}'),
-                    trailing: const Icon(Icons.calendar_today),
-                    onTap: () async {
-                      final p = await showDatePicker(
-                        context: context,
-                        initialDate: chosenDate,
-                        firstDate: DateTime(2025),
-                        lastDate: DateTime(2030),
-                      );
-                      if (p != null) setModalState(() => chosenDate = p);
-                    },
-                  ),
-                  TextField(
-                    controller: reasonCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Motivo (ej. Navidad, Feriado Regional)',
-                      border: OutlineInputBorder(),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('Fecha: ${chosenDate.year}-${chosenDate.month.toString().padLeft(2, '0')}-${chosenDate.day.toString().padLeft(2, '0')}'),
+                      trailing: const Icon(Icons.calendar_today),
+                      onTap: () async {
+                        final p = await showDatePicker(
+                          context: context,
+                          initialDate: chosenDate,
+                          firstDate: DateTime(2025),
+                          lastDate: DateTime(2035),
+                        );
+                        if (p != null) setModalState(() => chosenDate = p);
+                      },
                     ),
-                  ),
-                ],
+                    TextField(
+                      controller: reasonCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Motivo (ej. Navidad, Guardia, Aniversario)',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Cerrado todo el día', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      subtitle: Text(
+                        isClosed ? 'La clínica no atenderá en esta fecha' : 'Horario especial o extraordinario',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      value: isClosed,
+                      onChanged: (val) {
+                        setModalState(() => isClosed = val);
+                      },
+                    ),
+                    if (!isClosed) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: DropdownButtonFormField<String>(
+                              initialValue: openTime,
+                              decoration: const InputDecoration(labelText: 'Apertura', border: OutlineInputBorder()),
+                              items: ['07:00:00', '08:00:00', '09:00:00', '10:00:00', '14:00:00'].map((t) {
+                                return DropdownMenuItem(value: t, child: Text(t.substring(0, 5)));
+                              }).toList(),
+                              onChanged: (v) {
+                                if (v != null) setModalState(() => openTime = v);
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: DropdownButtonFormField<String>(
+                              initialValue: closeTime,
+                              decoration: const InputDecoration(labelText: 'Cierre', border: OutlineInputBorder()),
+                              items: ['12:00:00', '13:00:00', '14:00:00', '17:00:00', '18:00:00', '19:00:00', '20:00:00'].map((t) {
+                                return DropdownMenuItem(value: t, child: Text(t.substring(0, 5)));
+                              }).toList(),
+                              onChanged: (v) {
+                                if (v != null) setModalState(() => closeTime = v);
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
               ),
               actions: [
                 TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancelar')),
                 ElevatedButton(
+                  key: const Key('submit_add_special_date_dialog_btn'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF0D9488),
                     foregroundColor: Colors.white,
@@ -219,7 +287,9 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
                       _specialDates.add({
                         'specific_date': dateStr,
                         'reason': reasonCtrl.text.trim(),
-                        'is_closed': true,
+                        'is_closed': isClosed,
+                        'opening_time': isClosed ? null : openTime,
+                        'closing_time': isClosed ? null : closeTime,
                       });
                     });
                     Navigator.of(ctx).pop();
@@ -234,27 +304,162 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
     );
   }
 
+  void _editSpecialDateDialog(int index) {
+    final current = _specialDates[index];
+    final reasonCtrl = TextEditingController(text: current['reason']?.toString() ?? '');
+    DateTime chosenDate = DateTime.tryParse(current['specific_date']?.toString() ?? '') ?? DateTime.now();
+    bool isClosed = current['is_closed'] != false;
+    String openTime = current['opening_time']?.toString() ?? '08:00:00';
+    String closeTime = current['closing_time']?.toString() ?? '13:00:00';
+
+    final allowedOpenTimes = ['07:00:00', '08:00:00', '09:00:00', '10:00:00', '11:00:00', '12:00:00', '13:00:00', '14:00:00'];
+    final allowedCloseTimes = ['12:00:00', '13:00:00', '14:00:00', '15:00:00', '16:00:00', '17:00:00', '18:00:00', '19:00:00', '20:00:00'];
+
+    if (!allowedOpenTimes.contains(openTime)) allowedOpenTimes.add(openTime);
+    if (!allowedCloseTimes.contains(closeTime)) allowedCloseTimes.add(closeTime);
+    allowedOpenTimes.sort();
+    allowedCloseTimes.sort();
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (modalCtx, setModalState) {
+            return AlertDialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              title: const Text('Editar Excepción / Feriado'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('Fecha: ${chosenDate.year}-${chosenDate.month.toString().padLeft(2, '0')}-${chosenDate.day.toString().padLeft(2, '0')}'),
+                      trailing: const Icon(Icons.calendar_today),
+                      onTap: () async {
+                        final p = await showDatePicker(
+                          context: context,
+                          initialDate: chosenDate,
+                          firstDate: DateTime(2025),
+                          lastDate: DateTime(2035),
+                        );
+                        if (p != null) setModalState(() => chosenDate = p);
+                      },
+                    ),
+                    TextField(
+                      controller: reasonCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Motivo (ej. Navidad, Guardia, Aniversario)',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Cerrado todo el día', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      subtitle: Text(
+                        isClosed ? 'La clínica no atenderá en esta fecha' : 'Horario especial o extraordinario',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      value: isClosed,
+                      onChanged: (val) {
+                        setModalState(() => isClosed = val);
+                      },
+                    ),
+                    if (!isClosed) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: DropdownButtonFormField<String>(
+                              initialValue: openTime,
+                              decoration: const InputDecoration(labelText: 'Apertura', border: OutlineInputBorder()),
+                              items: allowedOpenTimes.map((t) {
+                                return DropdownMenuItem(value: t, child: Text(t.length >= 5 ? t.substring(0, 5) : t));
+                              }).toList(),
+                              onChanged: (v) {
+                                if (v != null) setModalState(() => openTime = v);
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: DropdownButtonFormField<String>(
+                              initialValue: closeTime,
+                              decoration: const InputDecoration(labelText: 'Cierre', border: OutlineInputBorder()),
+                              items: allowedCloseTimes.map((t) {
+                                return DropdownMenuItem(value: t, child: Text(t.length >= 5 ? t.substring(0, 5) : t));
+                              }).toList(),
+                              onChanged: (v) {
+                                if (v != null) setModalState(() => closeTime = v);
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancelar')),
+                ElevatedButton(
+                  key: const Key('save_edit_special_date_dialog_btn'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF0D9488),
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () {
+                    final dateStr = '${chosenDate.year}-${chosenDate.month.toString().padLeft(2, '0')}-${chosenDate.day.toString().padLeft(2, '0')}';
+                    setState(() {
+                      _specialDates[index] = {
+                        'specific_date': dateStr,
+                        'reason': reasonCtrl.text.trim(),
+                        'is_closed': isClosed,
+                        'opening_time': isClosed ? null : openTime,
+                        'closing_time': isClosed ? null : closeTime,
+                      };
+                    });
+                    Navigator.of(ctx).pop();
+                  },
+                  child: const Text('Guardar'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     const primaryColor = Color(0xFF0D9488);
+    final isDark = AppColors.isDark(context);
+    final scaffoldBg = isDark ? AppColors.figmaDarkBg : const Color(0xFFF8FAFC);
+    final cardBg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final textPrimary = isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF0F172A);
+    final textSecondary = isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF64748B);
+    final borderCol = isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0);
 
     return DefaultTabController(
       length: 2,
+      initialIndex: widget.initialTabIndex,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF8FAFC),
+        backgroundColor: scaffoldBg,
         appBar: AppBar(
-          title: const Text(
+          title: Text(
             'Configuración de Clínica',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: textPrimary),
           ),
-          backgroundColor: Colors.white,
-          foregroundColor: const Color(0xFF0F172A),
+          backgroundColor: cardBg,
+          foregroundColor: textPrimary,
           elevation: 0.5,
-          bottom: const TabBar(
+          bottom: TabBar(
             labelColor: primaryColor,
-            unselectedLabelColor: Color(0xFF64748B),
+            unselectedLabelColor: textSecondary,
             indicatorColor: primaryColor,
-            tabs: [
+            tabs: const [
               Tab(icon: Icon(Icons.location_on_outlined), text: 'Ubicación y Mapa'),
               Tab(icon: Icon(Icons.schedule_outlined), text: 'Horarios de Atención'),
             ],
@@ -263,18 +468,32 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
         body: _isLoading && _clinic == null
             ? const Center(child: CircularProgressIndicator())
             : _errorMessage != null
-                ? Center(child: Text('Error: $_errorMessage'))
+                ? Center(child: Text('Error: $_errorMessage', style: TextStyle(color: textPrimary)))
                 : TabBarView(
                     children: [
-                      _buildLocationTab(primaryColor),
-                      _buildSchedulesTab(primaryColor),
+                      _buildLocationTab(primaryColor, isDark, cardBg, textPrimary, textSecondary, borderCol),
+                      _buildSchedulesTab(primaryColor, isDark, cardBg, textPrimary, textSecondary, borderCol),
                     ],
                   ),
       ),
     );
   }
 
-  Widget _buildLocationTab(Color primaryColor) {
+  Widget _buildLocationTab(
+    Color primaryColor,
+    bool isDark,
+    Color cardBg,
+    Color textPrimary,
+    Color textSecondary,
+    Color borderCol,
+  ) {
+    final inputBg = isDark ? AppColors.figmaDarkInput : Colors.white;
+    final mapBg = isDark ? AppColors.figmaDarkElevated : const Color(0xFFE2E8F0);
+    final mapBorder = isDark ? AppColors.figmaDarkBorder : const Color(0xFFCBD5E1);
+    final bannerBg = isDark ? const Color(0xFF0C2925) : const Color(0xFFCCFBF1).withValues(alpha: 0.5);
+    final bannerBorder = isDark ? const Color(0xFF0F766E) : const Color(0xFF99F6E4);
+    final bannerText = isDark ? const Color(0xFF5EEAD4) : const Color(0xFF134E4A);
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -284,18 +503,18 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFFCCFBF1).withValues(alpha: 0.5),
+              color: bannerBg,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFF99F6E4)),
+              border: Border.all(color: bannerBorder),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.info_outline, color: Color(0xFF0F766E)),
-                SizedBox(width: 12),
+                const Icon(Icons.info_outline, color: Color(0xFF0F766E)),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     'Mantenga actualizada la dirección y coordenadas exactas para que los pacientes ubiquen su consultorio en el mapa institucional.',
-                    style: TextStyle(fontSize: 13, color: Color(0xFF134E4A)),
+                    style: TextStyle(fontSize: 13, color: bannerText),
                   ),
                 ),
               ],
@@ -305,19 +524,29 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
 
           TextFormField(
             controller: _nameCtrl,
-            decoration: const InputDecoration(
+            style: TextStyle(color: textPrimary),
+            decoration: InputDecoration(
               labelText: 'Nombre Comercial de la Clínica',
-              prefixIcon: Icon(Icons.storefront_outlined),
-              border: OutlineInputBorder(),
+              labelStyle: TextStyle(color: textSecondary),
+              prefixIcon: const Icon(Icons.storefront_outlined),
+              filled: true,
+              fillColor: inputBg,
+              border: OutlineInputBorder(borderSide: BorderSide(color: borderCol)),
+              enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: borderCol)),
             ),
           ),
           const SizedBox(height: 16),
           TextFormField(
             controller: _addressCtrl,
-            decoration: const InputDecoration(
+            style: TextStyle(color: textPrimary),
+            decoration: InputDecoration(
               labelText: 'Dirección Física',
-              prefixIcon: Icon(Icons.map_outlined),
-              border: OutlineInputBorder(),
+              labelStyle: TextStyle(color: textSecondary),
+              prefixIcon: const Icon(Icons.map_outlined),
+              filled: true,
+              fillColor: inputBg,
+              border: OutlineInputBorder(borderSide: BorderSide(color: borderCol)),
+              enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: borderCol)),
             ),
           ),
           const SizedBox(height: 16),
@@ -326,9 +555,14 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
               Expanded(
                 child: TextFormField(
                   controller: _cityCtrl,
-                  decoration: const InputDecoration(
+                  style: TextStyle(color: textPrimary),
+                  decoration: InputDecoration(
                     labelText: 'Ciudad',
-                    border: OutlineInputBorder(),
+                    labelStyle: TextStyle(color: textSecondary),
+                    filled: true,
+                    fillColor: inputBg,
+                    border: OutlineInputBorder(borderSide: BorderSide(color: borderCol)),
+                    enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: borderCol)),
                   ),
                 ),
               ),
@@ -336,9 +570,14 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
               Expanded(
                 child: TextFormField(
                   controller: _districtCtrl,
-                  decoration: const InputDecoration(
+                  style: TextStyle(color: textPrimary),
+                  decoration: InputDecoration(
                     labelText: 'Distrito',
-                    border: OutlineInputBorder(),
+                    labelStyle: TextStyle(color: textSecondary),
+                    filled: true,
+                    fillColor: inputBg,
+                    border: OutlineInputBorder(borderSide: BorderSide(color: borderCol)),
+                    enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: borderCol)),
                   ),
                 ),
               ),
@@ -347,18 +586,23 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
           const SizedBox(height: 16),
           TextFormField(
             controller: _referenceCtrl,
-            decoration: const InputDecoration(
+            style: TextStyle(color: textPrimary),
+            decoration: InputDecoration(
               labelText: 'Referencia de Ubicación',
-              prefixIcon: Icon(Icons.near_me_outlined),
-              border: OutlineInputBorder(),
+              labelStyle: TextStyle(color: textSecondary),
+              prefixIcon: const Icon(Icons.near_me_outlined),
+              filled: true,
+              fillColor: inputBg,
+              border: OutlineInputBorder(borderSide: BorderSide(color: borderCol)),
+              enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: borderCol)),
             ),
           ),
           const SizedBox(height: 20),
 
           // Coordenadas del Mapa
-          const Text(
+          Text(
             'Coordenadas de Geolocalización (GPS)',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: textPrimary),
           ),
           const SizedBox(height: 10),
           Row(
@@ -366,10 +610,15 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
               Expanded(
                 child: TextFormField(
                   controller: _latCtrl,
-                  decoration: const InputDecoration(
+                  style: TextStyle(color: textPrimary),
+                  decoration: InputDecoration(
                     labelText: 'Latitud',
-                    prefixIcon: Icon(Icons.gps_fixed),
-                    border: OutlineInputBorder(),
+                    labelStyle: TextStyle(color: textSecondary),
+                    prefixIcon: const Icon(Icons.gps_fixed),
+                    filled: true,
+                    fillColor: inputBg,
+                    border: OutlineInputBorder(borderSide: BorderSide(color: borderCol)),
+                    enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: borderCol)),
                   ),
                 ),
               ),
@@ -377,10 +626,15 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
               Expanded(
                 child: TextFormField(
                   controller: _lngCtrl,
-                  decoration: const InputDecoration(
+                  style: TextStyle(color: textPrimary),
+                  decoration: InputDecoration(
                     labelText: 'Longitud',
-                    prefixIcon: Icon(Icons.gps_fixed),
-                    border: OutlineInputBorder(),
+                    labelStyle: TextStyle(color: textSecondary),
+                    prefixIcon: const Icon(Icons.gps_fixed),
+                    filled: true,
+                    fillColor: inputBg,
+                    border: OutlineInputBorder(borderSide: BorderSide(color: borderCol)),
+                    enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: borderCol)),
                   ),
                 ),
               ),
@@ -393,9 +647,9 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
             height: 140,
             width: double.infinity,
             decoration: BoxDecoration(
-              color: const Color(0xFFE2E8F0),
+              color: mapBg,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFCBD5E1)),
+              border: Border.all(color: mapBorder),
             ),
             child: Center(
               child: Column(
@@ -405,9 +659,9 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
                   const SizedBox(height: 4),
                   Text(
                     'Ubicación: ${_latCtrl.text}, ${_lngCtrl.text}',
-                    style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF334155), fontSize: 13),
+                    style: TextStyle(fontWeight: FontWeight.w600, color: textPrimary, fontSize: 13),
                   ),
-                  const Text('DentiScan Map Integration Active', style: TextStyle(color: Color(0xFF64748B), fontSize: 11)),
+                  Text('DentiScan Map Integration Active', style: TextStyle(color: textSecondary, fontSize: 11)),
                 ],
               ),
             ),
@@ -433,7 +687,14 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
     );
   }
 
-  Widget _buildSchedulesTab(Color primaryColor) {
+  Widget _buildSchedulesTab(
+    Color primaryColor,
+    bool isDark,
+    Color cardBg,
+    Color textPrimary,
+    Color textSecondary,
+    Color borderCol,
+  ) {
     final dayNames = {
       1: 'Lunes',
       2: 'Martes',
@@ -449,9 +710,9 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Horario Regular de Atención',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textPrimary),
           ),
           const SizedBox(height: 12),
 
@@ -469,9 +730,9 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
               return Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: cardBg,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  border: Border.all(color: borderCol),
                 ),
                 child: Row(
                   children: [
@@ -479,7 +740,7 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
                       width: 90,
                       child: Text(
                         dayNames[day]!,
-                        style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF334155)),
+                        style: TextStyle(fontWeight: FontWeight.bold, color: textPrimary),
                       ),
                     ),
                     Switch(
@@ -497,8 +758,8 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
                         ),
                       ),
                     ] else ...[
-                      const Expanded(
-                        child: Text('Cerrado', style: TextStyle(color: Color(0xFF94A3B8), fontStyle: FontStyle.italic)),
+                      Expanded(
+                        child: Text('Cerrado', style: TextStyle(color: textSecondary, fontStyle: FontStyle.italic)),
                       ),
                     ],
                   ],
@@ -512,11 +773,12 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 'Feriados y Días No Laborables',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textPrimary),
               ),
               TextButton.icon(
+                key: const Key('add_special_date_btn'),
                 icon: const Icon(Icons.add, size: 18),
                 label: const Text('Agregar Feriado'),
                 onPressed: _addSpecialDateDialog,
@@ -529,12 +791,12 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: cardBg,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: borderCol),
               ),
-              child: const Center(
-                child: Text('No hay excepciones registradas.', style: TextStyle(color: Color(0xFF64748B))),
+              child: Center(
+                child: Text('No hay excepciones registradas.', style: TextStyle(color: textSecondary)),
               ),
             )
           else
@@ -545,16 +807,29 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
               separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (context, idx) {
                 final sp = _specialDates[idx];
+                final isClosed = sp['is_closed'] != false;
+                final opTime = sp['opening_time']?.toString();
+                final clTime = sp['closing_time']?.toString();
+                final subtitleText = isClosed
+                    ? 'Fecha: ${sp['specific_date']} • Cerrado todo el día'
+                    : 'Fecha: ${sp['specific_date']} • Horario especial: ${opTime != null && opTime.length >= 5 ? opTime.substring(0, 5) : '08:00'} - ${clTime != null && clTime.length >= 5 ? clTime.substring(0, 5) : '13:00'}';
+
                 return ListTile(
-                  tileColor: Colors.white,
+                  key: Key('special_date_tile_$idx'),
+                  onTap: () => _editSpecialDateDialog(idx),
+                  tileColor: cardBg,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
-                    side: const BorderSide(color: Color(0xFFE2E8F0)),
+                    side: BorderSide(color: borderCol),
                   ),
-                  leading: const Icon(Icons.event_busy_rounded, color: Colors.orange),
-                  title: Text(sp['reason']?.toString() ?? 'Excepción', style: const TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: Text('Fecha: ${sp['specific_date']} (Cerrado)'),
+                  leading: Icon(
+                    isClosed ? Icons.event_busy_rounded : Icons.alarm_on_rounded,
+                    color: isClosed ? Colors.orange : Colors.teal,
+                  ),
+                  title: Text(sp['reason']?.toString() ?? 'Excepción', style: TextStyle(fontWeight: FontWeight.w600, color: textPrimary)),
+                  subtitle: Text(subtitleText, style: TextStyle(color: textSecondary)),
                   trailing: IconButton(
+                    key: Key('delete_special_date_$idx'),
                     icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
                     onPressed: () {
                       setState(() => _specialDates.removeAt(idx));
@@ -569,6 +844,7 @@ class _O063ClinicSettingsScreenState extends State<O063ClinicSettingsScreen> {
             width: double.infinity,
             height: 48,
             child: ElevatedButton.icon(
+              key: const Key('save_schedules_btn'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryColor,
                 foregroundColor: Colors.white,

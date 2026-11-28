@@ -1,0 +1,196 @@
+name: dentiscan-test-stack
+
+services:
+  # ============================================================================
+  # PostgreSQL 16 Isolated Test Database
+  # ============================================================================
+  postgres-test:
+    image: postgres:16-alpine
+    container_name: dentiscan-postgres-test
+    restart: "no"
+    ports:
+      - "127.0.0.1:5433:5432"
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB:-dentiscan_test_db}"
+      POSTGRES_USER: "${POSTGRES_USER:-dentiscan_test_admin}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Error: POSTGRES_PASSWORD obligatoria en entorno QA}"
+      GATEWAY_DB_PASS: "${GATEWAY_DB_PASS:?Error: GATEWAY_DB_PASS obligatoria en entorno QA}"
+      IDENTITY_DB_PASS: "${IDENTITY_DB_PASS:?Error: IDENTITY_DB_PASS obligatoria en entorno QA}"
+      PROF_DB_PASS: "${PROF_DB_PASS:?Error: PROF_DB_PASS obligatoria en entorno QA}"
+      CLINIC_DB_PASS: "${CLINIC_DB_PASS:?Error: CLINIC_DB_PASS obligatoria en entorno QA}"
+      SUBS_DB_PASS: "${SUBS_DB_PASS:?Error: SUBS_DB_PASS obligatoria en entorno QA}"
+    volumes:
+      - dentiscan_pgdata_test:/var/lib/postgresql/data
+      - ./base_de_datos/01_init_test.sh:/docker-entrypoint-initdb.d/01_init_test.sh:ro
+      - ./base_de_datos/02_test_schema.sql:/docker-init/02_test_schema.sql:ro
+      - ./base_de_datos/03_seed_plans.sql:/docker-init/03_seed_plans.sql:ro
+    networks:
+      - dentiscan_test_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dentiscan_test_admin} -d ${POSTGRES_DB:-dentiscan_test_db}"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  # ============================================================================
+  # Identity Service (Isolated Test Instance)
+  # ============================================================================
+  identity-service-test:
+    image: dentiscan-stack-identity-service:latest
+    container_name: dentiscan-identity-test
+    restart: "no"
+    environment:
+      SERVICE_PORT: 8001
+      DATABASE_URL: "postgresql+psycopg2://${IDENTITY_DB_USER:-identity_user}:${IDENTITY_DB_PASS:?Error: IDENTITY_DB_PASS obligatoria}@postgres-test:5432/${POSTGRES_DB:-dentiscan_test_db}"
+      JWT_SECRET_KEY: "${JWT_SECRET_KEY:?Error: JWT_SECRET_KEY obligatoria en entorno QA}"
+      INTERNAL_SERVICE_SECRET: "${INTERNAL_SERVICE_SECRET:?Error: INTERNAL_SERVICE_SECRET obligatoria en entorno QA}"
+      ENVIRONMENT: testing
+    volumes:
+      - ./backend/identity_service/app:/app/app:ro
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+    networks:
+      - dentiscan_test_net
+
+  # ============================================================================
+  # Professional Service (Isolated Test Instance)
+  # ============================================================================
+  professional-service-test:
+    image: dentiscan-stack-professional-service:latest
+    container_name: dentiscan-professional-test
+    restart: "no"
+    environment:
+      SERVICE_PORT: 8002
+      DATABASE_URL: "postgresql+psycopg2://${PROF_DB_USER:-prof_user}:${PROF_DB_PASS:?Error: PROF_DB_PASS obligatoria}@postgres-test:5432/${POSTGRES_DB:-dentiscan_test_db}"
+      INTERNAL_SERVICE_SECRET: "${INTERNAL_SERVICE_SECRET:?Error: INTERNAL_SERVICE_SECRET obligatoria en entorno QA}"
+      COP_VALIDATION_REGEX: ^[0-9]{4,6}$$
+      STORAGE_PATH: /app/storage/credentials_test
+      ENVIRONMENT: testing
+    volumes:
+      - dentiscan_credentials_test:/app/storage/credentials_test
+      - ./backend/professional_service/app:/app/app:ro
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+    networks:
+      - dentiscan_test_net
+
+  # ============================================================================
+  # Clinic Service (Isolated Test Instance)
+  # ============================================================================
+  clinic-service-test:
+    image: dentiscan-stack-clinic-service:latest
+    container_name: dentiscan-clinic-test
+    restart: "no"
+    environment:
+      SERVICE_PORT: 8003
+      DATABASE_URL: "postgresql+psycopg2://${CLINIC_DB_USER:-clinic_user}:${CLINIC_DB_PASS:?Error: CLINIC_DB_PASS obligatoria}@postgres-test:5432/${POSTGRES_DB:-dentiscan_test_db}"
+      INTERNAL_SERVICE_SECRET: "${INTERNAL_SERVICE_SECRET:?Error: INTERNAL_SERVICE_SECRET obligatoria en entorno QA}"
+      MERCADOPAGO_ENVIRONMENT: "${MERCADOPAGO_ENVIRONMENT:-test}"
+      MERCADOPAGO_ACCESS_TOKEN: "${MERCADOPAGO_ACCESS_TOKEN:-}"
+      MERCADOPAGO_PUBLIC_KEY: "${MERCADOPAGO_PUBLIC_KEY:-}"
+      MERCADOPAGO_WEBHOOK_SECRET: "${MERCADOPAGO_WEBHOOK_SECRET:-}"
+      MERCADOPAGO_TEST_PAYER_EMAIL: "${MERCADOPAGO_TEST_PAYER_EMAIL:-}"
+      CULQI_SECRET_KEY: "${CULQI_SECRET_KEY:-}"
+      CULQI_PUBLIC_KEY: "${CULQI_PUBLIC_KEY:-}"
+      CULQI_WEBHOOK_SECRET: "${CULQI_WEBHOOK_SECRET:-}"
+      ENVIRONMENT: testing
+    volumes:
+      - ./backend/clinic_service/app:/app/app:ro
+      - ./backend/clinic_service/alembic:/app/alembic:ro
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+    networks:
+      - dentiscan_test_net
+
+  # ============================================================================
+  # Subscription Service (Isolated Test Instance)
+  # ============================================================================
+  subscription-service-test:
+    image: dentiscan-stack-subscription-service:latest
+    container_name: dentiscan-subscription-test
+    restart: "no"
+    environment:
+      SERVICE_PORT: 8004
+      DATABASE_URL: "postgresql+psycopg2://${SUBS_DB_USER:-subs_user}:${SUBS_DB_PASS:?Error: SUBS_DB_PASS obligatoria}@postgres-test:5432/${POSTGRES_DB:-dentiscan_test_db}"
+      INTERNAL_SERVICE_SECRET: "${INTERNAL_SERVICE_SECRET:?Error: INTERNAL_SERVICE_SECRET obligatoria en entorno QA}"
+      TRIAL_DURATION_VALUE: 6
+      TRIAL_DURATION_UNIT: MONTHS
+      MERCADOPAGO_ENVIRONMENT: "${MERCADOPAGO_ENVIRONMENT:-test}"
+      MERCADOPAGO_ACCESS_TOKEN: "${MERCADOPAGO_ACCESS_TOKEN:-}"
+      MERCADOPAGO_PUBLIC_KEY: "${MERCADOPAGO_PUBLIC_KEY:-}"
+      MERCADOPAGO_WEBHOOK_SECRET: "${MERCADOPAGO_WEBHOOK_SECRET:-}"
+      MERCADOPAGO_TEST_PAYER_EMAIL: "${MERCADOPAGO_TEST_PAYER_EMAIL:-}"
+      ALLOW_QA_SUBSCRIPTION_SANDBOX: "${ALLOW_QA_SUBSCRIPTION_SANDBOX:-true}"
+      ALLOW_REAL_SUBSCRIPTION_PAYMENTS: "false"
+      ENVIRONMENT: testing
+    volumes:
+      - ./backend/subscription_service/app:/app/app:ro
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+    networks:
+      - dentiscan_test_net
+
+  # ============================================================================
+  # API Gateway / BFF (Port 8005 - Dedicated QA Test Entry Point)
+  # ============================================================================
+  gateway-test:
+    image: dentiscan-stack-gateway:latest
+    container_name: dentiscan-gateway-test
+    restart: "no"
+    ports:
+      - "8005:8000"
+    environment:
+      SERVICE_PORT: 8000
+      DATABASE_URL: "postgresql+psycopg2://${GATEWAY_DB_USER:-gateway_user}:${GATEWAY_DB_PASS:?Error: GATEWAY_DB_PASS obligatoria}@postgres-test:5432/${POSTGRES_DB:-dentiscan_test_db}"
+      IDENTITY_SERVICE_URL: http://identity-service-test:8001
+      PROFESSIONAL_SERVICE_URL: http://professional-service-test:8002
+      CLINIC_SERVICE_URL: http://clinic-service-test:8003
+      SUBSCRIPTION_SERVICE_URL: http://subscription-service-test:8004
+      JWT_SECRET_KEY: "${JWT_SECRET_KEY:?Error: JWT_SECRET_KEY obligatoria en entorno QA}"
+      INTERNAL_SERVICE_SECRET: "${INTERNAL_SERVICE_SECRET:?Error: INTERNAL_SERVICE_SECRET obligatoria en entorno QA}"
+      MERCADOPAGO_WEBHOOK_SECRET: "${MERCADOPAGO_WEBHOOK_SECRET:-}"
+      CULQI_WEBHOOK_SECRET: "${CULQI_WEBHOOK_SECRET:-}"
+      ENVIRONMENT: testing
+      DENTISCAN_ENV: "${DENTISCAN_ENV:-testing}"
+      DENTISCAN_EXPERIMENTAL_5IA_QA_ENABLED: "${DENTISCAN_EXPERIMENTAL_5IA_QA_ENABLED:-false}"
+      DENTISCAN_EXPERIMENTAL_DEFAULT_POLICY: "${DENTISCAN_EXPERIMENTAL_DEFAULT_POLICY:-DUAL_ROI_MAX_CONFIDENCE_SEVERITY_TIE_V1}"
+    depends_on:
+      postgres-test:
+        condition: service_healthy
+      identity-service-test:
+        condition: service_started
+      professional-service-test:
+        condition: service_started
+      clinic-service-test:
+        condition: service_started
+      subscription-service-test:
+        condition: service_started
+    volumes:
+      - dentiscan_media_test:/app/media
+      - ./backend/gateway/app:/app/app:ro
+    networks:
+      - dentiscan_test_net
+
+# ==============================================================================
+# Persistent Named Volumes (Exclusive for Testing)
+# ==============================================================================
+volumes:
+  dentiscan_pgdata_test:
+    name: dentiscan_pgdata_test
+  dentiscan_credentials_test:
+    name: dentiscan_credentials_test
+  dentiscan_media_test:
+    name: dentiscan_media_test
+
+# ==============================================================================
+# Dedicated Isolated Test Bridge Network
+# ==============================================================================
+networks:
+  dentiscan_test_net:
+    name: dentiscan_test_net
+    driver: bridge

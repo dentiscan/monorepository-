@@ -8,7 +8,7 @@ from app.core.database import Base
 
 class Plan(Base):
     __tablename__ = "plans"
-    __table_args__ = {"schema": "subscription_schema"}
+    __table_args__ = {"schema": "subscription_schema", "extend_existing": True}
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     code = Column(String(50), unique=True, nullable=False)
@@ -21,13 +21,10 @@ class Plan(Base):
     is_active = Column(Boolean, default=True, nullable=False)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
 
-    subscriptions = relationship("Subscription", back_populates="plan")
-    payments = relationship("SubscriptionPayment", back_populates="plan")
-
 
 class Subscription(Base):
     __tablename__ = "subscriptions"
-    __table_args__ = {"schema": "subscription_schema"}
+    __table_args__ = {"schema": "subscription_schema", "extend_existing": True}
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = Column(UUID(as_uuid=True), unique=True, nullable=False, index=True)
@@ -38,13 +35,10 @@ class Subscription(Base):
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
     updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc), nullable=False)
 
-    plan = relationship("Plan", back_populates="subscriptions")
-    payments = relationship("SubscriptionPayment", back_populates="subscription", cascade="all, delete-orphan")
-
 
 class SubscriptionPayment(Base):
     __tablename__ = "subscription_payments"
-    __table_args__ = {"schema": "subscription_schema"}
+    __table_args__ = {"schema": "subscription_schema", "extend_existing": True}
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     subscription_id = Column(UUID(as_uuid=True), ForeignKey("subscription_schema.subscriptions.id", ondelete="CASCADE"), nullable=False)
@@ -58,14 +52,10 @@ class SubscriptionPayment(Base):
     transaction_code = Column(String(100), unique=True, nullable=False)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
 
-    subscription = relationship("Subscription", back_populates="payments")
-    plan = relationship("Plan", back_populates="payments")
-    invoice = relationship("SubscriptionInvoice", back_populates="payment", uselist=False, cascade="all, delete-orphan")
-
 
 class SubscriptionInvoice(Base):
     __tablename__ = "subscription_invoices"
-    __table_args__ = {"schema": "subscription_schema"}
+    __table_args__ = {"schema": "subscription_schema", "extend_existing": True}
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     payment_id = Column(UUID(as_uuid=True), ForeignKey("subscription_schema.subscription_payments.id", ondelete="CASCADE"), nullable=False)
@@ -81,4 +71,13 @@ class SubscriptionInvoice(Base):
     download_url = Column(String(500), nullable=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
 
-    payment = relationship("SubscriptionPayment", back_populates="invoice")
+
+# Direct class-based relationships
+Plan.subscriptions = relationship(Subscription, back_populates="plan")
+Plan.payments = relationship(SubscriptionPayment, back_populates="plan")
+Subscription.plan = relationship(Plan, back_populates="subscriptions")
+Subscription.payments = relationship(SubscriptionPayment, back_populates="subscription", cascade="all, delete-orphan")
+SubscriptionPayment.subscription = relationship(Subscription, back_populates="payments")
+SubscriptionPayment.plan = relationship(Plan, back_populates="payments")
+SubscriptionPayment.invoice = relationship(SubscriptionInvoice, back_populates="payment", uselist=False, cascade="all, delete-orphan")
+SubscriptionInvoice.payment = relationship(SubscriptionPayment, back_populates="invoice")

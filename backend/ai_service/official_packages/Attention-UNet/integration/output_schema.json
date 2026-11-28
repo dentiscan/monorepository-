@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dentiscan.local/schemas/attention_unet/output_schema.json",
+  "title": "DentiScan Attention U-Net Inference Output Contract",
+  "description": "Structured semantic segmentation output (experimental dental caries lesion assistant; not autonomous diagnosis or severity grading).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "request_id",
+    "image_id",
+    "status",
+    "model_info",
+    "processing_time_ms",
+    "clinical_guardrails"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "attention_unet_v1.0" },
+    "request_id": { "type": ["string", "null"] },
+    "image_id": { "type": "string" },
+    "status": {
+      "type": "string",
+      "enum": ["OK", "EMPTY_PREDICTION", "ERROR"]
+    },
+    "model_info": {
+      "type": "object",
+      "required": ["model_id", "version", "experiment", "seed", "checkpoint_sha256"],
+      "properties": {
+        "model_id": { "type": "string" },
+        "version": { "type": "string" },
+        "experiment": { "type": "string" },
+        "seed": { "type": "integer" },
+        "best_epoch": { "type": ["integer", "null"] },
+        "checkpoint_sha256": { "type": "string" },
+        "device_executed": { "type": "string" },
+        "precision": { "type": "string" }
+      }
+    },
+    "processing_time_ms": { "type": "number", "minimum": 0 },
+    "original_dimensions": {
+      "type": ["object", "null"],
+      "required": ["width", "height", "total_pixels"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "total_pixels": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "letterbox_meta": {
+      "type": ["object", "null"],
+      "properties": {
+        "orig_width": { "type": "integer" },
+        "orig_height": { "type": "integer" },
+        "target_size": { "type": "integer" },
+        "scale": { "type": "number" },
+        "new_width": { "type": "integer" },
+        "new_height": { "type": "integer" },
+        "pad_left": { "type": "integer" },
+        "pad_top": { "type": "integer" },
+        "roi_bbox_canvas_xyxy": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": { "type": "integer" }
+        }
+      }
+    },
+    "segmentation": {
+      "type": ["object", "null"],
+      "required": [
+        "empty_prediction",
+        "area_px",
+        "foreground_fraction",
+        "component_count",
+        "components",
+        "score_summary_raw"
+      ],
+      "properties": {
+        "empty_prediction": { "type": "boolean" },
+        "area_px": { "type": "integer", "minimum": 0 },
+        "foreground_fraction": { "type": "number", "minimum": 0, "maximum": 1 },
+        "padding_pixels_discarded": { "type": "integer", "minimum": 0 },
+        "component_count": { "type": "integer", "minimum": 0 },
+        "components": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "component_id",
+              "area_px",
+              "area_ratio",
+              "bbox_xyxy",
+              "bbox_xywh",
+              "bbox_normalized_xyxy",
+              "centroid_xy",
+              "polygon_xy",
+              "polygon_normalized_xy"
+            ],
+            "properties": {
+              "component_id": { "type": "integer", "minimum": 1 },
+              "area_px": { "type": "integer", "minimum": 1 },
+              "area_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+              "bbox_xyxy": {
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "items": { "type": "integer" }
+              },
+              "bbox_xywh": {
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "items": { "type": "integer" }
+              },
+              "bbox_normalized_xyxy": {
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "items": { "type": "number", "minimum": 0, "maximum": 1 }
+              },
+              "centroid_xy": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": { "type": "number" }
+              },
+              "polygon_xy": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": { "type": "number" }
+                }
+              },
+              "polygon_normalized_xy": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": { "type": "number", "minimum": 0, "maximum": 1 }
+                }
+              },
+              "mean_probability_raw": { "type": "number", "minimum": 0, "maximum": 1 },
+              "max_probability_raw": { "type": "number", "minimum": 0, "maximum": 1 },
+              "panoramic_coordinates": { "type": "object" }
+            }
+          }
+        },
+        "score_summary_raw": {
+          "type": "object",
+          "required": ["threshold_used", "max_probability", "mean_probability_all_pixels", "mean_probability_foreground"],
+          "properties": {
+            "threshold_used": { "type": "number" },
+            "max_probability": { "type": "number", "minimum": 0, "maximum": 1 },
+            "mean_probability_all_pixels": { "type": "number", "minimum": 0, "maximum": 1 },
+            "mean_probability_foreground": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
+        },
+        "mask_rle": {
+          "type": ["object", "null"],
+          "properties": {
+            "size_hw": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "integer" } },
+            "order": { "type": "string" },
+            "counts": { "type": "array", "items": { "type": "integer", "minimum": 0 } }
+          }
+        },
+        "mask_png_base64": { "type": ["string", "null"] },
+        "probability_map_shape_hw": {
+          "type": ["array", "null"],
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "type": "integer" }
+        },
+        "probability_map_npy_base64": { "type": ["string", "null"] }
+      }
+    },
+    "panoramic_context_applied": { "type": ["object", "null"] },
+    "error": {
+      "type": ["object", "null"],
+      "required": ["code", "message"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" }
+      }
+    },
+    "clinical_guardrails": {
+      "type": "object",
+      "required": [
+        "task_type",
+        "review_required",
+        "autonomous_diagnosis",
+        "clinical_certification",
+        "severity_classification_supported"
+      ],
+      "properties": {
+        "task_type": { "type": "string", "const": "semantic_segmentation_only" },
+        "review_required": { "type": "boolean", "const": true },
+        "autonomous_diagnosis": { "type": "boolean", "const": false },
+        "clinical_certification": { "type": "boolean", "const": false },
+        "severity_classification_supported": { "type": "boolean", "const": false },
+        "disclaimer": { "type": "string" }
+      }
+    }
+  }
+}

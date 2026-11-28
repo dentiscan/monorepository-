@@ -1,29 +1,19 @@
-# ==============================================================================
-# DentiScan Monorepository - Git Ignore Rules
-# ==============================================================================
-
-# 1. Environment & Secrets (NEVER commit live credentials or local environment files)
+# Environment configuration files
 .env
 .env.*
+!.env.example
+!.env.test.example
+!deploy/aws/.env.cloud.example
+!frontend/.env.example
 .env.local
 .env.*.local
+.env.test
+.env.qa
 *.local
-*.key
-*.pem
-*.pfx
-*.p12
+docker-compose.override.yml
+docker-compose.override.*.yml
 
-# Explicitly preserve sanitized environment template
-!.env.example
-
-# 2. Ephemeral Mobile and Flutter Configuration
-*.env
-frontend/ios/Flutter/ephemeral/
-frontend/.flutter-plugins
-frontend/.flutter-plugins-dependencies
-frontend/devtools_options.yaml
-
-# 3. Python Artifacts & Virtual Environments
+# Python artifacts
 __pycache__/
 *.py[cod]
 *$py.class
@@ -34,38 +24,123 @@ htmlcov/
 dist/
 build/
 *.egg-info/
+
+# Virtual environments
 .venv/
 venv/
 ENV/
 
-# 4. Flutter and Android/iOS Build Outputs
-frontend/build/
-frontend/.dart_tool/
-frontend/android/.kotlin/
-frontend/android/.gradle/
-*.apk
-*.aab
-
-# 5. Local Database Persistence & Mounted Volumes
+# Database and persistence (mounted volumes in local development)
 base_de_datos/pgdata/
 storage/credentials/
+backend/gateway/app/data/
+app/data/
 
-# 6. IDE, Editors and OS Artifacts
+# IDE and Editor
 .idea/
 .vscode/
 *.swp
 *.swo
-.DS_Store
-Thumbs.db
-desktop.ini
 
-# 7. UI Dumps and Transient Screen Captures
-# Note: Native Android resource XMLs are strictly preserved; only debug dumps are excluded.
-docs/*.xml
-docs/*_bounds.xml
-docs/*_dump.xml
-window_dump.xml
-current_screen.png
+# Flutter build and caches
+frontend/build/
+frontend/.dart_tool/
+frontend/.flutter-plugins*
+frontend/android/.kotlin/
+frontend/android/.gradle/
+frontend/devtools_options.yaml
+*.apk
+
+# Root temporary artifacts
 screen_*.png
+current_screen.png
+current_dump.xml
+dump.xml
+btn.xml
+window_dump.xml
+scripts/btn.xml
+scripts/window_dump.xml
 test_credencial.pdf
 scratch/
+scratch_*
+verified_*
+/launcher_current_screen.png
+/launched.png
+/post_install.png
+/render_tree_now.txt
+/last_prompt.txt
+/s_save.png
+/p030_*.png
+/0*_splash_v3_frame_*.png
+/after_*.png
+/run_validation_flow.py
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Machine Learning weights, models & datasets
+*.pt
+*.pth
+*.onnx
+*.safetensors
+IA/**/models/
+backend/ai_service/official_packages/**/*.pt
+backend/ai_service/official_packages/**/*.pth
+backend/ai_service/official_packages/**/*.onnx
+backend/ai_service/qa_experimental_crops/
+deploy/aws/seed/sample_images/
+backend/gateway/media/
+storage/
+
+# Local Manager runtime state and logs (Tarea 20-PC)
+.dentiscan_state/
+logs/
+*.log
+
+# Security, Credentials, Databases, Vaults & Heavy Archives
+*.kdbx
+*.xlsx
+!docs/gestion_proyecto/TP202620055_Plan_de_Trabajo_v1.0.xlsx
+!docs/historias_usuario/TP202620055_Historias_de_Usuario_y_Criterios_de_Aceptacion_v1.0.xlsx
+!docs/historias_usuario/TP202620055_Product_Backlog_v1.0.xlsx
+*.xls
+*.dump
+*.bak
+*.zip
+*.rar
+*.tar
+*.tar.gz
+*.apk
+*.aab
+DentiScan_Secure/
+secrets/
+entregables_auditoria/
+evidence/
+DIENTE 3D/
+
+# Visual comparison exports (QA automated verification)
+COMPARACION AI/
+
+# Backups
+backups/
+
+# AWS Cloud deployment runtime, SSH keys & Android signing / local paths / Firebase configs / clinical DICOM
+deploy/aws/.env.cloud
+deploy/aws/state/
+*.pem
+*.key
+*.pfx
+*.p12
+*.jks
+*.keystore
+*.dcm
+*.dicom
+*.nii
+*.nii.gz
+frontend/android/key.properties
+frontend/android/local.properties
+frontend/android/app/google-services.json
+frontend/lib/firebase_options.dart
+
+

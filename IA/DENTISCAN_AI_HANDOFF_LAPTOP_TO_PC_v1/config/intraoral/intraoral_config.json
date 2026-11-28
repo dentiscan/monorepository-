@@ -1,0 +1,98 @@
+{
+  "pipeline_name": "intraoral_photo_analysis",
+  "pipeline_version": "1.0.0",
+  "clinical_flow": "patient",
+  "supported_modalities": ["intraoral_photo"],
+  "forbidden_modalities": ["panoramic_radiograph", "periapical_radiograph", "bitewing_radiograph", "cbct"],
+  "supported_photo_views": ["frontal", "superior", "inferior", "unspecified"],
+  "models": {
+    "instance_segmentation": {
+      "model_id": "yolo11n_seg_intraoral_caries",
+      "relative_weights_path": "models/intraoral/best_intraoral_caries_segmentation.pt",
+      "architecture": "YOLO11n-seg",
+      "imgsz": 640,
+      "default_conf": 0.25,
+      "default_iou": 0.45,
+      "classes": {
+        "0": "Caries",
+        "1": "Cavity",
+        "2": "Crack",
+        "3": "Tooth"
+      }
+    },
+    "intraoral_cam_detection": {
+      "model_id": "yolo11n_intraoral_cam",
+      "relative_weights_path": "models/intraoral/best_intraoral_cam_detection.pt",
+      "architecture": "YOLO11n-detect",
+      "imgsz": 640,
+      "default_conf": 0.25,
+      "default_iou": 0.45,
+      "classes": {
+        "0": "Caries",
+        "1": "Cavity",
+        "2": "Filling",
+        "3": "Normal",
+        "4": "Plaque",
+        "5": "Stain"
+      }
+    },
+    "caries2_detection": {
+      "model_id": "yolo11n_caries2_dedicated",
+      "relative_weights_path": "models/intraoral/best_intraoral_caries2_detection.pt",
+      "architecture": "YOLO11n-detect",
+      "imgsz": 640,
+      "default_conf": 0.25,
+      "default_iou": 0.45,
+      "classes": {
+        "0": "Caries"
+      }
+    },
+    "oral_disease_detection": {
+      "model_id": "yolo11n_oral_disease",
+      "relative_weights_path": "models/intraoral/best_oral_disease_detection.pt",
+      "architecture": "YOLO11n-detect",
+      "imgsz": 640,
+      "default_conf": 0.25,
+      "default_iou": 0.45,
+      "classes": {
+        "0": "calculus",
+        "1": "cancer",
+        "2": "caries",
+        "3": "gingivitis",
+        "4": "ulcer"
+      },
+      "bioethics_rules": {
+        "suppress_cancer_for_patients": true,
+        "cancer_recall_limitation": 0.1788
+      }
+    },
+    "image_classification_triage": {
+      "model_id": "yolo11n_cls_oral_triage",
+      "relative_weights_path": "models/intraoral/best_oral_image_classification.pt",
+      "architecture": "YOLO11n-cls",
+      "imgsz": 224,
+      "classes": {
+        "0": "Calculus",
+        "1": "Hypodontia",
+        "2": "Mouth ulcer",
+        "3": "Normal",
+        "4": "caries",
+        "5": "tooth discoloration"
+      }
+    }
+  },
+  "image_constraints": {
+    "max_file_size_bytes": 15728640,
+    "min_dimension_px": 32,
+    "diagnostic_threshold_px": 300,
+    "diagnostic_min_pixels": 150000,
+    "target_max_dimension_px": 2048,
+    "max_raw_pixels": 35000000,
+    "allowed_extensions": [".jpg", ".jpeg", ".png", ".webp"]
+  },
+  "governance": {
+    "requires_odontological_review": true,
+    "preliminary_screening_only": true,
+    "disclaimer_es": "Inferencia preliminar de visión artificial sobre fotografía intraoral para cribado preventivo. No sustituye la consulta odontológica formal."
+  }
+}

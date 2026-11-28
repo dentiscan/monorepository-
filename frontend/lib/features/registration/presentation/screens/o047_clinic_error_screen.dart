@@ -9,6 +9,7 @@ class O047ClinicErrorScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final isDark = AppColors.isDark(context);
     final state = ref.watch(registrationControllerProvider);
 
     final nameStatus = state.clinicName.trim().isEmpty ? 'Obligatorio' : state.clinicName;
@@ -17,29 +18,29 @@ class O047ClinicErrorScreen extends ConsumerWidget {
     final scheduleStatus = activeSchedules.isEmpty ? 'Sin configurar' : '${activeSchedules.length} días configurados';
 
     return Scaffold(
-      backgroundColor: AppColors.lightBg,
+      backgroundColor: isDark ? AppColors.figmaDarkBg : AppColors.lightBg,
       appBar: AppBar(
-        backgroundColor: AppColors.lightBg,
+        backgroundColor: isDark ? AppColors.figmaDarkBg : AppColors.lightBg,
         elevation: 0,
         centerTitle: true,
         leading: Padding(
           padding: const EdgeInsets.all(8.0),
           child: Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: isDark ? AppColors.figmaDarkCard : Colors.white,
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.lightBorder),
+              border: Border.all(color: isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder),
             ),
             child: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new, size: 16, color: AppColors.lightTextPrimary),
+              icon: Icon(Icons.arrow_back_ios_new, size: 16, color: isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary),
               onPressed: () => context.pop(),
             ),
           ),
         ),
-        title: const Text(
+        title: Text(
           'Datos de la clínica',
           style: TextStyle(
-            color: AppColors.lightTextPrimary,
+            color: isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary,
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
@@ -55,10 +56,10 @@ class O047ClinicErrorScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // Overline Tag
-                  const Text(
+                  Text(
                     'DENTISCAN · CLÍNICA',
                     style: TextStyle(
-                      color: AppColors.primaryBlue,
+                      color: isDark ? AppColors.figmaDarkPrimary : AppColors.primaryBlue,
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.8,
@@ -70,9 +71,9 @@ class O047ClinicErrorScreen extends ConsumerWidget {
                   Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: AppColors.warningAmberLight,
+                      color: isDark ? const Color(0xFF451A03) : AppColors.warningAmberLight,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFFDE68A)),
+                      border: Border.all(color: isDark ? const Color(0xFF92400E) : const Color(0xFFFDE68A)),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -81,7 +82,7 @@ class O047ClinicErrorScreen extends ConsumerWidget {
                           width: 32,
                           height: 32,
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.8),
+                            color: isDark ? AppColors.figmaDarkCardElevated : Colors.white.withValues(alpha: 0.8),
                             shape: BoxShape.circle,
                           ),
                           child: const Center(
@@ -96,24 +97,24 @@ class O047ClinicErrorScreen extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(width: 14),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 'Completa los datos obligatorios',
                                 style: TextStyle(
-                                  color: AppColors.warningAmberDark,
+                                  color: isDark ? const Color(0xFFFDE68A) : AppColors.warningAmberDark,
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
                                   height: 1.3,
                                 ),
                               ),
-                              SizedBox(height: 4),
+                              const SizedBox(height: 4),
                               Text(
                                 'No puedes crear la cuenta sin nombre, ubicación y horario.',
                                 style: TextStyle(
-                                  color: Color(0xFF78350F),
+                                  color: isDark ? const Color(0xFFFBBF24) : const Color(0xFF78350F),
                                   fontSize: 12,
                                   height: 1.3,
                                 ),
@@ -127,10 +128,10 @@ class O047ClinicErrorScreen extends ConsumerWidget {
                   const SizedBox(height: 28),
 
                   // DETALLE Label
-                  const Text(
+                  Text(
                     'DETALLE',
                     style: TextStyle(
-                      color: AppColors.lightTextSecondary,
+                      color: isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary,
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.6,
@@ -141,29 +142,36 @@ class O047ClinicErrorScreen extends ConsumerWidget {
                   // Detail Card
                   Container(
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: isDark ? AppColors.figmaDarkCard : Colors.white,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.lightBorder),
+                      border: Border.all(color: isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder),
                     ),
                     child: Column(
                       children: [
                         _buildDetailRow(
                           label: 'Nombre de clínica',
                           value: nameStatus,
-                          valueColor: state.clinicName.trim().isEmpty ? AppColors.warningAmberDark : AppColors.lightTextPrimary,
+                          valueColor: state.clinicName.trim().isEmpty
+                              ? (isDark ? const Color(0xFFFBBF24) : AppColors.warningAmberDark)
+                              : (isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary),
+                          isDark: isDark,
                           isBold: true,
                         ),
-                        const Divider(height: 1, color: AppColors.lightBorder),
+                        Divider(height: 1, color: isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder),
                         _buildDetailRow(
                           label: 'Ubicación',
                           value: addressStatus,
-                          valueColor: state.clinicAddress.trim().isEmpty ? AppColors.warningAmberDark : AppColors.lightTextPrimary,
+                          valueColor: state.clinicAddress.trim().isEmpty
+                              ? (isDark ? const Color(0xFFFBBF24) : AppColors.warningAmberDark)
+                              : (isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary),
+                          isDark: isDark,
                         ),
-                        const Divider(height: 1, color: AppColors.lightBorder),
+                        Divider(height: 1, color: isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder),
                         _buildDetailRow(
                           label: 'Horario',
                           value: scheduleStatus,
-                          valueColor: activeSchedules.isEmpty ? AppColors.warningAmber : AppColors.successGreen,
+                          valueColor: activeSchedules.isEmpty ? AppColors.warningAmber : (isDark ? const Color(0xFF34D399) : AppColors.successGreen),
+                          isDark: isDark,
                           isBold: true,
                         ),
                       ],
@@ -206,6 +214,7 @@ class O047ClinicErrorScreen extends ConsumerWidget {
     required String label,
     required String value,
     Color valueColor = AppColors.lightTextPrimary,
+    bool isDark = false,
     bool isBold = false,
   }) {
     return Padding(
@@ -215,8 +224,8 @@ class O047ClinicErrorScreen extends ConsumerWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
-              color: AppColors.lightTextSecondary,
+            style: TextStyle(
+              color: isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary,
               fontSize: 13,
             ),
           ),

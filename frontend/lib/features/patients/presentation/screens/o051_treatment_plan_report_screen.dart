@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../data/budget_repository.dart';
+import '../../../../core/constants/app_colors.dart';
 
 class O051TreatmentPlanReportScreen extends StatefulWidget {
   final String patientId;
@@ -29,10 +30,7 @@ class _O051TreatmentPlanReportScreenState extends State<O051TreatmentPlanReportS
   @override
   void initState() {
     super.initState();
-    _repo = BudgetRepository(
-      dio: Dio(),
-      secureStorage: const FlutterSecureStorage(),
-    );
+    _repo = BudgetRepository();
     _loadReport();
   }
 
@@ -84,8 +82,10 @@ class _O051TreatmentPlanReportScreenState extends State<O051TreatmentPlanReportS
   }
 
   void _shareDocument() {
+    final isDark = AppColors.isDark(context);
     showModalBottomSheet(
       context: context,
+      backgroundColor: isDark ? AppColors.figmaDarkCard : Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
       builder: (ctx) => Padding(
         padding: const EdgeInsets.all(20.0),
@@ -93,20 +93,20 @@ class _O051TreatmentPlanReportScreenState extends State<O051TreatmentPlanReportS
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Compartir Documento Clínico',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: isDark ? Colors.white : const Color(0xFF1E293B)),
             ),
             const SizedBox(height: 8),
             Text(
               'Firma digital: ${_report?.hashSignature ?? "DS-BUD-000"} • Trazabilidad activa',
-              style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              style: TextStyle(fontSize: 12, color: isDark ? AppColors.figmaDarkMutedText : const Color(0xFF64748B)),
             ),
             const SizedBox(height: 16),
             ListTile(
-              leading: const Icon(Icons.chat_bubble_outline, color: Color(0xFF0284C7)),
-              title: const Text('Enviar al Chat del Paciente'),
-              subtitle: const Text('Entrega estructurada dentro del flujo de atención'),
+              leading: Icon(Icons.chat_bubble_outline, color: isDark ? AppColors.figmaDarkPrimary : const Color(0xFF0284C7)),
+              title: Text('Enviar al Chat del Paciente', style: TextStyle(color: isDark ? Colors.white : null)),
+              subtitle: Text('Entrega estructurada dentro del flujo de atención', style: TextStyle(color: isDark ? AppColors.figmaDarkMutedText : null)),
               onTap: () {
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -115,9 +115,9 @@ class _O051TreatmentPlanReportScreenState extends State<O051TreatmentPlanReportS
               },
             ),
             ListTile(
-              leading: const Icon(Icons.email_outlined, color: Color(0xFF0284C7)),
-              title: const Text('Enviar por Correo Electrónico'),
-              subtitle: const Text('Envío formal con copia a la clínica dental'),
+              leading: Icon(Icons.email_outlined, color: isDark ? AppColors.figmaDarkPrimary : const Color(0xFF0284C7)),
+              title: Text('Enviar por Correo Electrónico', style: TextStyle(color: isDark ? Colors.white : null)),
+              subtitle: Text('Envío formal con copia a la clínica dental', style: TextStyle(color: isDark ? AppColors.figmaDarkMutedText : null)),
               onTap: () {
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -133,19 +133,20 @@ class _O051TreatmentPlanReportScreenState extends State<O051TreatmentPlanReportS
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
     final isRadiograph = widget.radiographId != null || _report?.reportType == 'RADIOGRAPH_ANALYSIS';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: isDark ? AppColors.figmaDarkBg : const Color(0xFFF1F5F9),
       appBar: AppBar(
         title: Text(isRadiograph ? 'Reporte Radiográfico' : 'Reporte del Plan Clínico'),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF1E293B),
+        backgroundColor: isDark ? AppColors.figmaDarkCard : Colors.white,
+        foregroundColor: isDark ? Colors.white : const Color(0xFF1E293B),
         elevation: 0.5,
         actions: [
           IconButton(
             key: const Key('btn_share_document'),
-            icon: const Icon(Icons.share_outlined, color: Color(0xFF0284C7)),
+            icon: Icon(Icons.share_outlined, color: isDark ? AppColors.figmaDarkPrimary : const Color(0xFF0284C7)),
             tooltip: 'Compartir reporte',
             onPressed: _report == null ? null : _shareDocument,
           ),
@@ -153,7 +154,7 @@ class _O051TreatmentPlanReportScreenState extends State<O051TreatmentPlanReportS
             key: const Key('btn_download_document'),
             icon: _isDownloading
                 ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.download_outlined, color: Color(0xFF0284C7)),
+                : Icon(Icons.download_outlined, color: isDark ? AppColors.figmaDarkPrimary : const Color(0xFF0284C7)),
             tooltip: 'Descargar documento',
             onPressed: _report == null || _isDownloading ? null : _downloadDocument,
           ),
@@ -162,7 +163,7 @@ class _O051TreatmentPlanReportScreenState extends State<O051TreatmentPlanReportS
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _errorMessage != null
-              ? Center(child: Text(_errorMessage!))
+              ? Center(child: Text(_errorMessage!, style: TextStyle(color: isDark ? Colors.white : null)))
               : SingleChildScrollView(
                   padding: const EdgeInsets.all(16.0),
                   child: Center(
@@ -170,16 +171,16 @@ class _O051TreatmentPlanReportScreenState extends State<O051TreatmentPlanReportS
                       constraints: const BoxConstraints(maxWidth: 700),
                       padding: const EdgeInsets.all(24.0),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: isDark ? AppColors.figmaDarkCard : Colors.white,
                         borderRadius: BorderRadius.circular(12),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.05),
+                            color: isDark ? Colors.black.withValues(alpha: 0.3) : Colors.black.withValues(alpha: 0.05),
                             blurRadius: 10,
                             offset: const Offset(0, 4),
                           )
                         ],
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -192,7 +193,7 @@ class _O051TreatmentPlanReportScreenState extends State<O051TreatmentPlanReportS
                                 width: 44,
                                 height: 44,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF0284C7),
+                                  color: isDark ? AppColors.figmaDarkPrimary : const Color(0xFF0284C7),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: const Icon(Icons.medical_services_outlined, color: Colors.white, size: 24),
@@ -204,15 +205,15 @@ class _O051TreatmentPlanReportScreenState extends State<O051TreatmentPlanReportS
                                   children: [
                                     Text(
                                       _report!.clinicName,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 18,
                                         fontWeight: FontWeight.bold,
-                                        color: Color(0xFF0369A1),
+                                        color: isDark ? Colors.white : const Color(0xFF0369A1),
                                       ),
                                     ),
                                     Text(
                                       _report!.clinicAddress,
-                                      style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                                      style: TextStyle(fontSize: 12, color: isDark ? AppColors.figmaDarkMutedText : const Color(0xFF64748B)),
                                     ),
                                   ],
                                 ),
@@ -220,29 +221,29 @@ class _O051TreatmentPlanReportScreenState extends State<O051TreatmentPlanReportS
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF1F5F9),
+                                  color: isDark ? AppColors.figmaDarkElevated : const Color(0xFFF1F5F9),
                                   borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: const Color(0xFFCBD5E1)),
+                                  border: Border.all(color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFCBD5E1)),
                                 ),
                                 child: Text(
                                   _report!.hashSignature,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
-                                    color: Color(0xFF334155),
+                                    color: isDark ? Colors.white70 : const Color(0xFF334155),
                                     fontFamily: 'monospace',
                                   ),
                                 ),
                               ),
                             ],
                           ),
-                          const Divider(height: 32, thickness: 1.5, color: Color(0xFF0284C7)),
+                          Divider(height: 32, thickness: 1.5, color: isDark ? AppColors.figmaDarkPrimary : const Color(0xFF0284C7)),
 
                           // Metadatos Clínicos
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF8FAFC),
+                              color: isDark ? AppColors.figmaDarkElevated : const Color(0xFFF8FAFC),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Column(
@@ -252,11 +253,11 @@ class _O051TreatmentPlanReportScreenState extends State<O051TreatmentPlanReportS
                                   children: [
                                     Text(
                                       'Paciente: ${_report!.patientName}',
-                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: isDark ? Colors.white : null),
                                     ),
                                     Text(
                                       'Fecha: ${_report!.generatedAt.substring(0, 10)}',
-                                      style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                                      style: TextStyle(fontSize: 12, color: isDark ? AppColors.figmaDarkMutedText : const Color(0xFF64748B)),
                                     ),
                                   ],
                                 ),
@@ -266,11 +267,11 @@ class _O051TreatmentPlanReportScreenState extends State<O051TreatmentPlanReportS
                                   children: [
                                     Text(
                                       '${_report!.dentistName} (${_report!.dentistCop})',
-                                      style: const TextStyle(fontSize: 12, color: Color(0xFF475569)),
+                                      style: TextStyle(fontSize: 12, color: isDark ? Colors.white70 : const Color(0xFF475569)),
                                     ),
                                     Text(
                                       'Versión: v${_report!.version}',
-                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0284C7)),
+                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: isDark ? AppColors.figmaDarkPrimary : const Color(0xFF0284C7)),
                                     ),
                                   ],
                                 ),
@@ -285,35 +286,35 @@ class _O051TreatmentPlanReportScreenState extends State<O051TreatmentPlanReportS
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFE0F2FE),
+                                color: isDark ? const Color(0xFF1E3A5F) : const Color(0xFFE0F2FE),
                                 borderRadius: BorderRadius.circular(4),
                               ),
-                              child: const Text(
+                              child: Text(
                                 'FICHA DE VALIDACIÓN RADIOGRÁFICA',
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF0369A1)),
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: isDark ? Colors.white : const Color(0xFF0369A1)),
                               ),
                             ),
                             const SizedBox(height: 12),
                             Container(
                               padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF8FAFC),
+                                color: isDark ? AppColors.figmaDarkElevated : const Color(0xFFF8FAFC),
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: const Color(0xFFE2E8F0)),
+                                border: Border.all(color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0)),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
+                                  Text(
                                     'Evaluación y Observaciones del Odontólogo:',
-                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF1E293B)),
+                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: isDark ? Colors.white : const Color(0xFF1E293B)),
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
                                     _report!.findings.isNotEmpty
                                         ? _report!.findings.first['notes'] ?? 'Sin observaciones patológicas.'
                                         : 'Evaluación completada sin anomalías agudas.',
-                                    style: const TextStyle(fontSize: 13, color: Color(0xFF334155), height: 1.4),
+                                    style: TextStyle(fontSize: 13, color: isDark ? AppColors.darkTextPrimary : const Color(0xFF334155), height: 1.4),
                                   ),
                                   const SizedBox(height: 12),
                                   Row(
@@ -334,12 +335,12 @@ class _O051TreatmentPlanReportScreenState extends State<O051TreatmentPlanReportS
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFE0F2FE),
+                                color: isDark ? const Color(0xFF1E3A5F) : const Color(0xFFE0F2FE),
                                 borderRadius: BorderRadius.circular(4),
                               ),
-                              child: const Text(
+                              child: Text(
                                 'PLAN DE TRATAMIENTO Y PRESUPUESTO FORMAL',
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF0369A1)),
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: isDark ? Colors.white : const Color(0xFF0369A1)),
                               ),
                             ),
                             const SizedBox(height: 12),
@@ -347,7 +348,7 @@ class _O051TreatmentPlanReportScreenState extends State<O051TreatmentPlanReportS
                             // Tabla de Procedimientos
                             Table(
                               border: TableBorder(
-                                horizontalInside: BorderSide(color: const Color(0xFFE2E8F0), width: 1),
+                                horizontalInside: BorderSide(color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0), width: 1),
                               ),
                               columnWidths: const {
                                 0: FlexColumnWidth(4),
@@ -355,20 +356,20 @@ class _O051TreatmentPlanReportScreenState extends State<O051TreatmentPlanReportS
                                 2: FlexColumnWidth(2),
                               },
                               children: [
-                                const TableRow(
-                                  decoration: BoxDecoration(color: Color(0xFFF8FAFC)),
+                                TableRow(
+                                  decoration: BoxDecoration(color: isDark ? AppColors.figmaDarkElevated : const Color(0xFFF8FAFC)),
                                   children: [
                                     Padding(
-                                      padding: EdgeInsets.all(8.0),
-                                      child: Text('Procedimiento', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                      padding: const EdgeInsets.all(8.0),
+                                      child: Text('Procedimiento', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: isDark ? Colors.white : null)),
                                     ),
                                     Padding(
-                                      padding: EdgeInsets.all(8.0),
-                                      child: Text('Pieza', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                      padding: const EdgeInsets.all(8.0),
+                                      child: Text('Pieza', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: isDark ? Colors.white : null)),
                                     ),
                                     Padding(
-                                      padding: EdgeInsets.all(8.0),
-                                      child: Text('Subtotal', textAlign: TextAlign.right, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                      padding: const EdgeInsets.all(8.0),
+                                      child: Text('Subtotal', textAlign: TextAlign.right, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: isDark ? Colors.white : null)),
                                     ),
                                   ],
                                 ),
@@ -380,9 +381,9 @@ class _O051TreatmentPlanReportScreenState extends State<O051TreatmentPlanReportS
                                         child: Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
-                                            Text(f['procedure'] ?? '', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                            Text(f['procedure'] ?? '', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: isDark ? Colors.white : null)),
                                             if (f['notes'] != null && (f['notes'] as String).isNotEmpty)
-                                              Text(f['notes'], style: const TextStyle(fontSize: 10, color: Color(0xFF64748B), fontStyle: FontStyle.italic)),
+                                              Text(f['notes'], style: TextStyle(fontSize: 10, color: isDark ? AppColors.figmaDarkMutedText : const Color(0xFF64748B), fontStyle: FontStyle.italic)),
                                           ],
                                         ),
                                       ),
@@ -391,7 +392,7 @@ class _O051TreatmentPlanReportScreenState extends State<O051TreatmentPlanReportS
                                         child: Text(
                                           f['tooth'] != null && f['tooth'] != 'General' ? 'FDI ${f['tooth']}' : 'General',
                                           textAlign: TextAlign.center,
-                                          style: const TextStyle(fontSize: 11),
+                                          style: TextStyle(fontSize: 11, color: isDark ? Colors.white70 : null),
                                         ),
                                       ),
                                       Padding(
@@ -399,7 +400,7 @@ class _O051TreatmentPlanReportScreenState extends State<O051TreatmentPlanReportS
                                         child: Text(
                                           'S/. ${(f['subtotal'] as num?)?.toStringAsFixed(2) ?? "0.00"}',
                                           textAlign: TextAlign.right,
-                                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: isDark ? Colors.white : null),
                                         ),
                                       ),
                                     ],
@@ -417,17 +418,17 @@ class _O051TreatmentPlanReportScreenState extends State<O051TreatmentPlanReportS
                                   constraints: const BoxConstraints(maxWidth: 320),
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFF8FAFC),
+                                    color: isDark ? AppColors.figmaDarkElevated : const Color(0xFFF8FAFC),
                                     borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                                    border: Border.all(color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0)),
                                   ),
                                   child: Column(
                                     children: [
                                       Row(
                                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                         children: [
-                                          const Expanded(child: Text('Subtotal:', style: TextStyle(fontSize: 12, color: Color(0xFF64748B)))),
-                                          Text('S/. ${_report!.budgetData!.subtotal.toStringAsFixed(2)}', style: const TextStyle(fontSize: 12)),
+                                          Expanded(child: Text('Subtotal:', style: TextStyle(fontSize: 12, color: isDark ? AppColors.figmaDarkMutedText : const Color(0xFF64748B)))),
+                                          Text('S/. ${_report!.budgetData!.subtotal.toStringAsFixed(2)}', style: TextStyle(fontSize: 12, color: isDark ? Colors.white : null)),
                                         ],
                                       ),
                                       if (_report!.budgetData!.discountAmount > 0) ...[
@@ -453,10 +454,10 @@ class _O051TreatmentPlanReportScreenState extends State<O051TreatmentPlanReportS
                                       Row(
                                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                         children: [
-                                          const Expanded(child: Text('Total Plan:', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold))),
+                                          Expanded(child: Text('Total Plan:', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: isDark ? Colors.white : null))),
                                           Text(
                                             'S/. ${_report!.budgetData!.totalAmount.toStringAsFixed(2)}',
-                                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF0284C7)),
+                                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: isDark ? AppColors.figmaDarkPrimary : const Color(0xFF0284C7)),
                                           ),
                                         ],
                                       ),
@@ -471,21 +472,21 @@ class _O051TreatmentPlanReportScreenState extends State<O051TreatmentPlanReportS
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFFFBEB),
+                              color: isDark ? const Color(0xFF451A03) : const Color(0xFFFFFBEB),
                               border: const Border(left: BorderSide(color: Color(0xFFF59E0B), width: 4)),
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
+                                Text(
                                   'Aviso de Trazabilidad y Ética Clínica:',
-                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF92400E)),
+                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E)),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
                                   _report!.disclaimer,
-                                  style: const TextStyle(fontSize: 11, color: Color(0xFF92400E), height: 1.3),
+                                  style: TextStyle(fontSize: 11, color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E), height: 1.3),
                                 ),
                               ],
                             ),
@@ -502,7 +503,7 @@ class _O051TreatmentPlanReportScreenState extends State<O051TreatmentPlanReportS
                                 icon: const Icon(Icons.download),
                                 label: const Text('Descargar Documento Formal'),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF0284C7),
+                                  backgroundColor: isDark ? AppColors.figmaDarkPrimary : const Color(0xFF0284C7),
                                   foregroundColor: Colors.white,
                                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                                 ),

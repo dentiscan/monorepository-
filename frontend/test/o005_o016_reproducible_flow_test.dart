@@ -19,9 +19,13 @@ class ReproducibleDashboardRepository extends DashboardRepository {
       'id': 'case-01',
       'full_name': 'Carlos Mendoza Prado',
       'priority': 'NORMAL',
-      'priority_label': 'Prioridad Normal',
+      'priority_label': 'Riesgo no determinado',
+      'risk_level': 'NO_DETERMINADO',
+      'risk_label': 'Riesgo no determinado',
+      'clinical_stage': 'NO_ACTIVE_PROCESS',
+      'clinical_stage_label': 'Sin proceso clínico activo',
       'treatment_status': 'EN_EVALUACION',
-      'treatment_status_label': 'En Evaluación',
+      'treatment_status_label': 'Sin proceso clínico activo',
       'payment_status': 'AL_DIA',
       'payment_status_label': 'Al Día',
       'is_manual_priority': true,
@@ -32,9 +36,13 @@ class ReproducibleDashboardRepository extends DashboardRepository {
       'id': 'case-02',
       'full_name': 'Ana Silva Rojas',
       'priority': 'ALTA',
-      'priority_label': 'Prioridad Alta',
+      'priority_label': 'ALTO RIESGO',
+      'risk_level': 'ALTO',
+      'risk_label': 'ALTO RIESGO',
+      'clinical_stage': 'DIAGNOSIS_CONFIRMATION',
+      'clinical_stage_label': 'Confirmación de Diagnóstico',
       'treatment_status': 'EN_TRATAMIENTO',
-      'treatment_status_label': 'En Tratamiento',
+      'treatment_status_label': 'Confirmación de Diagnóstico',
       'payment_status': 'DEUDA',
       'payment_status_label': 'Con Deuda',
       'is_manual_priority': true,
@@ -50,6 +58,8 @@ class ReproducibleDashboardRepository extends DashboardRepository {
     String? treatmentStatus,
     String? paymentStatus,
     String? orderBy,
+    Set<String>? planStates,
+    String? timeRange,
   }) async {
     var list = List<Map<String, dynamic>>.from(_mockCases);
     if (search != null && search.isNotEmpty) {
@@ -108,7 +118,13 @@ class ReproduciblePatientsRepository extends PatientsRepository {
   ];
 
   @override
-  Future<List<Map<String, dynamic>>> getPatientsDirectory({String? search}) async {
+  Future<List<Map<String, dynamic>>> getPatientsDirectory({
+    String? search,
+    String? priority,
+    String? treatmentStatus,
+    String? paymentStatus,
+    String? orderBy,
+  }) async {
     if (search == null || search.trim().isEmpty) {
       final sorted = List<Map<String, dynamic>>.from(_mockPatients);
       sorted.sort((a, b) => (a['full_name'] as String).compareTo(b['full_name'] as String));
@@ -195,16 +211,16 @@ void main() {
       expect(find.text('2'), findsOneWidget); // active_treatments
     });
 
-    testWidgets('IT-O005-04: Etiquetado de prioridad administrativa honesta (no BAJO RIESGO sin IA)', (tester) async {
+    testWidgets('IT-O005-04: Etiquetado de prioridad operativa en tarjeta (PRIORIDAD BAJA, no Riesgo no determinado)', (tester) async {
       await tester.binding.setSurfaceSize(const Size(450, 950));
       await tester.pumpWidget(createTestApp(const O005ClinicDashboardScreen()));
       await tester.pumpAndSettle();
 
       // Casos cargados
       expect(find.text('Carlos Mendoza Prado'), findsOneWidget);
-      // Prioridad NORMAL mapeada a chip administrativo, NO a 'BAJO RIESGO'
-      expect(find.text('PRIORIDAD NORMAL'), findsOneWidget);
-      expect(find.text('BAJO RIESGO'), findsNothing);
+      // Prioridad operativa para caso sin proceso activo es PRIORIDAD BAJA, nunca 'Riesgo no determinado'
+      expect(find.text('PRIORIDAD BAJA'), findsOneWidget);
+      expect(find.text('Riesgo no determinado'), findsNothing);
       expect(find.text('Ver Perfil'), findsWidgets);
       expect(find.byIcon(Icons.chevron_right), findsWidgets);
     });
@@ -280,7 +296,7 @@ void main() {
       expect(find.text('Juan Pérez López'), findsOneWidget);
 
       // Verificación de chip de IA ética: Sin evaluación cuando no hay modelo ejecutado
-      expect(find.text('IA: Sin evaluación'), findsWidgets);
+      expect(find.text('Sin evaluación'), findsWidgets);
       // Barra inferior en O-016 con índice 2
       expect(find.byType(DentistBottomNavBar), findsOneWidget);
     });

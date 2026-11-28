@@ -1,22 +1,39 @@
+import os
 import json
 import secrets
 import uuid
 import httpx
+import os as _os, sys as _sys
+_REPO_ROOT = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+if _REPO_ROOT not in _sys.path:
+    _sys.path.insert(0, _REPO_ROOT)
+from tests.qa_env import get_qa_test_password
 import pytest
 
-GATEWAY_BASE_URL = "http://localhost:8000"
+from tests.qa_safety_guard import (
+    verify_gateway_url,
+    verify_environment_flag,
+    clean_qa_users_by_pattern
+)
+
+GATEWAY_BASE_URL = os.getenv("GATEWAY_TEST_URL", "http://localhost:8005")
+verify_environment_flag()
+verify_gateway_url(GATEWAY_BASE_URL)
 
 
 @pytest.fixture
 def client():
     with httpx.Client(base_url=GATEWAY_BASE_URL, timeout=10.0) as c:
         yield c
+    clean_qa_users_by_pattern("dr.inv.%@dentiscan.pe")
+    clean_qa_users_by_pattern("%.%@paciente.pe")
+    clean_qa_users_by_pattern("paciente.qr.%@test.pe")
 
 
 def _create_dentist_and_login(client, name_suffix):
     unique_suffix = uuid.uuid4().hex[:6]
     email = f"dr.inv.{name_suffix}.{unique_suffix}@dentiscan.pe"
-    password = "TestPassword2026!#"
+    password = get_qa_test_password("QA_TEST_DENTIST_PASSWORD")
     cop_number = f"{secrets.randbelow(80000) + 15000}"
     pdf_content = b"%PDF-1.4\n1 0 obj\n<<\n/Type /Catalog\n>>\nendobj\ntrailer\n<<\n>>\n%%EOF"
     files = {"credential_file": ("colegiatura_cop.pdf", pdf_content, "application/pdf")}
@@ -70,7 +87,7 @@ def _register_patient(client, full_name, email_prefix):
         json={
             "full_name": full_name,
             "email": email,
-            "password": "PatientSecurePass2026!#",
+            "password": get_qa_test_password("QA_TEST_PATIENT_PASSWORD"),
             "phone": "987654321",
             "consent_accepted": True,
         },
@@ -97,9 +114,7 @@ def test_hu0039_ca1_and_ca2_shared_code_modalidad_a(client):
     assert data["status"] == "ACTIVE"
     assert len(data["code"]) >= 8
     assert "-" in data["code"]
-    qr_payload = json.loads(data["qr_payload"])
-    assert qr_payload["code"] == data["code"]
-    assert qr_payload["max_uses"] == 20
+    assert data["qr_payload"] == f"dentiscan://invite/{data['code']}"
 
 
 def test_hu0039_ca1_and_ca2_individual_code_modalidad_b(client):
@@ -123,9 +138,7 @@ def test_hu0039_ca1_and_ca2_individual_code_modalidad_b(client):
     assert data["expires_at"] is not None
     assert data["status"] == "ACTIVE"
     assert data["code"].startswith("INV-")
-    qr_data = json.loads(data["qr_payload"])
-    assert qr_data["type"] == "INDIVIDUAL"
-    assert qr_data["patient_name"] == "Ana Gómez"
+    assert data["qr_payload"] == f"dentiscan://invite/{data['code']}"
 
 
 def test_hu0039_ca3_single_use_atomicity_and_redemption(client):
@@ -210,3 +223,115 @@ def test_hu0026_ca1_ca2_ca4_directory_search_alphabetical_and_isolation(client):
     assert "Alberto Alva" not in names_b
     assert "Carlos Benitez" not in names_b
     assert "Zaira Valdivia" not in names_b
+
+
+def test_linking_codes_distinction_duplicate_prevention_and_unlimited(client):
+    """Pruebas de Aceptación: Distinción de códigos, prevención de doble incremento y flags."""
+    token, _ = _create_dentist_and_login(client, "Distinction")
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # 1. Obtener código permanente de clínica (TRIAL por defecto -> máx 20)
+    shared_resp = client.get("/api/v1/clinics/invitations/shared", headers=headers)
+    assert shared_resp.status_code == 200
+    shared_data = shared_resp.json()
+    assert shared_data["type"] == "SHARED"
+    assert shared_data["max_uses"] == 20
+    assert shared_data["is_unlimited"] is False
+    permanent_code = shared_data["code"]
+
+    # 2. Crear código de invitación individual (Uso único, 48h)
+    ind_resp = client.post(
+        "/api/v1/clinics/invitations/individual",
+        headers=headers,
+        json={"patient_name": "Paciente Invitado Individual"},
+    )
+    assert ind_resp.status_code == 201
+    ind_data = ind_resp.json()
+    assert ind_data["type"] == "INDIVIDUAL"
+    assert ind_data["max_uses"] == 1
+    individual_code = ind_data["code"]
+    assert individual_code != permanent_code
+
+    # 3. Vincular Paciente 1 con código permanente
+    p1_id, _ = _register_patient(client, "Paciente Uno Permanente", "p1.perm")
+    r1 = client.post("/api/v1/invitations/redeem", json={"code": permanent_code, "patient_id": p1_id})
+    assert r1.status_code == 200
+    assert r1.json()["used_count"] == 1
+
+    # 4. Vincular Paciente 2 con código individual
+    p2_id, _ = _register_patient(client, "Paciente Invitado Individual", "p2.ind")
+    r2 = client.post("/api/v1/invitations/redeem", json={"code": individual_code, "patient_id": p2_id})
+    assert r2.status_code == 200
+    assert r2.json()["used_count"] == 1
+
+    # 5. Intentar revincular al Paciente 1 con el mismo código permanente (no debe incrementar contador)
+    r_dup = client.post("/api/v1/invitations/redeem", json={"code": permanent_code, "patient_id": p1_id})
+    assert r_dup.status_code == 200
+    # used_count sigue siendo 1
+    assert r_dup.json()["used_count"] == 1
+    assert r_dup.json().get("status") in ("already_linked", "success")
+
+    # 6. Intentar canjear un código inexistente (no debe incrementar)
+    r_fail = client.post("/api/v1/invitations/redeem", json={"code": "CODIGO-INVALIDO-999"})
+    assert r_fail.status_code == 404
+
+    # 7. Verificar en el Directorio la anotación de origen (PERMANENT vs INDIVIDUAL)
+    dir_resp = client.get("/api/v1/patients/directory", headers=headers)
+    assert dir_resp.status_code == 200
+    patients = dir_resp.json()
+    p1_dir = next((p for p in patients if p["full_name"] == "Paciente Uno Permanente"), None)
+    p2_dir = next((p for p in patients if p["full_name"] == "Paciente Invitado Individual"), None)
+
+    assert p1_dir is not None
+    assert p1_dir.get("link_method") == "PERMANENT"
+    assert p2_dir is not None
+    assert p2_dir.get("link_method") == "INDIVIDUAL"
+
+
+def test_hu0039_validate_invitation_endpoint_and_patient_registration(client):
+    """Verifica endpoint GET /api/v1/invitations/validate/{code} y flujo de autorregistro con código."""
+    token, clinic_name = _create_dentist_and_login(client, "ValidaReg")
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # 1. Crear invitación individual
+    inv_resp = client.post("/api/v1/clinics/invitations/individual", headers=headers, json={})
+    assert inv_resp.status_code == 201
+    code = inv_resp.json()["code"]
+
+    # 2. Validar sin consumir
+    val_resp = client.get(f"/api/v1/invitations/validate/{code}")
+    assert val_resp.status_code == 200
+    val_data = val_resp.json()
+    assert val_data["status"] == "valid"
+    assert val_data["is_valid"] is True
+    assert val_data["code"] == code
+    assert val_data["code_type"] == "INDIVIDUAL"
+    assert val_data["used_count"] == 0
+    assert val_data["clinic_name"] == clinic_name
+
+    # 3. Validar código inexistente da 404
+    val_bad = client.get("/api/v1/invitations/validate/INV-NOEXISTE99")
+    assert val_bad.status_code == 404
+
+    # 4. Autorregistro de nuevo paciente usando el código de invitación
+    unique = secrets.token_hex(4)
+    reg_resp = client.post(
+        "/api/v1/registration/patient",
+        json={
+            "full_name": "Paciente Auto Registrado QR",
+            "email": f"paciente.qr.{unique}@test.pe",
+            "password": get_qa_test_password("QA_TEST_PATIENT_PASSWORD"),
+            "phone": "+51999888777",
+            "invitation_code": code,
+            "consent_accepted": True,
+            "consent_version": "1.0",
+        },
+    )
+    assert reg_resp.status_code == 201
+    reg_data = reg_resp.json()
+    assert reg_data["patient"]["clinic_name"] == clinic_name
+
+    # 5. Intentar validar nuevamente el código consumido (debe reportar conflicto 409)
+    val_consumed = client.get(f"/api/v1/invitations/validate/{code}")
+    assert val_consumed.status_code == 409
+    assert "ya ha sido utilizada" in val_consumed.json()["detail"]

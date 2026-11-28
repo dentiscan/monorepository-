@@ -35,6 +35,8 @@ def login(payload: LoginRequest):
 
         sub_data = None
         patient_data = None
+        prof_data = None
+        clinic_data = None
         has_active_access = True
 
         if role == "PATIENT":
@@ -55,14 +57,40 @@ def login(payload: LoginRequest):
             sub_data = sub_resp.json() if sub_resp.status_code == 200 else None
             has_active_access = sub_data and sub_data.get("is_active", False)
 
+            # Get professional profile (including profile_photo_url)
+            p_resp = client.get(
+                f"{settings.PROFESSIONAL_SERVICE_URL}/internal/professionals/by-user/{user_id}",
+                headers=headers,
+            )
+            prof_data = p_resp.json() if p_resp.status_code == 200 else None
+
+            # Get clinic if professional exists
+            if prof_data and "id" in prof_data:
+                prof_id = prof_data["id"]
+                c_resp = client.get(
+                    f"{settings.CLINIC_SERVICE_URL}/internal/clinics/by-professional/{prof_id}",
+                    headers=headers,
+                )
+                clinic_data = c_resp.json() if c_resp.status_code == 200 else None
+
+        # Get user preferences (HU0064)
+        pref_resp = client.get(
+            f"{settings.IDENTITY_SERVICE_URL}/internal/users/{user_id}/preferences",
+            headers=headers,
+        )
+        preferences_info = pref_resp.json() if pref_resp.status_code == 200 else None
+
         return {
             "access_token": auth_data["access_token"],
             "refresh_token": auth_data.get("refresh_token"),
             "token_type": auth_data["token_type"],
             "user": user_info,
             "patient": patient_data,
+            "professional": prof_data,
+            "clinic": clinic_data,
             "subscription": sub_data,
             "dashboard_access_allowed": has_active_access,
+            "preferences": preferences_info,
         }
 
 
@@ -103,12 +131,17 @@ def get_current_user_profile(token_payload: dict = Depends(verify_bearer_token))
             s_resp = client.get(f"{settings.SUBSCRIPTION_SERVICE_URL}/internal/subscriptions/by-user/{user_id}", headers=headers)
             sub_info = s_resp.json() if s_resp.status_code == 200 else None
 
+        # Get user preferences (HU0064)
+        pref_resp = client.get(f"{settings.IDENTITY_SERVICE_URL}/internal/users/{user_id}/preferences", headers=headers)
+        preferences_info = pref_resp.json() if pref_resp.status_code == 200 else None
+
     return {
         "user": user_info,
         "patient": patient_info,
         "professional": prof_info,
         "clinic": clinic_info,
         "subscription": sub_info,
+        "preferences": preferences_info,
     }
 
 

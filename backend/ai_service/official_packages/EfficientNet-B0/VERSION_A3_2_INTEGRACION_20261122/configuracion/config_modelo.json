@@ -1,0 +1,85 @@
+{
+  "modelo": {
+    "nombre_oficial": "EfficientNet-B0 — Modelo oficial seleccionado para la clasificación de severidad de lesiones cariosas de DentiScan",
+    "arquitectura": "efficientnet_b0",
+    "num_clases": 5,
+    "clases": [
+      "D0",
+      "D1",
+      "D2",
+      "D3",
+      "D4"
+    ],
+    "resolucion_entrada": [
+      224,
+      224
+    ],
+    "normalizacion": {
+      "tipo": "ImageNet",
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ]
+    },
+    "redimensionamiento": "LetterboxResize(224, fill=0)"
+  },
+  "checkpoint_oficial": {
+    "archivo": "best.pt",
+    "experimento": "Exp C (Horizonte Extendido)",
+    "epoca_guardado": 76,
+    "epocas_totales_ejecutadas": 200,
+    "tamano_bytes": 48648331,
+    "sha256": "6554f71223d0438d4c4f908e66eca2e2a89fe7125fda38f7a46c83bb380c1adc"
+  },
+  "metricas_oficiales_validacion": {
+    "accuracy": 0.874007,
+    "macro_f1": 0.787404,
+    "balanced_accuracy": 0.775096,
+    "recall_d1": 0.4,
+    "errores_subestimacion_d3_d0": 61,
+    "f1_por_clase": {
+      "D0": 0.896027,
+      "D1": 0.492308,
+      "D2": 0.952275,
+      "D3": 0.846411,
+      "D4": 0.75
+    }
+  },
+  "comparativa_historica_cerrada": {
+    "V3_epoca_12": {
+      "accuracy": 0.864926,
+      "macro_f1": 0.775883,
+      "errores_d3_d0": 54
+    },
+    "Exp_B_epoca_14": {
+      "accuracy": 0.864359,
+      "macro_f1": 0.766794,
+      "errores_d3_d0": 46
+    },
+    "Exp_C_epoca_76": {
+      "accuracy": 0.874007,
+      "macro_f1": 0.787404,
+      "balanced_accuracy": 0.775096,
+      "errores_d3_d0": 61,
+      "nota_comparativa": "Exp C maximiza la exactitud global y el F1 macroscópico; presenta 61 errores D3->D0 frente a 54 en V3 y 46 en Exp B, trade-off clínico asumido sin reclamos de superioridad general."
+    }
+  },
+  "limites_seguridad": {
+    "max_file_size_bytes": 10485760,
+    "min_dimension": 32,
+    "max_dimension": 4096,
+    "formatos_permitidos": [
+      "PNG",
+      "JPEG",
+      "TIFF",
+      "BMP"
+    ]
+  },
+  "version_entrega": "A3.2_20261122"
+}

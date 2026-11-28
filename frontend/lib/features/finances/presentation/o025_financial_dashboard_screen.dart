@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/core/constants/app_colors.dart';
+import 'package:frontend/core/errors/app_error_handler.dart';
+import 'package:frontend/core/guards/membership_guard.dart';
 import '../data/finance_repository.dart';
 
 class O025FinancialDashboardScreen extends StatefulWidget {
@@ -61,6 +64,9 @@ class _O025FinancialDashboardScreenState extends State<O025FinancialDashboardScr
   }
 
   Future<void> _exportReport() async {
+    if (!MembershipGuard.canPerform(context, operationName: 'Exportar reporte financiero')) {
+      return;
+    }
     try {
       final res = await _repo.exportFinancialReport(period: _selectedPeriod);
       if (mounted) {
@@ -73,8 +79,10 @@ class _O025FinancialDashboardScreenState extends State<O025FinancialDashboardScr
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al exportar reporte: $e')),
+        AppErrorHandler.handleError(
+          context,
+          e,
+          operationName: 'Exportar reporte financiero',
         );
       }
     }
@@ -82,35 +90,39 @@ class _O025FinancialDashboardScreenState extends State<O025FinancialDashboardScr
 
   @override
   Widget build(BuildContext context) {
-    const primaryColor = Color(0xFF00B4D8);
-    const darkBg = Color(0xFF0F172A);
-    const cardBg = Color(0xFF1E293B);
-    const surfaceBorder = Color(0xFF334155);
+    final isDark = AppColors.isDark(context);
+    final scaffoldBg = isDark ? AppColors.figmaDarkBg : AppColors.lightBg;
+    final cardBg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final surfaceBorder = isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder;
+    final textPrimary = isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary;
+    final textSecondary = isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary;
+    final textMuted = isDark ? AppColors.figmaDarkTextMuted : AppColors.lightTextMuted;
+    final primaryColor = AppColors.primaryBlue;
 
     return Scaffold(
-      backgroundColor: darkBg,
+      backgroundColor: scaffoldBg,
       appBar: AppBar(
         backgroundColor: cardBg,
         elevation: 1,
-        title: const Row(
+        title: Row(
           children: [
             Icon(Icons.query_stats, color: primaryColor),
-            SizedBox(width: 8),
+            const SizedBox(width: 8),
             Text(
               'Finanzas y Flujo de Caja',
-              style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+              style: TextStyle(color: textPrimary, fontSize: 17, fontWeight: FontWeight.bold),
             ),
           ],
         ),
         actions: [
           IconButton(
             tooltip: 'Exportar Reporte Contable',
-            icon: const Icon(Icons.picture_as_pdf_outlined, color: primaryColor),
+            icon: Icon(Icons.picture_as_pdf_outlined, color: primaryColor),
             onPressed: _exportReport,
           ),
           IconButton(
             tooltip: 'Actualizar',
-            icon: const Icon(Icons.refresh, color: Colors.white70),
+            icon: Icon(Icons.refresh, color: textSecondary),
             onPressed: _loadSummary,
           ),
         ],
@@ -136,10 +148,10 @@ class _O025FinancialDashboardScreenState extends State<O025FinancialDashboardScr
                   return ChoiceChip(
                     label: Text(label),
                     selected: isSelected,
-                    selectedColor: primaryColor.withValues(alpha: 0.25),
+                    selectedColor: primaryColor.withValues(alpha: 0.15),
                     backgroundColor: cardBg,
                     labelStyle: TextStyle(
-                      color: isSelected ? primaryColor : Colors.white70,
+                      color: isSelected ? primaryColor : textSecondary,
                       fontWeight: FontWeight.w600,
                       fontSize: 12,
                     ),
@@ -159,9 +171,9 @@ class _O025FinancialDashboardScreenState extends State<O025FinancialDashboardScr
             const SizedBox(height: 16),
 
             if (_isLoading)
-              const Center(
+              Center(
                 child: Padding(
-                  padding: EdgeInsets.all(40),
+                  padding: const EdgeInsets.all(40),
                   child: CircularProgressIndicator(color: primaryColor),
                 ),
               )
@@ -173,7 +185,7 @@ class _O025FinancialDashboardScreenState extends State<O025FinancialDashboardScr
                     children: [
                       const Icon(Icons.error_outline, color: Colors.redAccent, size: 40),
                       const SizedBox(height: 10),
-                      Text(_errorMessage!, style: const TextStyle(color: Colors.white70)),
+                      Text(_errorMessage!, style: TextStyle(color: textSecondary)),
                       const SizedBox(height: 12),
                       ElevatedButton(
                         onPressed: _loadSummary,
@@ -226,27 +238,27 @@ class _O025FinancialDashboardScreenState extends State<O025FinancialDashboardScr
                         color: primaryColor.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Icon(Icons.receipt_long, color: primaryColor, size: 20),
+                      child: Icon(Icons.receipt_long, color: primaryColor, size: 20),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Transacciones Realizadas',
-                            style: TextStyle(color: Colors.white70, fontSize: 13),
+                            style: TextStyle(color: textPrimary, fontSize: 13, fontWeight: FontWeight.w600),
                           ),
                           Text(
                             '${_summary!.paymentCount} comprobantes emitidos en el período',
-                            style: const TextStyle(color: Colors.white38, fontSize: 11),
+                            style: TextStyle(color: textMuted, fontSize: 11),
                           ),
                         ],
                       ),
                     ),
                     Text(
                       '${_summary!.paymentCount}',
-                      style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
+                      style: TextStyle(color: textPrimary, fontSize: 20, fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
@@ -264,18 +276,18 @@ class _O025FinancialDashboardScreenState extends State<O025FinancialDashboardScr
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(
+                    Row(
                       children: [
                         Icon(Icons.pie_chart_outline, color: primaryColor, size: 18),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Text(
                           'Ingresos por Medio de Pago',
-                          style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                          style: TextStyle(color: textPrimary, fontSize: 15, fontWeight: FontWeight.bold),
                         ),
                       ],
                     ),
                     const SizedBox(height: 14),
-                    ..._buildMethodsBreakdownBars(_summary!),
+                    ..._buildMethodsBreakdownBars(_summary!, textPrimary, textSecondary, isDark),
                   ],
                 ),
               ),
@@ -292,13 +304,13 @@ class _O025FinancialDashboardScreenState extends State<O025FinancialDashboardScr
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(
+                    Row(
                       children: [
-                        Icon(Icons.leaderboard_outlined, color: Colors.cyanAccent, size: 18),
-                        SizedBox(width: 8),
+                        const Icon(Icons.leaderboard_outlined, color: Colors.cyanAccent, size: 18),
+                        const SizedBox(width: 8),
                         Text(
                           'Tratamientos Más Rentables',
-                          style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
+                          style: TextStyle(color: textPrimary, fontSize: 15, fontWeight: FontWeight.bold),
                         ),
                       ],
                     ),
@@ -311,13 +323,13 @@ class _O025FinancialDashboardScreenState extends State<O025FinancialDashboardScr
                               Expanded(
                                 child: Text(
                                   t['concept']?.toString() ?? 'Tratamiento',
-                                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                                  style: TextStyle(color: textSecondary, fontSize: 13),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               Text(
                                 'S/. ${(t['total'] as num?)?.toStringAsFixed(2) ?? '0.00'}',
-                                style: const TextStyle(color: primaryColor, fontSize: 13, fontWeight: FontWeight.bold),
+                                style: TextStyle(color: primaryColor, fontSize: 13, fontWeight: FontWeight.bold),
                               ),
                             ],
                           ),
@@ -379,7 +391,12 @@ class _O025FinancialDashboardScreenState extends State<O025FinancialDashboardScr
     );
   }
 
-  List<Widget> _buildMethodsBreakdownBars(FinancialSummaryModel summary) {
+  List<Widget> _buildMethodsBreakdownBars(
+    FinancialSummaryModel summary,
+    Color textPrimary,
+    Color textSecondary,
+    bool isDark,
+  ) {
     final total = summary.totalIncome > 0 ? summary.totalIncome : 1.0;
     final breakdown = summary.methodsBreakdown;
 
@@ -407,11 +424,11 @@ class _O025FinancialDashboardScreenState extends State<O025FinancialDashboardScr
               children: [
                 Text(
                   method,
-                  style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w500),
+                  style: TextStyle(color: textSecondary, fontSize: 12, fontWeight: FontWeight.w500),
                 ),
                 Text(
                   'S/. ${amount.toStringAsFixed(2)} (${(percent * 100).toStringAsFixed(0)}%)',
-                  style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: textPrimary, fontSize: 12, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
@@ -420,7 +437,7 @@ class _O025FinancialDashboardScreenState extends State<O025FinancialDashboardScr
               borderRadius: BorderRadius.circular(4),
               child: LinearProgressIndicator(
                 value: percent,
-                backgroundColor: Colors.white10,
+                backgroundColor: isDark ? Colors.white10 : Colors.black12,
                 valueColor: AlwaysStoppedAnimation<Color>(color),
                 minHeight: 6,
               ),

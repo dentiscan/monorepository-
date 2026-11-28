@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/constants/app_colors.dart';
 import '../data/subscription_repository.dart';
 
 /// Pantalla O-124 · No se pudieron cargar los planes (Node ID: 1984:56330)
@@ -53,11 +54,12 @@ class _O124PlansLoadErrorScreenState extends State<O124PlansLoadErrorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const bgColor = Color(0xFFF8FAFC);
-    const textDark = Color(0xFF0F172A);
-    const textMuted = Color(0xFF64748B);
-    const primaryBlue = Color(0xFF0284C7);
-    const retryBlue = Color(0xFF0EA5E9);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? AppColors.figmaDarkBg : const Color(0xFFF8FAFC);
+    final textDark = isDark ? AppColors.figmaDarkText : const Color(0xFF0F172A);
+    final textMuted = isDark ? AppColors.figmaDarkMutedText : const Color(0xFF64748B);
+    final primaryBlue = isDark ? AppColors.figmaDarkPrimary : const Color(0xFF0284C7);
+    final retryBlue = isDark ? const Color(0xFF38BDF8) : const Color(0xFF0EA5E9);
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -69,8 +71,8 @@ class _O124PlansLoadErrorScreenState extends State<O124PlansLoadErrorScreen> {
         leading: TextButton.icon(
           key: const Key('plans_error_back_button'),
           onPressed: () => context.go('/settings'),
-          icon: const Icon(Icons.arrow_back_ios_new, size: 14, color: textDark),
-          label: const Text(
+          icon: Icon(Icons.arrow_back_ios_new, size: 14, color: textDark),
+          label: Text(
             'Volver',
             style: TextStyle(
               color: textDark,
@@ -89,7 +91,7 @@ class _O124PlansLoadErrorScreenState extends State<O124PlansLoadErrorScreen> {
               const SizedBox(height: 20),
 
               // Título (Figma O-124)
-              const Text(
+              Text(
                 'No se pudieron cargar los planes',
                 style: TextStyle(
                   fontSize: 26,
@@ -102,7 +104,7 @@ class _O124PlansLoadErrorScreenState extends State<O124PlansLoadErrorScreen> {
               const SizedBox(height: 20),
 
               // Subtítulo: Sin conexión (Figma O-124)
-              const Text(
+              Text(
                 'Sin conexión',
                 style: TextStyle(
                   fontSize: 15,
@@ -111,7 +113,7 @@ class _O124PlansLoadErrorScreenState extends State<O124PlansLoadErrorScreen> {
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Los precios no están disponibles. Comprueba tu conexión.',
                 style: TextStyle(
                   fontSize: 14,
@@ -130,7 +132,7 @@ class _O124PlansLoadErrorScreenState extends State<O124PlansLoadErrorScreen> {
                   onPressed: _isRetrying ? null : _handleRetry,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: retryBlue,
-                    foregroundColor: Colors.white,
+                    foregroundColor: isDark ? const Color(0xFF0F172A) : Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
@@ -164,7 +166,7 @@ class _O124PlansLoadErrorScreenState extends State<O124PlansLoadErrorScreen> {
                   key: const Key('back_to_settings_from_error_button'),
                   onPressed: () => context.go('/settings'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: primaryBlue,
+                    backgroundColor: isDark ? AppColors.figmaDarkElevated : primaryBlue,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),

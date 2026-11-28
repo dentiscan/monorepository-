@@ -1,9 +1,10 @@
-from typing import Optional, List
+from typing import Optional, List, Tuple
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, status, Response
 from pydantic import BaseModel, Field
 from app.core.config import settings
-from app.core.security import verify_bearer_token
+from app.core.security import verify_bearer_token, check_dentist_write_subscription
+from app.services.push_service import dispatch_push_notification
 
 router = APIRouter(prefix="/api/v1", tags=["Budgets & Reports"])
 
@@ -25,6 +26,13 @@ class CreateBudgetRequest(BaseModel):
     discount_value: float = Field(default=0.0, ge=0.0)
     tax_rate: float = Field(default=0.0, ge=0.0, le=1.0)
     notes: Optional[str] = None
+    treatment_duration_value: Optional[int] = Field(None, ge=1)
+    treatment_duration_unit: Optional[str] = Field(None, max_length=20)
+    plan_id: Optional[str] = None
+    parent_budget_id: Optional[str] = None
+    radiograph_id: Optional[str] = None
+    analysis_id: Optional[str] = None
+    metadata_json: Optional[str] = None
 
 
 class UpdateBudgetRequest(BaseModel):
@@ -34,10 +42,15 @@ class UpdateBudgetRequest(BaseModel):
     discount_value: Optional[float] = Field(None, ge=0.0)
     tax_rate: Optional[float] = Field(None, ge=0.0, le=1.0)
     notes: Optional[str] = None
+    treatment_duration_value: Optional[int] = Field(None, ge=1)
+    treatment_duration_unit: Optional[str] = Field(None, max_length=20)
+    radiograph_id: Optional[str] = None
+    analysis_id: Optional[str] = None
+    metadata_json: Optional[str] = None
 
 
 class UpdateBudgetStatusRequest(BaseModel):
-    status: str = Field(..., pattern="^(DRAFT|SENT|APPROVED|REJECTED)$")
+    status: str = Field(..., pattern="^(DRAFT|SENT|APPROVED|REJECTED|SUPERSEDED)$")
     notes: Optional[str] = None
 
 
@@ -94,6 +107,27 @@ def _verify_patient_clinic_access(patient_id: str, clinic_id: str, client: httpx
     return pat_data
 
 
+def _get_caller_clinic_and_patient(token_payload: dict, client: httpx.Client, headers: dict) -> Tuple[str, Optional[str], Optional[str]]:
+    caller_role = token_payload.get("role", "DENTIST")
+    caller_user_id = token_payload.get("sub")
+    if caller_role == "PATIENT":
+        pat_resp = client.get(
+            f"{settings.IDENTITY_SERVICE_URL}/internal/patients/by-user/{caller_user_id}",
+            headers=headers,
+        )
+        if pat_resp.status_code != 200:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Paciente no encontrado.")
+        pat_data = pat_resp.json()
+        clinic_id = pat_data.get("clinic_id")
+        if not clinic_id:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Paciente no tiene clínica vinculada.")
+        real_patient_id = str(pat_data.get("id"))
+        return str(clinic_id), None, real_patient_id
+    else:
+        clinic_id, prof_id, _ = _get_dentist_clinic_id(token_payload, client, headers)
+        return str(clinic_id), str(prof_id), None
+
+
 # ============================================================================
 # HU0024: Consolidación de costos y generación de presupuesto formal
 # ============================================================================
@@ -105,6 +139,10 @@ def create_patient_budget(
     token_payload: dict = Depends(verify_bearer_token),
 ):
     """HU0024 CA1, CA2, CA3, CA4: Consolidar tratamientos y generar presupuesto formal."""
+    # O-082: Bloquear escritura si membresía vencida
+    user_id = token_payload.get("sub")
+    if (token_payload.get("role") or "").upper() != "PATIENT":
+        check_dentist_write_subscription(user_id)
     headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
     with httpx.Client(timeout=10.0) as client:
         clinic_id, prof_id, _ = _get_dentist_clinic_id(token_payload, client, headers)
@@ -132,16 +170,50 @@ def list_patient_budgets(
     """Listar todos los presupuestos de un paciente."""
     headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
     with httpx.Client(timeout=10.0) as client:
-        clinic_id, _, _ = _get_dentist_clinic_id(token_payload, client, headers)
-        _verify_patient_clinic_access(patient_id, clinic_id, client, headers)
+        caller_role = token_payload.get("role", "DENTIST")
+        caller_user_id = token_payload.get("sub")
+        if caller_role == "PATIENT":
+            pat_resp = client.get(
+                f"{settings.IDENTITY_SERVICE_URL}/internal/patients/{patient_id}",
+                headers=headers,
+            )
+            if pat_resp.status_code != 200:
+                pat_resp = client.get(
+                    f"{settings.IDENTITY_SERVICE_URL}/internal/patients/by-user/{caller_user_id}",
+                    headers=headers,
+                )
+            if pat_resp.status_code != 200:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Paciente no encontrado.")
+            pat_data = pat_resp.json()
+            if str(pat_data.get("user_id")) != str(caller_user_id) and str(pat_data.get("id")) != str(patient_id):
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No autorizado.")
+            clinic_id = pat_data.get("clinic_id")
+            if not clinic_id:
+                return []
+            real_patient_id = pat_data.get("id")
+        else:
+            clinic_id, _, _ = _get_dentist_clinic_id(token_payload, client, headers)
+            _verify_patient_clinic_access(patient_id, clinic_id, client, headers)
+            real_patient_id = patient_id
 
         resp = client.get(
-            f"{settings.CLINIC_SERVICE_URL}/internal/clinics/{clinic_id}/patients/{patient_id}/budgets",
+            f"{settings.CLINIC_SERVICE_URL}/internal/clinics/{clinic_id}/patients/{real_patient_id}/budgets",
             headers=headers,
         )
         if resp.status_code != 200:
-            raise HTTPException(status_code=resp.status_code, detail=resp.text)
-        return resp.json()
+            try:
+                err_data = resp.json()
+                detail = err_data.get("detail", resp.text)
+            except Exception:
+                detail = resp.text
+            raise HTTPException(status_code=resp.status_code, detail=detail)
+        data = resp.json()
+        if caller_role == "PATIENT" and isinstance(data, list):
+            data = [
+                b for b in data
+                if str(b.get("status", "")).upper() not in ("DRAFT", "SUPERSEDED")
+            ]
+        return data
 
 
 @router.get("/budgets/{budget_id}")
@@ -152,15 +224,23 @@ def get_budget(
     """Obtener detalle de un presupuesto."""
     headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
     with httpx.Client(timeout=10.0) as client:
-        clinic_id, _, _ = _get_dentist_clinic_id(token_payload, client, headers)
+        clinic_id, prof_id, patient_id = _get_caller_clinic_and_patient(token_payload, client, headers)
 
         resp = client.get(
             f"{settings.CLINIC_SERVICE_URL}/internal/clinics/{clinic_id}/budgets/{budget_id}",
             headers=headers,
         )
         if resp.status_code != 200:
-            raise HTTPException(status_code=resp.status_code, detail=resp.text)
-        return resp.json()
+            try:
+                err_data = resp.json()
+                detail = err_data.get("detail", resp.text)
+            except Exception:
+                detail = resp.text
+            raise HTTPException(status_code=resp.status_code, detail=detail)
+        bdata = resp.json()
+        if patient_id and str(bdata.get("patient_id")) != patient_id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No autorizado para ver este presupuesto.")
+        return bdata
 
 
 @router.put("/budgets/{budget_id}")
@@ -170,6 +250,10 @@ def update_budget(
     token_payload: dict = Depends(verify_bearer_token),
 ):
     """HU0024 CA2, CA4: Modificar precios o agregar tratamientos y recalcular inmediatamente."""
+    # O-082: Bloquear escritura si membresía vencida
+    user_id = token_payload.get("sub")
+    if (token_payload.get("role") or "").upper() != "PATIENT":
+        check_dentist_write_subscription(user_id)
     headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
     with httpx.Client(timeout=10.0) as client:
         clinic_id, _, _ = _get_dentist_clinic_id(token_payload, client, headers)
@@ -180,7 +264,12 @@ def update_budget(
             headers=headers,
         )
         if resp.status_code != 200:
-            raise HTTPException(status_code=resp.status_code, detail=resp.text)
+            try:
+                err_data = resp.json()
+                detail = err_data.get("detail", resp.text)
+            except Exception:
+                detail = resp.text
+            raise HTTPException(status_code=resp.status_code, detail=detail)
         return resp.json()
 
 
@@ -194,6 +283,9 @@ def send_budget(
     token_payload: dict = Depends(verify_bearer_token),
 ):
     """HU0048 CA1, CA2, CA3, CA4: Enviar presupuesto formal al paciente mediante chat/notificación."""
+    user_id = token_payload.get("sub")
+    if (token_payload.get("role") or "").upper() != "PATIENT":
+        check_dentist_write_subscription(user_id)
     headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
     with httpx.Client(timeout=10.0) as client:
         clinic_id, _, _ = _get_dentist_clinic_id(token_payload, client, headers)
@@ -203,8 +295,30 @@ def send_budget(
             headers=headers,
         )
         if resp.status_code != 200:
-            raise HTTPException(status_code=resp.status_code, detail=resp.text)
-        return resp.json()
+            try:
+                err_data = resp.json()
+                detail = err_data.get("detail", resp.text)
+            except Exception:
+                detail = resp.text
+            raise HTTPException(status_code=resp.status_code, detail=detail)
+        budget_data = resp.json()
+
+        # Despachar notificación push al paciente
+        if budget_data.get("patient_id"):
+            dispatch_push_notification(
+                recipient_user_id=str(budget_data["patient_id"]),
+                title="Nuevo Presupuesto Disponible",
+                body=f"Su odontólogo ha emitido el presupuesto #{budget_id[:8]} para su revisión.",
+                payload_data={
+                    "route": "/budgets",
+                    "type": "BUDGET_SENT",
+                    "budget_id": str(budget_id),
+                },
+                client=client,
+                headers=headers,
+            )
+
+        return budget_data
 
 
 @router.patch("/budgets/{budget_id}/status")
@@ -216,7 +330,21 @@ def update_budget_status(
     """Actualizar estado del presupuesto (APPROVED, REJECTED, etc.)."""
     headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
     with httpx.Client(timeout=10.0) as client:
-        clinic_id, _, _ = _get_dentist_clinic_id(token_payload, client, headers)
+        clinic_id, prof_id, patient_id = _get_caller_clinic_and_patient(token_payload, client, headers)
+        if not patient_id:
+            user_id = token_payload.get("sub")
+            check_dentist_write_subscription(user_id)
+
+        # Si el llamante es paciente, verificar que el presupuesto le pertenece
+        if patient_id:
+            check_resp = client.get(
+                f"{settings.CLINIC_SERVICE_URL}/internal/clinics/{clinic_id}/budgets/{budget_id}",
+                headers=headers,
+            )
+            if check_resp.status_code == 200:
+                bdata = check_resp.json()
+                if str(bdata.get("patient_id")) != str(patient_id):
+                    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No autorizado.")
 
         resp = client.patch(
             f"{settings.CLINIC_SERVICE_URL}/internal/clinics/{clinic_id}/budgets/{budget_id}/status",
@@ -224,7 +352,64 @@ def update_budget_status(
             headers=headers,
         )
         if resp.status_code != 200:
-            raise HTTPException(status_code=resp.status_code, detail=resp.text)
+            try:
+                err_data = resp.json()
+                detail = err_data.get("detail", resp.text)
+            except Exception:
+                detail = resp.text
+            raise HTTPException(status_code=resp.status_code, detail=detail)
+        updated_budget = resp.json()
+
+        # Si el paciente acepta el presupuesto, notificar al odontólogo
+        if payload.status == "APPROVED":
+            recipient_id = updated_budget.get("dentist_id") or str(token_payload.get("sub"))
+            dispatch_push_notification(
+                recipient_user_id=str(recipient_id),
+                title="Presupuesto Aceptado",
+                body=f"El paciente ha aceptado la propuesta de presupuesto #{budget_id[:8]}.",
+                payload_data={
+                    "route": "/budgets",
+                    "type": "BUDGET_APPROVED",
+                    "budget_id": str(budget_id),
+                },
+                client=client,
+                headers=headers,
+            )
+
+        return updated_budget
+
+
+@router.get("/budgets/{budget_id}/current-version")
+def get_current_budget_version_endpoint(
+    budget_id: str,
+    token_payload: dict = Depends(verify_bearer_token),
+):
+    """Obtener la versión actualmente vigente de la serie a la que pertenece este presupuesto."""
+    headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
+    with httpx.Client(timeout=10.0) as client:
+        clinic_id, _, patient_id = _get_caller_clinic_and_patient(token_payload, client, headers)
+
+        if patient_id:
+            check_resp = client.get(
+                f"{settings.CLINIC_SERVICE_URL}/internal/clinics/{clinic_id}/budgets/{budget_id}",
+                headers=headers,
+            )
+            if check_resp.status_code == 200:
+                bdata = check_resp.json()
+                if str(bdata.get("patient_id")) != str(patient_id):
+                    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No autorizado.")
+
+        resp = client.get(
+            f"{settings.CLINIC_SERVICE_URL}/internal/clinics/{clinic_id}/budgets/{budget_id}/current-version",
+            headers=headers,
+        )
+        if resp.status_code != 200:
+            try:
+                err_data = resp.json()
+                detail = err_data.get("detail", resp.text)
+            except Exception:
+                detail = resp.text
+            raise HTTPException(status_code=resp.status_code, detail=detail)
         return resp.json()
 
 
@@ -247,8 +432,33 @@ def get_budget_report(
             headers=headers,
         )
         if resp.status_code != 200:
-            raise HTTPException(status_code=resp.status_code, detail=resp.text)
+            try:
+                err_data = resp.json()
+                detail = err_data.get("detail", resp.text)
+            except Exception:
+                detail = resp.text
+            raise HTTPException(status_code=resp.status_code, detail=detail)
         data = resp.json()
+
+        # Enriquecer datos reales del paciente desde identity_service
+        pat_id = data.get("patient_id")
+        if pat_id:
+            try:
+                p_resp = client.get(
+                    f"{settings.IDENTITY_SERVICE_URL}/internal/patients/{pat_id}",
+                    headers=headers,
+                )
+                if p_resp.status_code == 200:
+                    p_data = p_resp.json()
+                    fn = p_data.get("first_name", "")
+                    ln = p_data.get("last_name", "")
+                    full_n = f"{fn} {ln}".strip()
+                    if full_n:
+                        data["patient_name"] = full_n
+                    if p_data.get("dni"):
+                        data["patient_dni"] = p_data.get("dni")
+            except Exception:
+                pass
 
         # Enriquecer datos del odontólogo con su COP real
         cop = prof_data.get("cop_number") or "COP 12345"
@@ -275,8 +485,33 @@ def export_budget_document(
             headers=headers,
         )
         if resp.status_code != 200:
-            raise HTTPException(status_code=resp.status_code, detail=resp.text)
+            try:
+                err_data = resp.json()
+                detail = err_data.get("detail", resp.text)
+            except Exception:
+                detail = resp.text
+            raise HTTPException(status_code=resp.status_code, detail=detail)
         report = resp.json()
+
+        # Enriquecer datos reales del paciente desde identity_service
+        pat_id = report.get("patient_id")
+        if pat_id:
+            try:
+                p_resp = client.get(
+                    f"{settings.IDENTITY_SERVICE_URL}/internal/patients/{pat_id}",
+                    headers=headers,
+                )
+                if p_resp.status_code == 200:
+                    p_data = p_resp.json()
+                    fn = p_data.get("first_name", "")
+                    ln = p_data.get("last_name", "")
+                    full_n = f"{fn} {ln}".strip()
+                    if full_n:
+                        report["patient_name"] = full_n
+                    if p_data.get("dni"):
+                        report["patient_dni"] = p_data.get("dni")
+            except Exception:
+                pass
 
         cop = prof_data.get("cop_number") or "COP 12345"
         dentist_name = f"Dr. {prof_data.get('first_name', '')} {prof_data.get('last_name', '')}".strip() or "Dr. Odontólogo"
@@ -393,7 +628,12 @@ def get_radiograph_report(
             headers=headers,
         )
         if resp.status_code != 200:
-            raise HTTPException(status_code=resp.status_code, detail=resp.text)
+            try:
+                err_data = resp.json()
+                detail = err_data.get("detail", resp.text)
+            except Exception:
+                detail = resp.text
+            raise HTTPException(status_code=resp.status_code, detail=detail)
         data = resp.json()
 
         cop = prof_data.get("cop_number") or "COP 12345"
@@ -417,7 +657,12 @@ def download_radiograph_report(
             headers=headers,
         )
         if resp.status_code != 200:
-            raise HTTPException(status_code=resp.status_code, detail=resp.text)
+            try:
+                err_data = resp.json()
+                detail = err_data.get("detail", resp.text)
+            except Exception:
+                detail = resp.text
+            raise HTTPException(status_code=resp.status_code, detail=detail)
         report = resp.json()
 
         rad_data = report.get("radiograph_data") or {}

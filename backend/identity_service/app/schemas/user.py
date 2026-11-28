@@ -18,7 +18,10 @@ class PatientProfileResponseInternal(BaseModel):
     id: uuid.UUID
     user_id: uuid.UUID
     full_name: str
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
     phone: Optional[str] = None
+    profile_photo_url: Optional[str] = None
     clinic_id: Optional[uuid.UUID] = None
     clinic_name: Optional[str] = None
     priority: str = "NORMAL"
@@ -35,9 +38,18 @@ class PatientProfileResponseInternal(BaseModel):
         from_attributes = True
 
 
+class PatientProfileUpdateInternal(BaseModel):
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    full_name: Optional[str] = None
+    phone: Optional[str] = None
+    profile_photo_url: Optional[str] = None
+
+
 class LinkPatientClinicInternal(BaseModel):
     clinic_id: uuid.UUID
     clinic_name: str
+    notes: Optional[str] = None
 
 
 class UpdatePatientClinicalStatusInternal(BaseModel):
@@ -83,11 +95,14 @@ class PatientRegisterInternal(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=8)
     full_name: str = Field(..., min_length=2)
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
     phone: Optional[str] = None
     clinic_id: Optional[uuid.UUID] = None
     clinic_name: Optional[str] = None
     consent_accepted: bool = True
     consent_version: str = "1.0"
+    notes: Optional[str] = None
 
 
 class PatientRegisterResponseInternal(BaseModel):

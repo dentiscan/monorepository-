@@ -9,8 +9,15 @@ class O052LockedScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final isDark = AppColors.isDark(context);
+    final scaffoldBg = isDark ? AppColors.figmaDarkBg : AppColors.lightBg;
+    final textPrimary = isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary;
+    final textSecondary = isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary;
+    final inputBg = isDark ? AppColors.figmaDarkInput : const Color(0xFFF8FAFC);
+    final borderCol = isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder;
+
     return Scaffold(
-      backgroundColor: AppColors.darkBg,
+      backgroundColor: scaffoldBg,
       body: SafeArea(
         child: Center(
           child: Padding(
@@ -35,11 +42,11 @@ class O052LockedScreen extends ConsumerWidget {
                 const SizedBox(height: 28),
 
                 // Title
-                const Center(
+                Center(
                   child: Text(
                     'Acceso Bloqueado',
                     style: TextStyle(
-                      color: AppColors.darkTextPrimary,
+                      color: textPrimary,
                       fontSize: 26,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.5,
@@ -61,28 +68,28 @@ class O052LockedScreen extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AppColors.darkInput,
+                    color: inputBg,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: AppColors.errorRed.withValues(alpha: 0.3)),
                   ),
-                  child: const Column(
+                  child: Column(
                     children: [
                       Text(
                         'Has superado el límite de 5 intentos fallidos consecutivos de ingreso del código OTP.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: AppColors.darkTextPrimary,
+                          color: textPrimary,
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           height: 1.45,
                         ),
                       ),
-                      SizedBox(height: 12),
+                      const SizedBox(height: 12),
                       Text(
                         'Por protocolos de seguridad clínica y protección de datos odontológicos (Ley N° 29733), la recuperación permanecerá bloqueada durante 15 minutos.',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: AppColors.darkTextSecondary,
+                          color: textSecondary,
                           fontSize: 13,
                           height: 1.45,
                         ),
@@ -101,9 +108,9 @@ class O052LockedScreen extends ConsumerWidget {
                       context.go('/');
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.darkInput,
-                      foregroundColor: AppColors.darkTextPrimary,
-                      side: const BorderSide(color: AppColors.darkBorder),
+                      backgroundColor: inputBg,
+                      foregroundColor: textPrimary,
+                      side: BorderSide(color: borderCol),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       elevation: 0,
                     ),

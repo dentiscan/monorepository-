@@ -1,0 +1,156 @@
+﻿{
+    "version":  "V12_A0_20261119",
+    "modelo":  "YOLO11-Tooth",
+    "fecha_instalacion":  "2026-11-19T17:00:33.0484177-05:00",
+    "origen_checkpoint":  "C:\\Project\\data set\\ENTRENAMIETNO V2\\ENVIO A PC\\YOLO11-Tooth\\ENTRENAMIENTO_PC\\V1\\runs\\train_rtx4070_200ep_20261118_135300\\weights\\best.pt",
+    "checkpoint_sha256":  "26c1b4b13c48539e4ee11cea5d7e0fb9b69ec175212590ab934195ae7aaad587",
+    "notas":  "No incluye radiografias ni datasets. Integracion y pruebas clinicas pendientes.",
+    "archivos":  [
+                     {
+                         "sha256":  "7162a335cf1fe9094532a5faaa08bc5b5aa0fbf82a7209cdcefb31ad539cd8a5",
+                         "tamano_bytes":  20081,
+                         "ruta_relativa":  "adaptador/ADAPTADOR_INFERENCIA_V12.py"
+                     },
+                     {
+                         "sha256":  "10bcda6ff9c0e7f3a342b7c2b17563e06630e70a5dbb3fff82f68c9865806f1f",
+                         "tamano_bytes":  6732,
+                         "ruta_relativa":  "adaptador/CONTRATO_INFERENCIA_V12.json"
+                     },
+                     {
+                         "sha256":  "cafc3ebef1eb6bacadc472ecfd279610e8bba1c5c5699c01de1ca53dd00c9e7e",
+                         "tamano_bytes":  146,
+                         "ruta_relativa":  "adaptador/dependencias_v12.txt"
+                     },
+                     {
+                         "sha256":  "580373b4d64dfe31a210b3100f2de423ee242d8dfd1e4661d23784ad7a3a6d47",
+                         "tamano_bytes":  1559,
+                         "ruta_relativa":  "adaptador/ejemplo_respuesta_sintetica_v12.json"
+                     },
+                     {
+                         "sha256":  "33e40269faf043e5f66397c909dba75c0a110317f1f020c036f0b82f20af1196",
+                         "tamano_bytes":  2931,
+                         "ruta_relativa":  "adaptador/INFORME_TECNICO_TOOTH_PC_V12.md"
+                     },
+                     {
+                         "sha256":  "16b70f106255f45add3d46a4e80aaf093ef2c6aa70c680cc99a0dfa67aafe80c",
+                         "tamano_bytes":  2658,
+                         "ruta_relativa":  "documentacion/CONTRATO_API_PROPUESTO.md"
+                     },
+                     {
+                         "sha256":  "52569f814f0ebfdd9a29d18ea4dcdf7bb269fdc68cd71956d482f112fc0355a9",
+                         "tamano_bytes":  5990,
+                         "ruta_relativa":  "documentacion/GUIA_INTEGRACION_DENTISCAN.md"
+                     },
+                     {
+                         "sha256":  "12ed1a091b7771177f371baab284553ed3fa5136c86060f258b1fe48b016deef",
+                         "tamano_bytes":  618,
+                         "ruta_relativa":  "documentacion/MAPEO_INDICES_FDI.json"
+                     },
+                     {
+                         "sha256":  "193fd70f16335da76211ff4182aee4c7ac4d95f52edef06928f3a6dfa6654254",
+                         "tamano_bytes":  2466,
+                         "ruta_relativa":  "documentacion/METRICAS_Y_PROCEDENCIA.md"
+                     },
+                     {
+                         "sha256":  "900fe2a6e1af521f7d5c4367a9864fb6f2757e3546e64282f5d047f851bde95c",
+                         "tamano_bytes":  3105,
+                         "ruta_relativa":  "documentacion/MODEL_CARD_Y_LIMITACIONES.md"
+                     },
+                     {
+                         "sha256":  "2e5351844fefde2cd89e13e0500107a1ca7c1423071113ac2d2292078db76210",
+                         "tamano_bytes":  2676,
+                         "ruta_relativa":  "documentacion/OBSERVACIONES_ADAPTADOR_V12.md"
+                     },
+                     {
+                         "sha256":  "1a0132ac56f1ea5990c0df02bd99c9f3372ec64efbe95f3303fb4e38b992448b",
+                         "tamano_bytes":  2162,
+                         "ruta_relativa":  "documentacion/PRUEBAS_DE_ACEPTACION.md"
+                     },
+                     {
+                         "sha256":  "70a425f05c4fc8305cbd99d9662e87921e790dddef10cfeecf4bb9649426d5bc",
+                         "tamano_bytes":  2145,
+                         "ruta_relativa":  "evidencias/entrenamiento/args.yaml"
+                     },
+                     {
+                         "sha256":  "39e539c4825c0fd0de8a9022f1f3f996addefca88b0252aaa23f3517b12fe8b6",
+                         "tamano_bytes":  1035,
+                         "ruta_relativa":  "evidencias/test_historico_solo_referencia/LIMITACIONES_METODOLOGICAS.md"
+                     },
+                     {
+                         "sha256":  "c30a0f0960c24bd6fcf6894c071976f219a27d2239256f412cffccb09443bded",
+                         "tamano_bytes":  2069,
+                         "ruta_relativa":  "evidencias/test_historico_solo_referencia/METRICAS_32_CLASES_FDI.csv"
+                     },
+                     {
+                         "sha256":  "66b6ea142c8bde9062e84273aacf71332152b0e6b844cf330ec62a70ec366463",
+                         "tamano_bytes":  12364,
+                         "ruta_relativa":  "evidencias/test_historico_solo_referencia/METRICAS_TEST_V5.json"
+                     },
+                     {
+                         "sha256":  "591cf775d9d131ba647d51f191d2dcbbfea49ebf8c3a886b122830f5b4890590",
+                         "tamano_bytes":  22696,
+                         "ruta_relativa":  "evidencias/validacion_A0/evaluacion_cuantitativa_val_640.json"
+                     },
+                     {
+                         "sha256":  "02202672dd4f8384df1e7cfe23a04cc1db896e068de77852ee959978ecdd89a2",
+                         "tamano_bytes":  22710,
+                         "ruta_relativa":  "evidencias/validacion_A0/evaluacion_cuantitativa_val_896.json"
+                     },
+                     {
+                         "sha256":  "8de67aef997b858439d07e6bd7d19e85b8cb9590bebe4b005f4dce2e819fb173",
+                         "tamano_bytes":  9007,
+                         "ruta_relativa":  "evidencias/validacion_A0/INFORME_RECONCILIACION_METODOLOGICA_FASE_A0.md"
+                     },
+                     {
+                         "sha256":  "66b7dc609ebb946f9be68cb9a1d5bc2a485a2aff8743bfbfda876d94ab34ea5d",
+                         "tamano_bytes":  5007,
+                         "ruta_relativa":  "evidencias/validacion_A0/INFORME_TECNICO_YOLO11_TOOTH_FASE_A0.md"
+                     },
+                     {
+                         "sha256":  "1344ede97332316590c9f392d2ed4682daca7672a0ebbc58fd0625f10e318034",
+                         "tamano_bytes":  2339,
+                         "ruta_relativa":  "evidencias/validacion_A0/matriz_confusion_32_fdi_640.csv"
+                     },
+                     {
+                         "sha256":  "5ff911f56cc893daa7ac486bc5e298423132e19432be1df8a143dea909df6791",
+                         "tamano_bytes":  5524,
+                         "ruta_relativa":  "MANIFIESTO_ORIGEN.json"
+                     },
+                     {
+                         "sha256":  "26c1b4b13c48539e4ee11cea5d7e0fb9b69ec175212590ab934195ae7aaad587",
+                         "tamano_bytes":  20522404,
+                         "ruta_relativa":  "modelo/best.pt"
+                     },
+                     {
+                         "sha256":  "4d45a32dfdc2f23e4b5456cc59a28db292752264b4124df20b131e581367ac19",
+                         "tamano_bytes":  439,
+                         "ruta_relativa":  "modelo/LEER_ANTES_DE_USAR_PESOS.txt"
+                     },
+                     {
+                         "sha256":  "c22f4279a45bbe8c50c0df785ef27d19590aac755ad6d5fa045a516230f350f7",
+                         "tamano_bytes":  20230,
+                         "ruta_relativa":  "pruebas_originales/ejecutar_integracion_v12.py"
+                     },
+                     {
+                         "sha256":  "6053a475479480d277c24d86d4da81735eba51018aa9e03bc9d17a486a588494",
+                         "tamano_bytes":  1261,
+                         "ruta_relativa":  "pruebas_originales/MANIFIESTO_SHA256_ORIGINAL_V12.json"
+                     },
+                     {
+                         "sha256":  "6fe126e998aa7434cc46f840b4a2a56b34454cba120d6ee2b675f16c3b4ee005",
+                         "tamano_bytes":  3363,
+                         "ruta_relativa":  "README_PRIMERO.md"
+                     },
+                     {
+                         "sha256":  "9119f233f83af9c2404121a5729bfbc0639868e487977428baad99cd8bdfeb7f",
+                         "tamano_bytes":  1038,
+                         "ruta_relativa":  "scripts/COMPROBAR_ENTREGA_PC.ps1"
+                     },
+                     {
+                         "sha256":  "c1f913cc13259e5397f7e8ac232f8c6bde78a734e64cf644e309e195be8b6305",
+                         "tamano_bytes":  1855,
+                         "ruta_relativa":  "scripts/ejemplo_inferencia.py"
+                     }
+                 ],
+    "estado":  "INSTALADO_SIN_INTEGRACION_AUTOMATICA"
+}

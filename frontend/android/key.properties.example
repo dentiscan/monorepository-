@@ -1,0 +1,6 @@
+# Plantilla externa de firma Android Release (COPIAR a android/key.properties sin versionar en Git)
+# Generar keystore seguro fuera del repo (ej: C:\Project\DentiScan_Secure\dentiscan_release.jks)
+storeFile=C:/Project/DentiScan_Secure/dentiscan_release.jks
+keyAlias=dentiscan_release
+storePassword=REPLACE_IN_KEEPASSXC
+keyPassword=REPLACE_IN_KEEPASSXC

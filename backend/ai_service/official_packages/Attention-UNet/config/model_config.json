@@ -1,0 +1,72 @@
+{
+  "model_id": "dentiscan-attention-unet-caries-seg",
+  "version": "1.0.0-v31-exp3.2-seed42",
+  "experiment": "EXP3.2",
+  "seed": 42,
+  "best_epoch": 57,
+  "epochs_executed": 77,
+  "task_type": "semantic_segmentation_binary_lesion",
+  "clinical_role": "experimental_dental_radiograph_caries_segmentation_assistant",
+  "weights": {
+    "checkpoint_relpath": "models/exp3_2_best.pt",
+    "checkpoint_filename": "exp3_2_best.pt",
+    "expected_size_bytes": 22118451,
+    "expected_sha256": "4b0eda99edd3193bb684ca3da3cebdef1a15866a6d5b25eff2637053e8bd8a3f",
+    "verify_sha256_on_load": true,
+    "strict_load": true
+  },
+  "architecture": {
+    "class_name": "AttentionUNet",
+    "module": "inference.attention_unet",
+    "in_channels": 1,
+    "base_channels": 16,
+    "total_parameters": 1833613,
+    "module_sha256": "965fa59745fd69b4477f85dd1ebf8bada779f84ca436e684d985a6617be0ad44"
+  },
+  "preprocessing": {
+    "input_color_mode": "L",
+    "letterbox_target_size": 640,
+    "preserve_aspect_ratio": true,
+    "image_interpolation": "BILINEAR",
+    "padding_fill_value": 0,
+    "padding_alignment": "centered",
+    "normalization_range": [0.0, 1.0],
+    "letterbox_module_sha256": "5500c088c5366eeb7ebdea3a0c2e77b2aa18af70a40167442b3f0c13cd132bcb"
+  },
+  "inference": {
+    "precision": "float32",
+    "amp_enabled": false,
+    "tta_enabled": false,
+    "activation": "sigmoid",
+    "threshold": 0.5,
+    "threshold_operator": "gt",
+    "postprocessing_morphological_filters": false
+  },
+  "frozen_benchmarks_summary": {
+    "val537_seed42_macro_dice": 0.479082,
+    "val537_seed42_macro_iou": 0.368837,
+    "val537_3seed_mean_macro_dice": 0.475935,
+    "val537_3seed_std_macro_dice": 0.004378,
+    "val537_3seed_cv_pct": 0.92,
+    "test342_macro_dice": 0.503987,
+    "test342_macro_iou": 0.391838,
+    "test342_95ci_dice_exploratory": [0.470857, 0.535893],
+    "test342_pixel_f1_global_dice": 0.660944,
+    "test342_zero_dice_count": 38,
+    "test342_zero_dice_pct": 11.11
+  },
+  "guardrails": {
+    "review_required": true,
+    "autonomous_diagnosis": false,
+    "clinical_certification": false,
+    "severity_classification_supported": false,
+    "patient_independence_certified": false,
+    "known_limitations": [
+      "Replaces neither dentist clinical judgment nor multi-modal diagnosis.",
+      "High failure/zero-Dice rate on microlesions (<500 px: 0.2418 Macro Dice on Test342, 39.58% Dice=0).",
+      "Limited performance on wide/panoramic radiographs (Val537 panoramic_28: 0.1842; Test342 09_panoramic_xray_anomalies_v2: 0.2790).",
+      "Does not classify caries depth/severity (ICDAS or radiographic staging).",
+      "Patient-level independence across splits is not certified by dataset metadata."
+    ]
+  }
+}

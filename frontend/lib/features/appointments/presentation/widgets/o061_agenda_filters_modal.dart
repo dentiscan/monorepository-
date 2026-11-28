@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/core/constants/app_colors.dart';
 
 class AgendaFilters {
   final String? timeBlock; // null, "MANANA", "TARDE", "NOCHE"
@@ -57,12 +58,17 @@ class _O061AgendaFiltersModalState extends State<O061AgendaFiltersModal> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+    final sheetBg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final textPrimary = isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF0F172A);
+    final textSecondary = isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF334155);
+    final surfaceBorder = isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0);
     const primaryColor = Color(0xFF0D9488);
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: sheetBg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: EdgeInsets.only(
         top: 20,
@@ -80,7 +86,7 @@ class _O061AgendaFiltersModalState extends State<O061AgendaFiltersModal> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
+                  color: surfaceBorder,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -89,12 +95,12 @@ class _O061AgendaFiltersModalState extends State<O061AgendaFiltersModal> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
+                Text(
                   'Filtros de Agenda',
                   style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F172A),
+                    color: textPrimary,
                   ),
                 ),
                 TextButton(
@@ -109,60 +115,60 @@ class _O061AgendaFiltersModalState extends State<O061AgendaFiltersModal> {
                 ),
               ],
             ),
-            const Divider(height: 24),
+            Divider(height: 24, color: surfaceBorder),
 
             // 1. Bloque Horario (HU0056 CA3)
-            const Text(
+            Text(
               'Bloque Horario',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: textSecondary),
             ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                _buildFilterChip('Todos', null, _selectedTimeBlock, (val) => setState(() => _selectedTimeBlock = val)),
-                _buildFilterChip('Mañana (< 13:00)', 'MANANA', _selectedTimeBlock, (val) => setState(() => _selectedTimeBlock = val)),
-                _buildFilterChip('Tarde (13:00 - 19:00)', 'TARDE', _selectedTimeBlock, (val) => setState(() => _selectedTimeBlock = val)),
-                _buildFilterChip('Noche (>= 19:00)', 'NOCHE', _selectedTimeBlock, (val) => setState(() => _selectedTimeBlock = val)),
+                _buildFilterChip('Todos', null, _selectedTimeBlock, (val) => setState(() => _selectedTimeBlock = val), isDark, textSecondary),
+                _buildFilterChip('Mañana (< 13:00)', 'MANANA', _selectedTimeBlock, (val) => setState(() => _selectedTimeBlock = val), isDark, textSecondary),
+                _buildFilterChip('Tarde (13:00 - 19:00)', 'TARDE', _selectedTimeBlock, (val) => setState(() => _selectedTimeBlock = val), isDark, textSecondary),
+                _buildFilterChip('Noche (>= 19:00)', 'NOCHE', _selectedTimeBlock, (val) => setState(() => _selectedTimeBlock = val), isDark, textSecondary),
               ],
             ),
             const SizedBox(height: 20),
 
             // 2. Estado de Cita (HU0056 CA1, CA4)
-            const Text(
+            Text(
               'Estado de Cita',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: textSecondary),
             ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                _buildFilterChip('Todos', null, _selectedStatus, (val) => setState(() => _selectedStatus = val)),
-                _buildFilterChip('Programada', 'PROGRAMADA', _selectedStatus, (val) => setState(() => _selectedStatus = val)),
-                _buildFilterChip('Confirmada', 'CONFIRMADA', _selectedStatus, (val) => setState(() => _selectedStatus = val)),
-                _buildFilterChip('Atendida', 'ATENDIDA', _selectedStatus, (val) => setState(() => _selectedStatus = val)),
-                _buildFilterChip('Cancelada', 'CANCELADA', _selectedStatus, (val) => setState(() => _selectedStatus = val)),
+                _buildFilterChip('Todos', null, _selectedStatus, (val) => setState(() => _selectedStatus = val), isDark, textSecondary),
+                _buildFilterChip('Programada', 'PROGRAMADA', _selectedStatus, (val) => setState(() => _selectedStatus = val), isDark, textSecondary),
+                _buildFilterChip('Confirmada', 'CONFIRMADA', _selectedStatus, (val) => setState(() => _selectedStatus = val), isDark, textSecondary),
+                _buildFilterChip('Atendida', 'ATENDIDA', _selectedStatus, (val) => setState(() => _selectedStatus = val), isDark, textSecondary),
+                _buildFilterChip('Cancelada', 'CANCELADA', _selectedStatus, (val) => setState(() => _selectedStatus = val), isDark, textSecondary),
               ],
             ),
             const SizedBox(height: 20),
 
-            // 3. Tipo de Cita (HU0056 CA2)
-            const Text(
-              'Tipo de Atención',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
+            // 3. Tipo de Cita (Figma O-018 / O-061)
+            Text(
+              'Tipo de Cita',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: textSecondary),
             ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                _buildFilterChip('Todos', null, _selectedType, (val) => setState(() => _selectedType = val)),
-                _buildFilterChip('Evaluación', 'EVALUACION', _selectedType, (val) => setState(() => _selectedType = val)),
-                _buildFilterChip('Tratamiento', 'TRATAMIENTO', _selectedType, (val) => setState(() => _selectedType = val)),
-                _buildFilterChip('Control', 'CONTROL', _selectedType, (val) => setState(() => _selectedType = val)),
-                _buildFilterChip('Urgencia', 'URGENCIA', _selectedType, (val) => setState(() => _selectedType = val)),
+                _buildFilterChip('Todas las Citas', null, _selectedType, (val) => setState(() => _selectedType = val), isDark, textSecondary),
+                _buildFilterChip('Primera Consulta', 'FIRST_CONSULTATION', _selectedType, (val) => setState(() => _selectedType = val), isDark, textSecondary),
+                _buildFilterChip('Revisión X-Ray / Diagnóstico', 'XRAY_DIAGNOSIS', _selectedType, (val) => setState(() => _selectedType = val), isDark, textSecondary),
+                _buildFilterChip('Procedimientos (Endodoncia, Resina)', 'PROCEDURES', _selectedType, (val) => setState(() => _selectedType = val), isDark, textSecondary),
+                _buildFilterChip('Mantenimiento / Limpieza', 'MAINTENANCE_CLEANING', _selectedType, (val) => setState(() => _selectedType = val), isDark, textSecondary),
               ],
             ),
             const SizedBox(height: 28),
@@ -202,19 +208,23 @@ class _O061AgendaFiltersModalState extends State<O061AgendaFiltersModal> {
     String? value,
     String? currentValue,
     ValueChanged<String?> onSelected,
+    bool isDark,
+    Color textSecondary,
   ) {
     final isSelected = value == currentValue;
     return ChoiceChip(
       label: Text(label),
       selected: isSelected,
       onSelected: (_) => onSelected(value),
-      selectedColor: const Color(0xFFCCFBF1),
+      selectedColor: isDark ? const Color(0xFF134E48) : const Color(0xFFCCFBF1),
       labelStyle: TextStyle(
-        color: isSelected ? const Color(0xFF0F766E) : const Color(0xFF475569),
+        color: isSelected
+            ? (isDark ? const Color(0xFF2DD4BF) : const Color(0xFF0F766E))
+            : textSecondary,
         fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
         fontSize: 13,
       ),
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: isDark ? AppColors.figmaDarkElevated : const Color(0xFFF1F5F9),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
         side: BorderSide(

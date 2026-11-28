@@ -1,0 +1,71 @@
+# Contexto raiz endurecido de construccion Docker (proteccion frente a build sin Compose / BuildKit)
+.git
+.github
+.gitignore
+.gitattributes
+**/.venv
+**/.venv/**
+venv/
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/*.pyd
+.pytest_cache
+.mypy_cache
+.ruff_cache
+
+# Nunca incluir entornos, secretos, llaves, bases locales ni respaldos
+.env
+.env.*
+!.env.example
+!.env.test.example
+!deploy/aws/.env.cloud.example
+*.kdbx
+*.xlsx
+*.xls
+*.dump
+*.sql
+*.bak
+*.pem
+*.key
+*.jks
+*.keystore
+*.p12
+*.log
+*.zip
+*.rar
+*.tar.gz
+*.apk
+*.aab
+
+# Repositorios externos y artefactos no requeridos en imagenes backend/cloud
+DentiScan_Secure/
+backups/
+logs/
+.dentiscan_state/
+docs/
+entregables_auditoria/
+evidence/
+COMPARACION AI/
+DIENTE 3D/
+Logo aplicativo/
+ARANQUE RAPIDO/
+frontend/
+scratch/
+scratch_*
+verified_*
+scripts/
+tests/
+base_de_datos/
+deploy/aws/state/
+deploy/aws/seed/
+deploy/aws/billing/
+backend/*/tests/
+backend/**/.pytest_cache/
+backend/ai_service/qa_experimental_crops/
+backend/gateway/media/
+storage/
+
+# Excluir documentacion y modelo legado innecesario del handoff
+IA/DENTISCAN_AI_HANDOFF_LAPTOP_TO_PC_v1/docs/
+IA/DENTISCAN_AI_HANDOFF_LAPTOP_TO_PC_v1/models/panoramic/best.pt

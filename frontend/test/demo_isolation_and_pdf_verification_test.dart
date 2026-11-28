@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/features/subscriptions/data/subscription_repository.dart';
 import 'package:frontend/features/subscriptions/utils/receipt_pdf_generator.dart';
@@ -76,7 +75,7 @@ void main() {
         amountSoles: '89.00',
         customerName: 'Dr. Valentin Paredes',
         paymentMethod: 'Tarjeta VISA',
-        ruc: '20608976543',
+        ruc: '00000000',
       );
 
       final pdfString = utf8.decode(bytes, allowMalformed: true);
@@ -91,7 +90,7 @@ void main() {
 
       // Verificación de datos consistentes
       expect(pdfString.contains('DENTISCAN'), isTrue);
-      expect(pdfString.contains('20608976543'), isTrue);
+      expect(pdfString.contains('00000000'), isTrue);
       expect(pdfString.contains('Dr. Valentin Paredes'), isTrue);
       expect(pdfString.contains('89.00'), isTrue);
       expect(pdfString.contains('Plan Profesional'), isTrue);

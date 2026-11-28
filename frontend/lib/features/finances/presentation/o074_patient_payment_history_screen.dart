@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/core/constants/app_colors.dart';
 import '../data/finance_repository.dart';
 import 'o073_payment_registration_modal.dart';
 import 'o075_payment_receipt_modal.dart';
@@ -93,40 +94,44 @@ class _O074PatientPaymentHistoryScreenState extends State<O074PatientPaymentHist
 
   @override
   Widget build(BuildContext context) {
-    const primaryColor = Color(0xFF00B4D8);
-    const darkBg = Color(0xFF0F172A);
-    const cardBg = Color(0xFF1E293B);
-    const surfaceBorder = Color(0xFF334155);
+    final isDark = AppColors.isDark(context);
+    final scaffoldBg = isDark ? AppColors.figmaDarkBg : AppColors.lightBg;
+    final cardBg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final surfaceBorder = isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder;
+    final textPrimary = isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary;
+    final textSecondary = isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary;
+    final textMuted = isDark ? AppColors.figmaDarkTextMuted : AppColors.lightTextMuted;
+    final primaryColor = AppColors.primaryBlue;
 
     final totalPaid = _payments.fold<double>(0.0, (acc, p) => acc + p.amount);
 
     return Scaffold(
-      backgroundColor: darkBg,
+      backgroundColor: scaffoldBg,
       appBar: AppBar(
         backgroundColor: cardBg,
         elevation: 1,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Historial de Pagos',
-              style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(color: textPrimary, fontSize: 16, fontWeight: FontWeight.bold),
             ),
             Text(
               widget.patientName,
-              style: const TextStyle(color: Colors.white70, fontSize: 12),
+              style: TextStyle(color: textSecondary, fontSize: 12),
             ),
           ],
         ),
         actions: [
           IconButton(
             tooltip: 'Registrar Pago',
-            icon: const Icon(Icons.add_circle, color: primaryColor),
+            icon: Icon(Icons.add_circle, color: primaryColor),
             onPressed: _openNewPaymentModal,
           ),
           IconButton(
             tooltip: 'Actualizar',
-            icon: const Icon(Icons.refresh, color: Colors.white70),
+            icon: Icon(Icons.refresh, color: textSecondary),
             onPressed: _loadPayments,
           ),
         ],
@@ -204,10 +209,10 @@ class _O074PatientPaymentHistoryScreenState extends State<O074PatientPaymentHist
                 return ChoiceChip(
                   label: Text(opt),
                   selected: isSelected,
-                  selectedColor: primaryColor.withValues(alpha: 0.25),
+                  selectedColor: primaryColor.withValues(alpha: 0.15),
                   backgroundColor: cardBg,
                   labelStyle: TextStyle(
-                    color: isSelected ? primaryColor : Colors.white70,
+                    color: isSelected ? primaryColor : textSecondary,
                     fontWeight: FontWeight.w600,
                     fontSize: 12,
                   ),
@@ -232,7 +237,7 @@ class _O074PatientPaymentHistoryScreenState extends State<O074PatientPaymentHist
               onRefresh: _loadPayments,
               color: primaryColor,
               child: _isLoading
-                  ? const Center(child: CircularProgressIndicator(color: primaryColor))
+                  ? Center(child: CircularProgressIndicator(color: primaryColor))
                   : _errorMessage != null
                       ? Center(
                           child: Column(
@@ -240,7 +245,7 @@ class _O074PatientPaymentHistoryScreenState extends State<O074PatientPaymentHist
                             children: [
                               const Icon(Icons.error_outline, color: Colors.redAccent, size: 36),
                               const SizedBox(height: 10),
-                              Text(_errorMessage!, style: const TextStyle(color: Colors.white70)),
+                              Text(_errorMessage!, style: TextStyle(color: textSecondary)),
                               const SizedBox(height: 12),
                               ElevatedButton(
                                 onPressed: _loadPayments,
@@ -255,11 +260,11 @@ class _O074PatientPaymentHistoryScreenState extends State<O074PatientPaymentHist
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(Icons.payments_outlined, size: 48, color: Colors.white.withValues(alpha: 0.2)),
+                                  Icon(Icons.payments_outlined, size: 48, color: textMuted.withValues(alpha: 0.3)),
                                   const SizedBox(height: 12),
-                                  const Text(
+                                  Text(
                                     'No se encontraron pagos registrados.',
-                                    style: TextStyle(color: Colors.white54, fontSize: 14),
+                                    style: TextStyle(color: textMuted, fontSize: 14),
                                   ),
                                 ],
                               ),
@@ -270,7 +275,7 @@ class _O074PatientPaymentHistoryScreenState extends State<O074PatientPaymentHist
                               separatorBuilder: (context, index) => const SizedBox(height: 10),
                               itemBuilder: (context, index) {
                                 final p = _payments[index];
-                                return _buildPaymentTile(p, cardBg, surfaceBorder, primaryColor);
+                                return _buildPaymentTile(p, cardBg, surfaceBorder, primaryColor, textPrimary, textSecondary, textMuted);
                               },
                             ),
             ),
@@ -292,6 +297,9 @@ class _O074PatientPaymentHistoryScreenState extends State<O074PatientPaymentHist
     Color cardBg,
     Color surfaceBorder,
     Color primaryColor,
+    Color textPrimary,
+    Color textSecondary,
+    Color textMuted,
   ) {
     IconData methodIcon = Icons.payments_outlined;
     Color methodColor = primaryColor;
@@ -339,7 +347,7 @@ class _O074PatientPaymentHistoryScreenState extends State<O074PatientPaymentHist
                     children: [
                       Text(
                         p.receiptNumber,
-                        style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+                        style: TextStyle(color: textPrimary, fontSize: 14, fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(width: 8),
                       Container(
@@ -358,12 +366,12 @@ class _O074PatientPaymentHistoryScreenState extends State<O074PatientPaymentHist
                   const SizedBox(height: 4),
                   Text(
                     '${p.paymentMethod} ${p.referenceCode != null ? '• ${p.referenceCode}' : ''}',
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                    style: TextStyle(color: textSecondary, fontSize: 12),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     p.paymentDate,
-                    style: const TextStyle(color: Colors.white38, fontSize: 11),
+                    style: TextStyle(color: textMuted, fontSize: 11),
                   ),
                 ],
               ),
@@ -373,20 +381,20 @@ class _O074PatientPaymentHistoryScreenState extends State<O074PatientPaymentHist
               children: [
                 Text(
                   'S/. ${p.amount.toStringAsFixed(2)}',
-                  style: const TextStyle(
-                    color: Color(0xFF00B4D8),
+                  style: TextStyle(
+                    color: primaryColor,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Row(
+                Row(
                   children: [
-                    Icon(Icons.remove_red_eye_outlined, size: 12, color: Colors.white38),
-                    SizedBox(width: 4),
+                    Icon(Icons.remove_red_eye_outlined, size: 12, color: textMuted),
+                    const SizedBox(width: 4),
                     Text(
                       'Recibo',
-                      style: TextStyle(color: Colors.white38, fontSize: 11),
+                      style: TextStyle(color: textMuted, fontSize: 11),
                     ),
                   ],
                 ),

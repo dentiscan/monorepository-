@@ -3,7 +3,10 @@ import os
 import uuid
 import httpx
 
-BASE_URL = "http://localhost:8000"
+from qa_target_guard import assert_safe_qa_api
+
+BASE_URL = os.getenv("DENTISCAN_QA_BASE_URL", "http://localhost:8005")
+assert_safe_qa_api(BASE_URL, allow_staging=True, require_live_health=True)
 
 
 def run_audit():

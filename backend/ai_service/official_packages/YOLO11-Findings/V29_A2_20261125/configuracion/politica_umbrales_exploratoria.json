@@ -1,0 +1,138 @@
+{
+  "policy_version": "V29_A0_20261124",
+  "scope": "CALIBRACION_EXPLORATORIA_SOLO_VALIDATION",
+  "clinical_certification": false,
+  "clinical_probability_calibrated": false,
+  "forced_sensitivity_target": null,
+  "raw_scores_preserved": true,
+  "score_rescaling": "NONE",
+  "map_scientific_eval_protocol_conf": 0.001,
+  "recommended_initial_operational_config": {
+    "mode": "uniform_threshold",
+    "confidence_threshold": 0.3,
+    "iou_nms": 0.7,
+    "per_class_thresholds_enabled": false,
+    "basis": "Ultimo umbral exploratorio V29 con FPPI Total <= 2.0/imagen en 2,524 imagenes de Validation interna (IoU match 0.50, cajas).",
+    "observed_val_metrics_at_0_30": {
+      "threshold": 0.3,
+      "total_tp_box": 12449,
+      "total_fp_box": 4739,
+      "total_fn_box": 6129,
+      "total_fppi_box": 1.87758,
+      "micro_precision": 0.72428,
+      "micro_recall": 0.67009,
+      "micro_f1": 0.69614,
+      "micro_f2": 0.68027,
+      "macro_f1_positive_classes": 0.51307,
+      "macro_f2_positive_classes": 0.49945
+    }
+  },
+  "alternative_uniform_operating_points_v29": {
+    "max_micro_f2_t0_15": {
+      "threshold": 0.15,
+      "total_tp_box": 13119,
+      "total_fp_box": 7643,
+      "total_fn_box": 5459,
+      "total_fppi_box": 3.02813,
+      "micro_precision": 0.63188,
+      "micro_recall": 0.70616,
+      "micro_f1": 0.66695,
+      "micro_f2": 0.68994,
+      "macro_f1_positive_classes": 0.52422,
+      "macro_f2_positive_classes": 0.54514
+    },
+    "max_macro_f1_t0_25": {
+      "threshold": 0.25,
+      "total_tp_box": 12695,
+      "total_fp_box": 5446,
+      "total_fn_box": 5883,
+      "total_fppi_box": 2.15769,
+      "micro_precision": 0.6998,
+      "micro_recall": 0.68334,
+      "micro_f1": 0.69147,
+      "micro_f2": 0.68657,
+      "macro_f1_positive_classes": 0.54065,
+      "macro_f2_positive_classes": 0.53601
+    },
+    "fppi_le_2_0_t0_30": {
+      "threshold": 0.3,
+      "total_tp_box": 12449,
+      "total_fp_box": 4739,
+      "total_fn_box": 6129,
+      "total_fppi_box": 1.87758,
+      "micro_precision": 0.72428,
+      "micro_recall": 0.67009,
+      "micro_f1": 0.69614,
+      "micro_f2": 0.68027,
+      "macro_f1_positive_classes": 0.51307,
+      "macro_f2_positive_classes": 0.49945
+    },
+    "max_micro_f1_t0_40": {
+      "threshold": 0.4,
+      "total_tp_box": 11972,
+      "total_fp_box": 3682,
+      "total_fn_box": 6606,
+      "total_fppi_box": 1.4588,
+      "micro_precision": 0.76479,
+      "micro_recall": 0.64442,
+      "micro_f1": 0.69946,
+      "micro_f2": 0.66536,
+      "macro_f1_positive_classes": 0.49066,
+      "macro_f2_positive_classes": 0.46756
+    },
+    "fppi_le_1_0_t0_55": {
+      "threshold": 0.55,
+      "total_tp_box": 10853,
+      "total_fp_box": 2440,
+      "total_fn_box": 7725,
+      "total_fppi_box": 0.96672,
+      "micro_precision": 0.81644,
+      "micro_recall": 0.58419,
+      "micro_f1": 0.68106,
+      "micro_f2": 0.61943,
+      "macro_f1_positive_classes": 0.45829,
+      "macro_f2_positive_classes": 0.41857
+    }
+  },
+  "non_calibrable_zero_val_gt_classes": [
+    {
+      "class_id": 1,
+      "class_name": "ankylosed_teeth"
+    },
+    {
+      "class_id": 2,
+      "class_name": "ankyolised_teeth"
+    },
+    {
+      "class_id": 3,
+      "class_name": "ankyolised_tooth"
+    },
+    {
+      "class_id": 6,
+      "class_name": "broken_tooth"
+    },
+    {
+      "class_id": 10,
+      "class_name": "erupting_tooth"
+    },
+    {
+      "class_id": 12,
+      "class_name": "fracture"
+    }
+  ],
+  "low_or_no_tp_warning_classes": [
+    {
+      "class_id": 33,
+      "class_name": "shortened_rct",
+      "val_gt_boxes": 6,
+      "note": "0 TP detectados en todo el barrido exploratorio [0.05..0.80]."
+    },
+    {
+      "class_id": 28,
+      "class_name": "root_canal_beyond_apex",
+      "val_gt_boxes": 7,
+      "note": "Soporte critico bajo en Validation (<10 GT)."
+    }
+  ],
+  "full_source_reference": "evidencias/exploratory_calibration_val_v29.json"
+}

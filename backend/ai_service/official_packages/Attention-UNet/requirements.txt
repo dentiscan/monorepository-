@@ -1,0 +1,13 @@
+# DentiScan Attention U-Net (EXP3.2 SEED42) Standalone Runtime Requirements
+# Verified host versions (Windows 11, Python 3.12.10, RTX 4070 CUDA 12.6):
+#   torch==2.14.1+cu126 (CPU-only builds of PyTorch >=2.2 also supported)
+#   numpy==2.5.4
+#   scipy==1.18.1
+#   pillow==13.0.0
+#   jsonschema==4.26.0
+
+torch>=2.2.0
+numpy>=1.26.0
+scipy>=1.11.0
+pillow>=10.0.0
+jsonschema>=4.20.0

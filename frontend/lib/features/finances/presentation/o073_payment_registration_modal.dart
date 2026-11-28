@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../core/constants/app_colors.dart';
 import '../data/finance_repository.dart';
 import 'o075_payment_receipt_modal.dart';
 
@@ -131,10 +132,14 @@ class _O073PaymentRegistrationModalState extends State<O073PaymentRegistrationMo
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
     const primaryColor = Color(0xFF00B4D8);
-    const darkBg = Color(0xFF0F172A);
-    const cardBg = Color(0xFF1E293B);
-    const surfaceBorder = Color(0xFF334155);
+    final bg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final cardBg = isDark ? AppColors.figmaDarkElevated : const Color(0xFFF1F5F9);
+    final surfaceBorder = isDark ? AppColors.figmaDarkBorder : const Color(0xFFCBD5E1);
+    final textPrimary = isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF0F172A);
+    final textSecondary = isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF64748B);
+    final textHint = isDark ? Colors.white38 : const Color(0xFF94A3B8);
 
     final viewInsets = MediaQuery.of(context).viewInsets.bottom;
 
@@ -145,9 +150,9 @@ class _O073PaymentRegistrationModalState extends State<O073PaymentRegistrationMo
         right: 20,
         bottom: 20 + viewInsets,
       ),
-      decoration: const BoxDecoration(
-        color: darkBg,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: SingleChildScrollView(
         child: Form(
@@ -161,7 +166,7 @@ class _O073PaymentRegistrationModalState extends State<O073PaymentRegistrationMo
                   width: 44,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.white24,
+                    color: isDark ? Colors.white24 : Colors.black12,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -182,18 +187,18 @@ class _O073PaymentRegistrationModalState extends State<O073PaymentRegistrationMo
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Registrar Pago de Paciente',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: textPrimary,
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         Text(
                           'Paciente: ${widget.patientName}',
-                          style: const TextStyle(
-                            color: Colors.white70,
+                          style: TextStyle(
+                            color: textSecondary,
                             fontSize: 13,
                           ),
                         ),
@@ -201,7 +206,7 @@ class _O073PaymentRegistrationModalState extends State<O073PaymentRegistrationMo
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, color: Colors.white54),
+                    icon: Icon(Icons.close, color: textSecondary),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
@@ -232,9 +237,9 @@ class _O073PaymentRegistrationModalState extends State<O073PaymentRegistrationMo
                 ),
 
               // Selector de Método de Pago
-              const Text(
+              Text(
                 'Método de Pago *',
-                style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w600),
+                style: TextStyle(color: textSecondary, fontSize: 13, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 8),
               SizedBox(
@@ -263,12 +268,12 @@ class _O073PaymentRegistrationModalState extends State<O073PaymentRegistrationMo
                         ),
                         child: Row(
                           children: [
-                            Icon(m['icon'] as IconData, size: 18, color: isSelected ? mColor : Colors.white60),
+                            Icon(m['icon'] as IconData, size: 18, color: isSelected ? mColor : textSecondary),
                             const SizedBox(width: 6),
                             Text(
                               m['label'] as String,
                               style: TextStyle(
-                                color: isSelected ? Colors.white : Colors.white70,
+                                color: isSelected ? (isDark ? Colors.white : primaryColor) : textSecondary,
                                 fontSize: 13,
                                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                               ),
@@ -283,9 +288,9 @@ class _O073PaymentRegistrationModalState extends State<O073PaymentRegistrationMo
               const SizedBox(height: 16),
 
               // Campo Monto
-              const Text(
+              Text(
                 'Monto Recibido (S/.) *',
-                style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w600),
+                style: TextStyle(color: textSecondary, fontSize: 13, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 6),
               TextFormField(
@@ -294,18 +299,18 @@ class _O073PaymentRegistrationModalState extends State<O073PaymentRegistrationMo
                 inputFormatters: [
                   FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
                 ],
-                style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                style: TextStyle(color: textPrimary, fontSize: 18, fontWeight: FontWeight.bold),
                 decoration: InputDecoration(
                   prefixText: 'S/. ',
                   prefixStyle: const TextStyle(color: primaryColor, fontWeight: FontWeight.bold, fontSize: 18),
                   hintText: '0.00',
-                  hintStyle: const TextStyle(color: Colors.white38),
+                  hintStyle: TextStyle(color: textHint),
                   filled: true,
                   fillColor: cardBg,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: surfaceBorder),
+                    borderSide: BorderSide(color: surfaceBorder),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -326,23 +331,23 @@ class _O073PaymentRegistrationModalState extends State<O073PaymentRegistrationMo
               const SizedBox(height: 16),
 
               // N° de Operación / Referencia
-              const Text(
+              Text(
                 'N° de Operación o Voucher (Opcional)',
-                style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w600),
+                style: TextStyle(color: textSecondary, fontSize: 13, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 6),
               TextFormField(
                 controller: _refCodeController,
-                style: const TextStyle(color: Colors.white),
+                style: TextStyle(color: textPrimary),
                 decoration: InputDecoration(
                   hintText: 'Ej. 987654 / POS-0123',
-                  hintStyle: const TextStyle(color: Colors.white38),
+                  hintStyle: TextStyle(color: textHint),
                   filled: true,
                   fillColor: cardBg,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: surfaceBorder),
+                    borderSide: BorderSide(color: surfaceBorder),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -353,24 +358,24 @@ class _O073PaymentRegistrationModalState extends State<O073PaymentRegistrationMo
               const SizedBox(height: 16),
 
               // Notas / Observaciones
-              const Text(
+              Text(
                 'Notas u Observaciones (Opcional)',
-                style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w600),
+                style: TextStyle(color: textSecondary, fontSize: 13, fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 6),
               TextFormField(
                 controller: _notesController,
                 maxLines: 2,
-                style: const TextStyle(color: Colors.white),
+                style: TextStyle(color: textPrimary),
                 decoration: InputDecoration(
                   hintText: 'Ej. Pago parcial por curación, saldo restante en próxima cita.',
-                  hintStyle: const TextStyle(color: Colors.white38),
+                  hintStyle: TextStyle(color: textHint),
                   filled: true,
                   fillColor: cardBg,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: surfaceBorder),
+                    borderSide: BorderSide(color: surfaceBorder),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),

@@ -19,8 +19,15 @@ class P033PatientWelcomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+    final scaffoldBg = isDark ? AppColors.figmaDarkBg : AppColors.lightBg;
+    final cardBg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final textPrimary = isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary;
+    final textSecondary = isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary;
+    final borderCol = isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder;
+
     return Scaffold(
-      backgroundColor: AppColors.lightBg,
+      backgroundColor: scaffoldBg,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -36,23 +43,23 @@ class P033PatientWelcomeScreen extends StatelessWidget {
                       IconButton(
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(),
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.arrow_back_ios_new_rounded,
                           size: 18,
-                          color: AppColors.lightTextPrimary,
+                          color: textPrimary,
                         ),
                         onPressed: () {
                           context.go('/');
                         },
                       ),
                       const SizedBox(width: 8),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Bienvenido a DentiScan',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.lightTextPrimary,
+                            color: textPrimary,
                           ),
                         ),
                       ),
@@ -87,9 +94,9 @@ class P033PatientWelcomeScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: cardBg,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.lightBorder),
+                      border: Border.all(color: borderCol),
                     ),
                     child: Column(
                       children: [
@@ -109,23 +116,23 @@ class P033PatientWelcomeScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        const Text(
+                        Text(
                           'Tu cuenta se creó\ncorrectamente',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.lightTextPrimary,
+                            color: textPrimary,
                             height: 1.3,
                           ),
                         ),
                         const SizedBox(height: 12),
-                        const Text(
+                        Text(
                           'Puedes comenzar la evaluación preliminar o explorar tu dashboard.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 13,
-                            color: AppColors.lightTextSecondary,
+                            color: textSecondary,
                             height: 1.4,
                           ),
                         ),
@@ -138,45 +145,45 @@ class P033PatientWelcomeScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: cardBg,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.lightBorder),
+                      border: Border.all(color: borderCol),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'DETALLE',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.lightTextSecondary,
+                            color: textSecondary,
                             letterSpacing: 0.8,
                           ),
                         ),
                         const SizedBox(height: 14),
-                        const Text(
+                        Text(
                           'Paciente',
                           style: TextStyle(
                             fontSize: 12,
-                            color: AppColors.lightTextSecondary,
+                            color: textSecondary,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           patientName,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.lightTextPrimary,
+                            color: textPrimary,
                           ),
                         ),
-                        const Divider(height: 24, color: AppColors.lightBorder),
-                        const Text(
+                        Divider(height: 24, color: borderCol),
+                        Text(
                           'Clínica / Consultorio',
                           style: TextStyle(
                             fontSize: 12,
-                            color: AppColors.lightTextSecondary,
+                            color: textSecondary,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -189,7 +196,7 @@ class P033PatientWelcomeScreen extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                             color: (clinicName != null && clinicName!.isNotEmpty)
                                 ? AppColors.tealSuccess
-                                : AppColors.lightTextSecondary,
+                                : textSecondary,
                           ),
                         ),
                       ],
@@ -201,8 +208,9 @@ class P033PatientWelcomeScreen extends StatelessWidget {
                   SizedBox(
                     height: 50,
                     child: ElevatedButton(
+                      key: const Key('p033_start_eval_button'),
                       onPressed: () {
-                        context.go('/patient/dashboard');
+                        context.push('/patient/camera-permission', extra: {'mode': 'intraoral'});
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.tealSuccess,
@@ -227,12 +235,13 @@ class P033PatientWelcomeScreen extends StatelessWidget {
                   SizedBox(
                     height: 50,
                     child: OutlinedButton(
+                      key: const Key('p033_home_button'),
                       onPressed: () {
                         context.go('/patient/dashboard');
                       },
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.lightTextPrimary,
-                        side: const BorderSide(color: AppColors.lightBorder, width: 1.2),
+                        foregroundColor: textPrimary,
+                        side: BorderSide(color: borderCol, width: 1.2),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(25),
                         ),

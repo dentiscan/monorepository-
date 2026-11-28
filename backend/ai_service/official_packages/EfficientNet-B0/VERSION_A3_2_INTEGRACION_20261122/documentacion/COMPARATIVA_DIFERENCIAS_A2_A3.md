@@ -1,0 +1,13 @@
+# DENTISCAN — COMPARATIVA DE DIFERENCIAS TÉCNICAS A2 → A3
+## Resumen Detallado de Subsanaciones de Seguridad e Interoperabilidad
+
+| Área Auditada | Versión A2 (Observada) | Versión A3 (Corregida) | Justificación de Seguridad |
+| :--- | :--- | :--- | :--- |
+| **1. Procedencia de ROI** | Aceptaba `provenance_status` suministrado por el cliente y marcaba `provenance_verified=True`. | Se rechaza con `ClientSelfCertificationError`. La verificación exige `VerifiedRoiContext` emitido por el backend vinculando el SHA-256 de la imagen. | Un cliente externo nunca debe poder certificarse a sí mismo (Confianza Cero). |
+| **2. Rutas Locales en API Pública** | `predict(..., allow_local_path=False)` permitía activar carga de rutas locales mediante parámetro. | Se eliminó `allow_local_path` de la firma de `predict()`. Únicamente se aceptan `bytes` o `BytesIO`. | Evita que llamadas externas puedan inducir lecturas arbitrarias del sistema de archivos del servidor. |
+| **3. Tipo de `roi_id`** | Aceptaba enteros (`roi_id=12345`). | Exige estrictamente `str` no vacío (`MetadataValidationError`). | Mantiene la coherencia de esquemas y previene problemas de tipado en base de datos. |
+| **4. Validación de `coordinate_space`** | Valores desconocidos como `"INVALID_SPACE"` eran admitidos por defecto como píxeles absolutos. | Exige estrictamente `"ABSOLUTE_PIXEL"` o `"NORMALIZED_0_1"` (`BoundingBoxValidationError`). | Elimina conversiones y fallbacks silenciosos que podrían distorsionar recortes dentales. |
+| **5. Clave `$schema` en JSON** | Contenía `""` en lugar de `"$schema"` debido a expansión de variables en PowerShell. | Ambos esquemas contienen literalmente `"$schema": "http://json-schema.org/draft-07/schema#"` y pasan `Draft7Validator`. | Cumplimiento formal del estándar JSON Schema Draft-07. |
+| **6. Detección de Panorámicas** | Heurística basada en aspecto combinada con booleano `is_full_panoramic` del cliente. | Se documenta como sanity pre-check. La verdadera barrera es que EfficientNet-B0 solo recibe recortes provistos de `VerifiedRoiContext`. | No delegar la seguridad en indicadores controlados por el cliente ni presentar heurísticas geométricas como diagnósticos clínicos. |
+| **7. Ejemplo de Integración Flutter** | El ejemplo mostraba a Flutter enviando `provenance_status`. | Se eliminó dicho patrón. Flutter solo envía imagen y notas; el backend valida y genera el contexto interno. | Evita promover patrones inseguros de autodeclaración en el código cliente. |
+| **8. Suite Automatizada** | 14 pruebas de regresión. | 20 pruebas de regresión cubriendo los 12 nuevos puntos específicos de auditoría (100% PASS). | Verificación exhaustiva y determinista de todos los contratos. |

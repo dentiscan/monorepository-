@@ -9,8 +9,13 @@ class O051PasswordResetSuccessScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final isDark = AppColors.isDark(context);
+    final scaffoldBg = isDark ? AppColors.figmaDarkBg : AppColors.lightBg;
+    final textPrimary = isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary;
+    final textSecondary = isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary;
+
     return Scaffold(
-      backgroundColor: AppColors.darkBg,
+      backgroundColor: scaffoldBg,
       body: SafeArea(
         child: Center(
           child: Padding(
@@ -35,11 +40,11 @@ class O051PasswordResetSuccessScreen extends ConsumerWidget {
                 const SizedBox(height: 28),
 
                 // Title
-                const Center(
+                Center(
                   child: Text(
                     '¡Cuenta Recuperada!',
                     style: TextStyle(
-                      color: AppColors.darkTextPrimary,
+                      color: textPrimary,
                       fontSize: 26,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.5,
@@ -47,22 +52,22 @@ class O051PasswordResetSuccessScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Center(
+                Center(
                   child: Text(
                     'O-051 · Contraseña Actualizada Exitosamente',
                     style: TextStyle(
-                      color: AppColors.darkTextSecondary,
+                      color: textSecondary,
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
                 const SizedBox(height: 20),
-                const Text(
+                Text(
                   'Tu contraseña ha sido actualizada con éxito bajo el estándar Argon2id. Todos tus expedientes clínicos, radiografías y datos de clínica se mantienen intactos.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: AppColors.darkTextSecondary,
+                    color: textSecondary,
                     fontSize: 14,
                     height: 1.5,
                   ),

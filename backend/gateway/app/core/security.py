@@ -82,3 +82,48 @@ def verify_bearer_token(authorization: Optional[str] = Header(None)) -> dict:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Servicio de autenticación no disponible.")
 
     return payload
+
+
+def verify_bearer_token_optional(authorization: Optional[str] = Header(None)) -> Optional[dict]:
+    """Valida el token Bearer cuando esta presente; retorna None si no se envio cabecera."""
+    if not authorization:
+        return None
+    return verify_bearer_token(authorization=authorization)
+
+
+def require_media_access(token_payload: Optional[dict]) -> None:
+    """En modo nube/protegido exige token valido antes de entregar archivos clinicos privados."""
+    if settings.MEDIA_REQUIRE_AUTH and token_payload is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Autenticacion requerida para acceder a archivos clinicos privados.",
+        )
+
+
+def check_dentist_write_subscription(user_id: str) -> None:
+    """HU0038 / O-082: Bloqueo estricto de operaciones de escritura para odontólogos con membresía vencida / modo solo lectura"""
+    headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
+    try:
+        with httpx.Client(timeout=3.0) as client:
+            resp = client.get(
+                f"{settings.SUBSCRIPTION_SERVICE_URL}/internal/subscriptions/by-user/{user_id}",
+                headers=headers,
+            )
+            if resp.status_code == 200:
+                data = resp.json()
+                if data.get("is_read_only") is True or data.get("is_active") is False:
+                    raise HTTPException(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        detail={
+                            "error_code": "MEMBERSHIP_EXPIRED",
+                            "code": "MEMBERSHIP_EXPIRED",
+                            "message": "Membresía vencida: Su período de prueba o suscripción ha finalizado. La cuenta se encuentra en modo solo lectura.",
+                            "detail": "Membresía vencida: Su período de prueba o suscripción ha finalizado. La cuenta se encuentra en modo solo lectura.",
+                            "is_read_only": True,
+                        },
+                        headers={"X-Error-Code": "MEMBERSHIP_EXPIRED"},
+                    )
+    except HTTPException:
+        raise
+    except Exception:
+        pass

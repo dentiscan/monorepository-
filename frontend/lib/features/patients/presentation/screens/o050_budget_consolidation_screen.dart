@@ -4,6 +4,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:go_router/go_router.dart';
 import '../../data/budget_repository.dart';
 import '../../data/treatment_repository.dart';
+import '../../../../core/constants/app_colors.dart';
+import '../../../../core/errors/app_error_handler.dart';
+import '../../../../core/guards/membership_guard.dart';
 
 class O050BudgetConsolidationScreen extends StatefulWidget {
   final String patientId;
@@ -148,6 +151,7 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
   }
 
   void _openAddManualTreatmentDialog() {
+    final isDark = AppColors.isDark(context);
     final nameCtrl = TextEditingController();
     final priceCtrl = TextEditingController();
     final toothCtrl = TextEditingController();
@@ -159,15 +163,20 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
       builder: (ctx) => StatefulBuilder(
         builder: (context, setDlgState) {
           return AlertDialog(
-            title: const Row(
+            backgroundColor: isDark ? AppColors.figmaDarkCard : Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0)),
+            ),
+            title: Row(
               children: [
-                Icon(Icons.add_circle_outline, color: Color(0xFF0284C7)),
-                SizedBox(width: 8),
+                Icon(Icons.add_circle_outline, color: isDark ? AppColors.figmaDarkPrimary : const Color(0xFF0284C7)),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Procedimiento Manual',
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: isDark ? Colors.white : const Color(0xFF1E293B)),
                   ),
                 ),
               ],
@@ -179,10 +188,13 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
                   TextField(
                     key: const Key('manual_procedure_name'),
                     controller: nameCtrl,
-                    decoration: const InputDecoration(
+                    style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+                    decoration: InputDecoration(
                       labelText: 'Nombre del Procedimiento *',
+                      labelStyle: TextStyle(color: isDark ? AppColors.figmaDarkMutedText : null),
                       hintText: 'Ej. Blanqueamiento Dental Especial',
-                      border: OutlineInputBorder(),
+                      hintStyle: TextStyle(color: isDark ? AppColors.figmaDarkMutedText.withValues(alpha: 0.6) : null),
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -193,10 +205,13 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
                           key: const Key('manual_procedure_price'),
                           controller: priceCtrl,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          decoration: const InputDecoration(
+                          style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+                          decoration: InputDecoration(
                             labelText: 'Precio (S/.) *',
+                            labelStyle: TextStyle(color: isDark ? AppColors.figmaDarkMutedText : null),
                             prefixText: 'S/. ',
-                            border: OutlineInputBorder(),
+                            prefixStyle: TextStyle(color: isDark ? Colors.white : Colors.black87),
+                            border: const OutlineInputBorder(),
                           ),
                         ),
                       ),
@@ -206,10 +221,13 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
                           key: const Key('manual_procedure_tooth'),
                           controller: toothCtrl,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
+                          style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+                          decoration: InputDecoration(
                             labelText: 'Pieza FDI (opcional)',
+                            labelStyle: TextStyle(color: isDark ? AppColors.figmaDarkMutedText : null),
                             hintText: 'Ej. 16',
-                            border: OutlineInputBorder(),
+                            hintStyle: TextStyle(color: isDark ? AppColors.figmaDarkMutedText.withValues(alpha: 0.6) : null),
+                            border: const OutlineInputBorder(),
                           ),
                         ),
                       ),
@@ -218,9 +236,12 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     initialValue: surface,
-                    decoration: const InputDecoration(
+                    dropdownColor: isDark ? AppColors.figmaDarkCard : Colors.white,
+                    style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+                    decoration: InputDecoration(
                       labelText: 'Cara Dental',
-                      border: OutlineInputBorder(),
+                      labelStyle: TextStyle(color: isDark ? AppColors.figmaDarkMutedText : null),
+                      border: const OutlineInputBorder(),
                     ),
                     items: const [
                       DropdownMenuItem(value: 'GENERAL', child: Text('General / Toda la Pieza')),
@@ -237,10 +258,13 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
                     key: const Key('manual_procedure_notes'),
                     controller: notesCtrl,
                     maxLines: 2,
-                    decoration: const InputDecoration(
+                    style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+                    decoration: InputDecoration(
                       labelText: 'Notas / Justificación Clínica',
+                      labelStyle: TextStyle(color: isDark ? AppColors.figmaDarkMutedText : null),
                       hintText: 'Ej. Solicitud especial acordada en consulta.',
-                      border: OutlineInputBorder(),
+                      hintStyle: TextStyle(color: isDark ? AppColors.figmaDarkMutedText.withValues(alpha: 0.6) : null),
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                 ],
@@ -249,7 +273,7 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancelar'),
+                child: Text('Cancelar', style: TextStyle(color: isDark ? AppColors.figmaDarkMutedText : null)),
               ),
               ElevatedButton(
                 key: const Key('btn_confirm_manual_procedure'),
@@ -293,6 +317,7 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
   }
 
   void _openEditPriceDialog(int index) {
+    final isDark = AppColors.isDark(context);
     final item = _items[index];
     final priceCtrl = TextEditingController(text: item.unitPrice.toStringAsFixed(2));
     final qtyCtrl = TextEditingController(text: item.quantity.toString());
@@ -300,9 +325,14 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        backgroundColor: isDark ? AppColors.figmaDarkCard : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0)),
+        ),
         title: Text(
           'Editar Precio: ${item.procedureName}',
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isDark ? Colors.white : const Color(0xFF1E293B)),
           overflow: TextOverflow.ellipsis,
         ),
         content: Column(
@@ -311,25 +341,33 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
             TextField(
               controller: priceCtrl,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
+              style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+              decoration: InputDecoration(
                 labelText: 'Precio Unitario Pactado',
+                labelStyle: TextStyle(color: isDark ? AppColors.figmaDarkMutedText : null),
                 prefixText: 'S/. ',
-                border: OutlineInputBorder(),
+                prefixStyle: TextStyle(color: isDark ? Colors.white : Colors.black87),
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: qtyCtrl,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
+              style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+              decoration: InputDecoration(
                 labelText: 'Cantidad',
-                border: OutlineInputBorder(),
+                labelStyle: TextStyle(color: isDark ? AppColors.figmaDarkMutedText : null),
+                border: const OutlineInputBorder(),
               ),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text('Cancelar', style: TextStyle(color: isDark ? AppColors.figmaDarkMutedText : null)),
+          ),
           ElevatedButton(
             onPressed: () {
               final newPrice = double.tryParse(priceCtrl.text) ?? item.unitPrice;
@@ -358,6 +396,9 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
   }
 
   Future<void> _saveBudget() async {
+    if (!MembershipGuard.canPerform(context, operationName: 'Guardar presupuesto')) {
+      return;
+    }
     if (_items.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('El presupuesto debe contener al menos un procedimiento.')),
@@ -410,8 +451,10 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al guardar presupuesto: $e')),
+        AppErrorHandler.handleError(
+          context,
+          e,
+          operationName: 'Guardar presupuesto',
         );
       }
     } finally {
@@ -420,20 +463,33 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
   }
 
   Future<void> _sendBudgetToPatient() async {
+    if (!MembershipGuard.canPerform(context, operationName: 'Enviar presupuesto al paciente')) {
+      return;
+    }
     if (_activeBudget == null) {
       await _saveBudget();
       if (!mounted || _activeBudget == null) return;
     }
 
+    final isDark = AppColors.isDark(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Enviar Presupuesto'),
+        backgroundColor: isDark ? AppColors.figmaDarkCard : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0)),
+        ),
+        title: Text('Enviar Presupuesto', style: TextStyle(color: isDark ? Colors.white : const Color(0xFF1E293B), fontWeight: FontWeight.bold)),
         content: Text(
           '¿Desea enviar el presupuesto ${_activeBudget!.title} por un total de S/. ${_totalAmount.toStringAsFixed(2)} al paciente?\n\nEl paciente recibirá el desglose para su revisión y aprobación formal.',
+          style: TextStyle(color: isDark ? Colors.white70 : const Color(0xFF475569)),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('Cancelar', style: TextStyle(color: isDark ? AppColors.figmaDarkMutedText : null)),
+          ),
           ElevatedButton(
             key: const Key('btn_confirm_send_budget'),
             onPressed: () => Navigator.pop(ctx, true),
@@ -464,8 +520,10 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error al enviar presupuesto: $e')),
+        AppErrorHandler.handleError(
+          context,
+          e,
+          operationName: 'Enviar presupuesto al paciente',
         );
       }
     } finally {
@@ -475,18 +533,19 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: isDark ? AppColors.figmaDarkBg : const Color(0xFFF8FAFC),
       appBar: AppBar(
         title: const Text('Presupuesto y Costos'),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF1E293B),
+        backgroundColor: isDark ? AppColors.figmaDarkCard : Colors.white,
+        foregroundColor: isDark ? Colors.white : const Color(0xFF1E293B),
         elevation: 0.5,
         actions: [
           if (_activeBudget != null)
             IconButton(
               key: const Key('btn_view_formal_report'),
-              icon: const Icon(Icons.description_outlined, color: Color(0xFF0284C7)),
+              icon: Icon(Icons.description_outlined, color: isDark ? AppColors.figmaDarkPrimary : const Color(0xFF0284C7)),
               tooltip: 'Ver Reporte Clínico en PDF',
               onPressed: () {
                 context.push('/patients/${widget.patientId}/reports/treatment-plan/${_activeBudget!.id}');
@@ -497,7 +556,7 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _errorMessage != null
-              ? Center(child: Text(_errorMessage!))
+              ? Center(child: Text(_errorMessage!, style: TextStyle(color: isDark ? Colors.white : null)))
               : SingleChildScrollView(
                   padding: const EdgeInsets.all(16.0),
                   child: Column(
@@ -508,9 +567,9 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
+                            Text(
                               'Versiones de Presupuesto',
-                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF475569)),
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: isDark ? AppColors.figmaDarkMutedText : const Color(0xFF475569)),
                             ),
                             TextButton.icon(
                               key: const Key('btn_create_new_budget_version'),
@@ -543,9 +602,12 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
                                   label: Text('v${b.version} (${b.status}) - S/. ${b.totalAmount.toStringAsFixed(0)}'),
                                   selected: isSelected,
                                   onSelected: (_) => _selectBudget(b),
-                                  selectedColor: const Color(0xFFE0F2FE),
+                                  backgroundColor: isDark ? AppColors.figmaDarkCard : null,
+                                  selectedColor: isDark ? const Color(0xFF1E3A5F) : const Color(0xFFE0F2FE),
                                   labelStyle: TextStyle(
-                                    color: isSelected ? const Color(0xFF0369A1) : const Color(0xFF475569),
+                                    color: isSelected
+                                        ? (isDark ? Colors.white : const Color(0xFF0369A1))
+                                        : (isDark ? AppColors.figmaDarkMutedText : const Color(0xFF475569)),
                                     fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                                     fontSize: 12,
                                   ),
@@ -562,9 +624,9 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
-                          side: const BorderSide(color: Color(0xFFE2E8F0)),
+                          side: BorderSide(color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0)),
                         ),
-                        color: Colors.white,
+                        color: isDark ? AppColors.figmaDarkCard : Colors.white,
                         child: Padding(
                           padding: const EdgeInsets.all(16.0),
                           child: Column(
@@ -575,9 +637,10 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
                                   Expanded(
                                     child: TextField(
                                       controller: _titleController,
-                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                                      decoration: const InputDecoration(
+                                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: isDark ? Colors.white : Colors.black87),
+                                      decoration: InputDecoration(
                                         labelText: 'Título del Presupuesto',
+                                        labelStyle: TextStyle(color: isDark ? AppColors.figmaDarkMutedText : null),
                                         isDense: true,
                                         border: InputBorder.none,
                                       ),
@@ -588,10 +651,10 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
                                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                       decoration: BoxDecoration(
                                         color: _activeBudget!.status == 'SENT'
-                                            ? const Color(0xFFFEF3C7)
+                                            ? (isDark ? const Color(0xFF78350F) : const Color(0xFFFEF3C7))
                                             : _activeBudget!.status == 'APPROVED'
-                                                ? const Color(0xFFD1FAE5)
-                                                : const Color(0xFFF1F5F9),
+                                                ? (isDark ? const Color(0xFF064E3B) : const Color(0xFFD1FAE5))
+                                                : (isDark ? AppColors.figmaDarkElevated : const Color(0xFFF1F5F9)),
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                       child: Text(
@@ -600,10 +663,10 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
                                           fontSize: 11,
                                           fontWeight: FontWeight.bold,
                                           color: _activeBudget!.status == 'SENT'
-                                              ? const Color(0xFF92400E)
+                                              ? (isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E))
                                               : _activeBudget!.status == 'APPROVED'
-                                                  ? const Color(0xFF065F46)
-                                                  : const Color(0xFF64748B),
+                                                  ? (isDark ? const Color(0xFFA7F3D0) : const Color(0xFF065F46))
+                                                  : (isDark ? Colors.white70 : const Color(0xFF64748B)),
                                         ),
                                       ),
                                     ),
@@ -613,10 +676,13 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
                               TextField(
                                 controller: _notesController,
                                 maxLines: 2,
-                                decoration: const InputDecoration(
+                                style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+                                decoration: InputDecoration(
                                   labelText: 'Observaciones para el Paciente',
+                                  labelStyle: TextStyle(color: isDark ? AppColors.figmaDarkMutedText : null),
                                   hintText: 'Condiciones de pago, facilidades o validez de la oferta.',
-                                  border: OutlineInputBorder(),
+                                  hintStyle: TextStyle(color: isDark ? AppColors.figmaDarkMutedText.withValues(alpha: 0.6) : null),
+                                  border: const OutlineInputBorder(),
                                 ),
                               ),
                             ],
@@ -629,9 +695,9 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
+                          Text(
                             'Procedimientos Consolidados',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF1E293B)),
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: isDark ? Colors.white : const Color(0xFF1E293B)),
                           ),
                           OutlinedButton.icon(
                             key: const Key('btn_add_manual_procedure'),
@@ -639,8 +705,8 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
                             icon: const Icon(Icons.add, size: 16),
                             label: const Text('+ Ítem Manual'),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFF0284C7),
-                              side: const BorderSide(color: Color(0xFF0284C7)),
+                              foregroundColor: isDark ? AppColors.figmaDarkPrimary : const Color(0xFF0284C7),
+                              side: BorderSide(color: isDark ? AppColors.figmaDarkPrimary : const Color(0xFF0284C7)),
                             ),
                           ),
                         ],
@@ -651,15 +717,15 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
                         Container(
                           padding: const EdgeInsets.all(24),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: isDark ? AppColors.figmaDarkCard : Colors.white,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0)),
                           ),
-                          child: const Center(
+                          child: Center(
                             child: Text(
                               'No hay procedimientos en este presupuesto.\nAgregue tratamientos manuales o importe del plan.',
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: Color(0xFF94A3B8)),
+                              style: TextStyle(color: isDark ? AppColors.figmaDarkMutedText : const Color(0xFF94A3B8)),
                             ),
                           ),
                         )
@@ -675,9 +741,9 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
                               elevation: 0,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(8),
-                                side: const BorderSide(color: Color(0xFFE2E8F0)),
+                                side: BorderSide(color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0)),
                               ),
-                              color: Colors.white,
+                              color: isDark ? AppColors.figmaDarkCard : Colors.white,
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                                 child: Row(
@@ -688,7 +754,7 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
                                         children: [
                                           Text(
                                             item.procedureName,
-                                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: isDark ? Colors.white : const Color(0xFF1E293B)),
                                             overflow: TextOverflow.ellipsis,
                                           ),
                                           const SizedBox(height: 4),
@@ -699,21 +765,21 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
                                                 Container(
                                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                                   decoration: BoxDecoration(
-                                                    color: const Color(0xFFE0F2FE),
+                                                    color: isDark ? const Color(0xFF1E3A5F) : const Color(0xFFE0F2FE),
                                                     borderRadius: BorderRadius.circular(4),
                                                   ),
                                                   child: Text(
                                                     'Pieza ${item.toothNumber}',
-                                                    style: const TextStyle(fontSize: 11, color: Color(0xFF0369A1)),
+                                                    style: TextStyle(fontSize: 11, color: isDark ? Colors.white : const Color(0xFF0369A1)),
                                                   ),
                                                 ),
                                               Text(
                                                 'Cara: ${item.toothSurface}',
-                                                style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                                style: TextStyle(fontSize: 11, color: isDark ? AppColors.figmaDarkMutedText : const Color(0xFF64748B)),
                                               ),
                                               Text(
                                                 'Cant: ${item.quantity}',
-                                                style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                                                style: TextStyle(fontSize: 11, color: isDark ? AppColors.figmaDarkMutedText : const Color(0xFF64748B)),
                                               ),
                                             ],
                                           ),
@@ -721,7 +787,7 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
                                             const SizedBox(height: 4),
                                             Text(
                                               item.notes!,
-                                              style: const TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: Color(0xFF64748B)),
+                                              style: TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: isDark ? AppColors.figmaDarkMutedText : const Color(0xFF64748B)),
                                               overflow: TextOverflow.ellipsis,
                                             ),
                                           ]
@@ -733,13 +799,13 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
                                       children: [
                                         Text(
                                           'S/. ${item.subtotal.toStringAsFixed(2)}',
-                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF0F172A)),
+                                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: isDark ? Colors.white : const Color(0xFF0F172A)),
                                         ),
                                         Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
                                             IconButton(
-                                              icon: const Icon(Icons.edit, size: 16, color: Color(0xFF64748B)),
+                                              icon: Icon(Icons.edit, size: 16, color: isDark ? AppColors.figmaDarkMutedText : const Color(0xFF64748B)),
                                               onPressed: () => _openEditPriceDialog(index),
                                               tooltip: 'Editar precio',
                                             ),
@@ -767,35 +833,37 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
-                          side: const BorderSide(color: Color(0xFFCBD5E1)),
+                          side: BorderSide(color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFCBD5E1)),
                         ),
-                        color: Colors.white,
+                        color: isDark ? AppColors.figmaDarkCard : Colors.white,
                         child: Padding(
                           padding: const EdgeInsets.all(16.0),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'Resumen de Liquidación',
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF1E293B)),
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: isDark ? Colors.white : const Color(0xFF1E293B)),
                               ),
                               const SizedBox(height: 12),
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text('Subtotal:', style: TextStyle(color: Color(0xFF475569))),
-                                  Text('S/. ${_subtotal.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                                  Text('Subtotal:', style: TextStyle(color: isDark ? AppColors.figmaDarkMutedText : const Color(0xFF475569))),
+                                  Text('S/. ${_subtotal.toStringAsFixed(2)}', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? Colors.white : null)),
                                 ],
                               ),
                               const SizedBox(height: 12),
                               // Selector de descuento
                               Row(
                                 children: [
-                                  const Text('Descuento: ', style: TextStyle(color: Color(0xFF475569))),
+                                  Text('Descuento: ', style: TextStyle(color: isDark ? AppColors.figmaDarkMutedText : const Color(0xFF475569))),
                                   const SizedBox(width: 8),
                                   DropdownButton<String>(
                                     value: _discountType,
                                     isDense: true,
+                                    dropdownColor: isDark ? AppColors.figmaDarkCard : Colors.white,
+                                    style: TextStyle(color: isDark ? Colors.white : const Color(0xFF1E293B)),
                                     items: const [
                                       DropdownMenuItem(value: 'NONE', child: Text('Sin Descuento')),
                                       DropdownMenuItem(value: 'PERCENTAGE', child: Text('Porcentaje (%)')),
@@ -815,11 +883,13 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
                                         key: const Key('input_discount_value'),
                                         controller: _discountValController,
                                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                        style: TextStyle(color: isDark ? Colors.white : Colors.black87),
                                         onChanged: (_) => _recalculate(),
                                         decoration: InputDecoration(
                                           isDense: true,
                                           contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                                           suffixText: _discountType == 'PERCENTAGE' ? '%' : 'S/.',
+                                          suffixStyle: TextStyle(color: isDark ? AppColors.figmaDarkMutedText : null),
                                           border: const OutlineInputBorder(),
                                         ),
                                       ),
@@ -840,14 +910,14 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text(
+                                  Text(
                                     'Total Presupuestado:',
-                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF0F172A)),
+                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: isDark ? Colors.white : const Color(0xFF0F172A)),
                                   ),
                                   Text(
                                     key: const Key('text_total_budget_amount'),
                                     'S/. ${_totalAmount.toStringAsFixed(2)} PEN',
-                                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20, color: Color(0xFF0284C7)),
+                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20, color: isDark ? AppColors.figmaDarkPrimary : const Color(0xFF0284C7)),
                                   ),
                                 ],
                               ),
@@ -868,8 +938,8 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
                               label: Text(_activeBudget == null ? 'Crear Presupuesto' : 'Guardar Versión'),
                               style: OutlinedButton.styleFrom(
                                 padding: const EdgeInsets.symmetric(vertical: 14),
-                                foregroundColor: const Color(0xFF0284C7),
-                                side: const BorderSide(color: Color(0xFF0284C7)),
+                                foregroundColor: isDark ? AppColors.figmaDarkPrimary : const Color(0xFF0284C7),
+                                side: BorderSide(color: isDark ? AppColors.figmaDarkPrimary : const Color(0xFF0284C7)),
                               ),
                             ),
                           ),
@@ -882,7 +952,7 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
                               label: const Text('Enviar al Paciente'),
                               style: ElevatedButton.styleFrom(
                                 padding: const EdgeInsets.symmetric(vertical: 14),
-                                backgroundColor: const Color(0xFF0284C7),
+                                backgroundColor: isDark ? AppColors.figmaDarkPrimary : const Color(0xFF0284C7),
                                 foregroundColor: Colors.white,
                               ),
                             ),
@@ -896,3 +966,4 @@ class _O050BudgetConsolidationScreenState extends State<O050BudgetConsolidationS
     );
   }
 }
+

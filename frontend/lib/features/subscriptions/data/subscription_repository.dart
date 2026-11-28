@@ -3,13 +3,31 @@ import 'package:dio/dio.dart';
 import '../../../core/config/api_config.dart';
 import '../../../core/storage/token_storage.dart';
 
+class SubscriptionCheckoutException implements Exception {
+  final String message;
+  final String errorType; // DECLINED | POLICY_BLOCKED | GATEWAY_UNAVAILABLE | VALIDATION_ERROR | NETWORK_ERROR
+  final int? statusCode;
+  final String responseCodeLabel;
+
+  SubscriptionCheckoutException({
+    required this.message,
+    required this.errorType,
+    this.statusCode,
+    required this.responseCodeLabel,
+  });
+
+  @override
+  String toString() => message;
+}
+
 class SubscriptionRepository {
   final Dio? dio;
   final TokenStorage? tokenStorage;
   static bool? _overrideIsTest;
 
-  // MODO DEMO: Activo por defecto en todos los entornos para proteger PostgreSQL y aislar las pruebas.
-  static bool isDemoMode = true;
+  // MODO DEMO: Desactivado por defecto para sincronizar con PostgreSQL/API Gateway QA.
+  // Las suites de testing unitario activan _isTest automáticamente.
+  static bool isDemoMode = false;
 
   // COMPUERTA DE SEGURIDAD ESTRICTA: Ningún checkout real puede ejecutarse sin habilitación explícita
   // y validada por el Product Owner y el backend.
@@ -38,6 +56,8 @@ class SubscriptionRepository {
     }
   }
 
+  bool get isDemoOrTest => isDemoMode || _isTest;
+
   /// Despachador de correos de comprobantes: valida y simula de forma funcional.
   static Future<bool> sendInvoiceEmail({
     required String invoiceNumber,
@@ -60,8 +80,17 @@ class SubscriptionRepository {
   // In-memory mock data for testing (TRIAL de 6 meses calendario)
   static Map<String, dynamic>? _linkedCard;
   static Map<String, dynamic>? _linkedYape;
+  static Map<String, dynamic>? _cachedPaymentConfig;
   static String _currentDentistId = 'dr-audit-po';
   static final TokenStorage _storage = TokenStorage();
+
+  /// Limpia caché en memoria de sesión al cambiar de cuenta o cerrar sesión.
+  static void clearSessionCache() {
+    _linkedCard = null;
+    _linkedYape = null;
+    _cachedPaymentConfig = null;
+    _currentDentistId = 'dr-audit-po';
+  }
 
   static void setCurrentDentistId(String id) {
     if (id.trim().isNotEmpty) {
@@ -203,6 +232,7 @@ class SubscriptionRepository {
     'has_confirmed_payment': false,
     'is_warning': false,
     'is_read_only': false,
+    'is_cancelled': false,
     'plan': {
       'id': 'plan-trial-1',
       'code': 'TRIAL',
@@ -264,7 +294,7 @@ class SubscriptionRepository {
       'month': 'Octubre 2026',
       'invoice_number': '#MEM-26091',
       'customer_name': 'Dr. Valentin Paredes',
-      'customer_ruc_dni': '20608976543',
+      'customer_ruc_dni': '00000000',
       'subtotal_cents': 7542,
       'igv_cents': 1358,
       'total_cents': 8900,
@@ -292,6 +322,8 @@ class SubscriptionRepository {
       'is_trial': true,
       'is_warning': false,
       'is_read_only': false,
+      'is_cancelled': false,
+      'has_confirmed_payment': false,
       'plan': {
         'id': 'plan-trial-1',
         'code': 'TRIAL',
@@ -323,6 +355,34 @@ class SubscriptionRepository {
     _mockStatus['status'] = isReadOnly ? 'EXPIRED' : 'ACTIVE';
   }
 
+  /// O-082: Simula estado de membresía vencida para pruebas DEMO
+  /// [isTrial] = true → Caso A (prueba gratuita finalizada)
+  /// [isTrial] = false, [isCancelled] = false → Caso B (suscripción expirada)
+  /// [isTrial] = false, [isCancelled] = true → Caso C (cancelada y período concluido)
+  static void mockSetStatusExpired({bool isTrial = true, bool isCancelled = false}) {
+    _mockStatus['status'] = isCancelled ? 'CANCELLED' : 'EXPIRED';
+    _mockStatus['is_active'] = false;
+    _mockStatus['is_trial'] = isTrial;
+    _mockStatus['is_read_only'] = true;
+    _mockStatus['is_cancelled'] = isCancelled;
+    _mockStatus['days_remaining'] = 0;
+    _mockStatus['months_remaining'] = 0;
+    _mockStatus['has_confirmed_payment'] = false;
+  }
+
+  /// O-082 Caso D: Suscripción cancelada pero con días restantes de período pagado
+  /// NO debe mostrar O-082 — el odontólogo conserva acceso completo
+  static void mockSetStatusCancelledWithRemainingDays(int daysLeft) {
+    _mockStatus['status'] = 'CANCELLED';
+    _mockStatus['is_active'] = true;
+    _mockStatus['is_trial'] = false;
+    _mockStatus['is_read_only'] = false;
+    _mockStatus['is_cancelled'] = true;
+    _mockStatus['days_remaining'] = daysLeft;
+    _mockStatus['months_remaining'] = (daysLeft / 30).ceil();
+    _mockStatus['has_confirmed_payment'] = true;
+  }
+
   Future<Options> _getOptions() async {
     final storage = tokenStorage ?? TokenStorage();
     final token = await storage.getAccessToken();
@@ -333,45 +393,151 @@ class SubscriptionRepository {
   }
 
   Future<Map<String, dynamic>> getStatus() async {
-    if (isDemoMode || _isTest || _mockStatus['is_cancelled'] == true) {
+    if (_isTest || isDemoMode) {
       return Map<String, dynamic>.from(_mockStatus);
     }
 
-    final client = dio ?? Dio();
+    final client = dio ??
+        Dio(
+          BaseOptions(
+            connectTimeout: const Duration(seconds: 10),
+            receiveTimeout: const Duration(seconds: 10),
+          ),
+        );
     final response = await client.get(
       ApiConfig.subscriptionStatus,
       options: await _getOptions(),
     );
 
-    if (response.statusCode == 200) {
-      return response.data as Map<String, dynamic>;
+    if (response.statusCode == 200 && response.data is Map) {
+      return Map<String, dynamic>.from(response.data as Map);
     }
-    throw Exception(response.data['detail'] ?? 'Error obteniendo estado de suscripción');
+    throw Exception(response.data?['detail'] ?? 'Error obteniendo estado de suscripción');
   }
 
   Future<List<Map<String, dynamic>>> getPlans() async {
-    if (isDemoMode || _isTest) {
+    if (_isTest || isDemoMode) {
       return List<Map<String, dynamic>>.from(_mockPlans);
     }
 
-    final client = dio ?? Dio();
+    final client = dio ??
+        Dio(
+          BaseOptions(
+            connectTimeout: const Duration(seconds: 10),
+            receiveTimeout: const Duration(seconds: 10),
+          ),
+        );
     final response = await client.get(
       ApiConfig.subscriptionPlans,
       options: await _getOptions(),
     );
 
-    if (response.statusCode == 200) {
+    if (response.statusCode == 200 && response.data is List) {
       final list = response.data as List;
-      return list.cast<Map<String, dynamic>>();
+      return list.map((item) => Map<String, dynamic>.from(item as Map)).toList();
     }
-    throw Exception(response.data['detail'] ?? 'Error obteniendo catálogo de planes');
+    throw Exception(response.data?['detail'] ?? 'Error obteniendo catálogo de planes');
   }
 
-  Future<Map<String, dynamic>> checkout(Map<String, dynamic> request) async {
+  Future<Map<String, dynamic>> getPaymentConfig({bool force = false}) async {
+    if (_isTest || isDemoMode) {
+      return {
+        'environment': 'testing',
+        'is_qa_env': true,
+        'real_payments_enabled': false,
+        'qa_sandbox_enabled': true,
+        'mercadopago_public_key': ApiConfig.mercadoPagoPublicKey,
+        'mercadopago_direct_settlement_ready': false,
+        'mercadopago_yape_status': 'BLOCKED_EXTERNAL',
+        'card_flow_mode': 'QA_SANDBOX_TOKENIZED',
+        'yape_flow_mode': 'QA_SANDBOX_AUTHORIZED',
+        'policy_message': 'Modo DEMO/Test activo para validación controlada.',
+      };
+    }
+    if (!force && _cachedPaymentConfig != null) {
+      return Map<String, dynamic>.from(_cachedPaymentConfig!);
+    }
+    final client = dio ??
+        Dio(
+          BaseOptions(
+            connectTimeout: const Duration(seconds: 10),
+            receiveTimeout: const Duration(seconds: 10),
+          ),
+        );
+    final response = await client.get(
+      ApiConfig.subscriptionConfig,
+      options: await _getOptions(),
+    );
+    if (response.statusCode == 200 && response.data is Map) {
+      _cachedPaymentConfig = Map<String, dynamic>.from(response.data as Map);
+      return Map<String, dynamic>.from(_cachedPaymentConfig!);
+    }
+    throw Exception('No se pudo verificar la configuración de pasarela.');
+  }
+
+  Future<Map<String, dynamic>> reconcileSubscription() async {
+    if (_isTest || isDemoMode) {
+      return Map<String, dynamic>.from(_mockStatus);
+    }
+    final client = dio ??
+        Dio(
+          BaseOptions(
+            connectTimeout: const Duration(seconds: 10),
+            receiveTimeout: const Duration(seconds: 10),
+          ),
+        );
+    final response = await client.post(
+      ApiConfig.subscriptionReconcile,
+      options: await _getOptions(),
+    );
+    if (response.statusCode == 200 && response.data is Map) {
+      return Map<String, dynamic>.from(response.data as Map);
+    }
+    throw Exception('No se pudo conciliar el estado de membresía.');
+  }
+
+  Future<Map<String, dynamic>> cancelSubscription({String? reason}) async {
+    if (_isTest || isDemoMode) {
+      cancelSubscriptionDemo();
+      return Map<String, dynamic>.from(_mockStatus);
+    }
+    final client = dio ??
+        Dio(
+          BaseOptions(
+            connectTimeout: const Duration(seconds: 10),
+            receiveTimeout: const Duration(seconds: 10),
+          ),
+        );
+    final response = await client.post(
+      ApiConfig.subscriptionCancel,
+      options: await _getOptions(),
+      data: {'reason': reason ?? 'Cancelación voluntaria por el odontólogo'},
+    );
+    if (response.statusCode == 200 && response.data is Map) {
+      return Map<String, dynamic>.from(response.data as Map);
+    }
+    throw Exception('Error cancelando la suscripción');
+  }
+
+  Future<Map<String, dynamic>> checkout(
+    Map<String, dynamic> request, {
+    bool allowQaSandboxFromConfig = false,
+  }) async {
     if (isDemoMode || _isTest) {
+      final paymentMethod = (request['payment_method'] as String? ?? 'TARJETA').toUpperCase();
       final cardNumber = (request['card_number'] as String? ?? '').replaceAll(' ', '');
-      if (cardNumber.endsWith('0002') || (request['card_holder'] as String? ?? '').toLowerCase().contains('declined')) {
-        throw Exception('La tarjeta fue rechazada por la entidad bancaria. Por favor intente con otra tarjeta.');
+      final yapeCode = (request['yape_approval_code'] as String? ?? '').trim();
+      if (cardNumber.endsWith('0002') ||
+          (request['card_holder'] as String? ?? '').toLowerCase().contains('declined') ||
+          (paymentMethod == 'YAPE' && yapeCode == '000000')) {
+        throw SubscriptionCheckoutException(
+          message: paymentMethod == 'YAPE'
+              ? 'El código de aprobación de Yape ha expirado o es incorrecto (DECLINED).'
+              : 'La tarjeta fue rechazada por la entidad bancaria. Por favor intente con otra tarjeta.',
+          errorType: 'DECLINED',
+          statusCode: 402,
+          responseCodeLabel: 'HTTP 402 - DECLINED',
+        );
       }
 
       final planCode = request['plan_code'] as String? ?? 'PRO_MONTHLY';
@@ -390,8 +556,8 @@ class SubscriptionRepository {
         'user_id': 'user-audit-demo',
         'month': 'Octubre 2026',
         'invoice_number': 'FAC-2026-000${_mockInvoices.length + 1}-DEMO',
-        'customer_name': request['card_holder'] ?? 'Dr. Valentin Paredes',
-        'customer_ruc_dni': request['customer_ruc_dni'] ?? '20608976543 (DEMO)',
+        'customer_name': request['customer_name'] ?? request['card_holder'] ?? 'Dr. Valentin Paredes',
+        'customer_ruc_dni': request['customer_ruc_dni'] ?? '00000000 (DEMO)',
         'subtotal_cents': subtotalCents,
         'igv_cents': igvCents,
         'total_cents': totalCents,
@@ -406,51 +572,229 @@ class SubscriptionRepository {
       // NO muta PostgreSQL. Solo mantiene el estado simulado en memoria
       _mockStatus['status'] = 'ACTIVE';
       _mockStatus['is_trial'] = false;
+      _mockStatus['is_active'] = true;
+      _mockStatus['is_read_only'] = false;
+      _mockStatus['is_cancelled'] = false;
+      _mockStatus['has_confirmed_payment'] = true;
       _mockStatus['is_demo'] = true;
       _mockStatus['plan'] = plan;
 
       return {
         'is_demo': true,
+        'payment_origin': 'DEMO',
+        'requires_confirmation': false,
         'subscription': _mockStatus,
         'payment': {
           'id': 'pay-demo-new',
           'amount_cents': totalCents,
           'status': 'PAID (DEMO)',
           'is_demo': true,
-          'payment_method': request['payment_method'] ?? 'TARJETA',
+          'payment_method': paymentMethod,
           'card_last_four': cardNumber.length >= 4 ? cardNumber.substring(cardNumber.length - 4) : '4242',
         },
         'invoice': newInvoice,
       };
     }
 
-    // Modo REAL (Integración Backend disponible para pasarela autorizada)
-    if (!isRealGatewayAuthorized) {
+    // Modo REAL / QA SANDBOX: mantiene compuerta estricta de seguridad del PO
+    if (!isRealGatewayAuthorized && !allowQaSandboxFromConfig) {
       throw UnsupportedError(
         'El procesamiento de pagos reales no está autorizado en este entorno. '
         'Operación bloqueada por política de seguridad del Product Owner.',
       );
     }
 
-    final client = dio ?? Dio();
-    final response = await client.post(
-      ApiConfig.subscriptionCheckout,
-      options: await _getOptions(),
-      data: request,
-    );
+    final paymentMethod = (request['payment_method'] as String? ?? 'TARJETA').trim().toUpperCase();
+    final customerName = (request['customer_name'] as String? ?? request['card_holder'] as String? ?? 'Odontólogo Titular').trim();
+    final customerRucDni = (request['customer_ruc_dni'] as String? ?? '00000000').trim();
 
-    if (response.statusCode == 200) {
-      return response.data as Map<String, dynamic>;
+    late final Map<String, dynamic> gatewayPayload;
+
+    if (paymentMethod == 'YAPE') {
+      final yapePhone = (request['yape_phone'] as String? ?? '').trim();
+      final yapeCode = (request['yape_approval_code'] as String? ?? '').trim();
+      gatewayPayload = <String, dynamic>{
+        'plan_code': request['plan_code'] ?? 'PRO_MONTHLY',
+        'customer_name': customerName.isNotEmpty ? customerName : 'Odontólogo Titular',
+        'customer_ruc_dni': customerRucDni,
+        'payment_method': 'YAPE',
+        'yape_phone': yapePhone,
+        'yape_approval_code': yapeCode,
+        if (request['attempt_id'] != null) 'attempt_id': request['attempt_id'],
+      };
+    } else {
+      // V5 (ALTO V4-06): Tokenización estricta de tarjeta de odontólogo antes del Gateway
+      // Prohibido enviar PAN (card_number) y CVV (card_cvv) al Gateway Backend
+      String cardToken = (request['card_token'] as String? ?? '').trim();
+      final rawCardNumber = (request['card_number'] as String? ?? '').replaceAll(' ', '').trim();
+      final rawCvv = (request['card_cvv'] as String? ?? '').trim();
+      final cardHolder = (request['card_holder'] as String? ?? customerName).trim();
+      final expMonth = (request['card_exp_month'] as String? ?? '12').trim();
+      final expYear = (request['card_exp_year'] as String? ?? '2028').trim();
+      final lastFour = rawCardNumber.length >= 4
+          ? rawCardNumber.substring(rawCardNumber.length - 4)
+          : (request['last_four'] as String? ?? '4242');
+      final brand = (request['brand'] as String? ?? 'VISA').toUpperCase();
+
+      if (cardToken.isEmpty && rawCardNumber.isNotEmpty) {
+        final envPubKey = const String.fromEnvironment('MERCADOPAGO_PUBLIC_KEY', defaultValue: '').trim();
+        final cfgPubKey = (request['mercadopago_public_key'] as String? ?? '').trim();
+        final mpPubKey = cfgPubKey.isNotEmpty ? cfgPubKey : envPubKey;
+        if (mpPubKey.isNotEmpty) {
+          try {
+            final fullYear = (int.tryParse(expYear) ?? 2028) < 100
+                ? 2000 + (int.tryParse(expYear) ?? 28)
+                : (int.tryParse(expYear) ?? 2028);
+            final dioTokenizer = Dio(BaseOptions(
+              connectTimeout: const Duration(seconds: 12),
+              receiveTimeout: const Duration(seconds: 12),
+            ));
+            final mpResp = await dioTokenizer.post(
+              'https://api.mercadopago.com/v1/card_tokens',
+              queryParameters: {'public_key': mpPubKey},
+              data: {
+                'card_number': rawCardNumber,
+                'expiration_month': int.tryParse(expMonth) ?? 12,
+                'expiration_year': fullYear,
+                'security_code': rawCvv,
+                'cardholder': {'name': cardHolder.isNotEmpty ? cardHolder : 'Odontologo Titular'},
+              },
+              options: Options(headers: {'Content-Type': 'application/json'}),
+            );
+            if ((mpResp.statusCode == 200 || mpResp.statusCode == 201) && mpResp.data is Map) {
+              cardToken = (mpResp.data as Map)['id']?.toString() ?? '';
+            }
+          } on DioException catch (e) {
+            final mpMsg = (e.response?.data is Map)
+                ? ((e.response!.data as Map)['message']?.toString() ?? 'Datos de tarjeta inválidos para tokenización.')
+                : 'No se pudo conectar con Mercado Pago para tokenizar la tarjeta.';
+            throw SubscriptionCheckoutException(
+              message: 'No se pudo tokenizar la tarjeta en Mercado Pago: $mpMsg',
+              errorType: 'VALIDATION_ERROR',
+              statusCode: e.response?.statusCode,
+              responseCodeLabel: 'HTTP ${e.response?.statusCode ?? 400} - TOKENIZACIÓN',
+            );
+          } catch (_) {
+            throw SubscriptionCheckoutException(
+              message: 'No se pudo tokenizar la tarjeta con la pasarela oficial. Verifique los datos.',
+              errorType: 'VALIDATION_ERROR',
+              statusCode: 400,
+              responseCodeLabel: 'ERROR TOKENIZACIÓN',
+            );
+          }
+        }
+      }
+
+      if (cardToken.isEmpty) {
+        throw SubscriptionCheckoutException(
+          message: 'No se pudo tokenizar la tarjeta con la pasarela bancaria oficial. Se requiere un card_token válido emitido por Mercado Pago.',
+          errorType: 'GATEWAY_UNAVAILABLE',
+          statusCode: 503,
+          responseCodeLabel: 'HTTP 503 - SIN TOKEN DE PASARELA',
+        );
+      }
+
+      gatewayPayload = <String, dynamic>{
+        'plan_code': request['plan_code'] ?? 'PRO_MONTHLY',
+        'customer_name': cardHolder.isNotEmpty ? cardHolder : 'Odontólogo Titular',
+        'customer_ruc_dni': customerRucDni,
+        'payment_method': 'TARJETA',
+        'card_token': cardToken,
+        'card_holder': cardHolder,
+        'card_exp_month': expMonth,
+        'card_exp_year': expYear,
+        'last_four': lastFour,
+        'brand': brand,
+        if (request['attempt_id'] != null) 'attempt_id': request['attempt_id'],
+      };
     }
-    throw Exception(response.data['detail'] ?? 'Error en el pago de suscripción');
+
+    // Asegurar 0 PAN y 0 CVV transmitidos
+    assert(!gatewayPayload.containsKey('card_number'));
+    assert(!gatewayPayload.containsKey('card_cvv'));
+
+    final client = dio ??
+        Dio(
+          BaseOptions(
+            connectTimeout: const Duration(seconds: 20),
+            receiveTimeout: const Duration(seconds: 20),
+          ),
+        );
+    try {
+      final response = await client.post(
+        ApiConfig.subscriptionCheckout,
+        options: await _getOptions(),
+        data: gatewayPayload,
+      );
+
+      if (response.statusCode == 200 && response.data is Map) {
+        return Map<String, dynamic>.from(response.data as Map);
+      }
+      throw SubscriptionCheckoutException(
+        message: (response.data is Map ? response.data['detail']?.toString() : null) ?? 'Error en el pago de suscripción',
+        errorType: 'GATEWAY_UNAVAILABLE',
+        statusCode: response.statusCode,
+        responseCodeLabel: 'HTTP ${response.statusCode ?? 500}',
+      );
+    } on DioException catch (e) {
+      final code = e.response?.statusCode;
+      final detail = (e.response?.data is Map) ? e.response!.data['detail']?.toString() : null;
+      if (e.type == DioExceptionType.connectionError ||
+          e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.receiveTimeout ||
+          e.type == DioExceptionType.sendTimeout) {
+        throw SubscriptionCheckoutException(
+          message: 'Error de conexión con el servidor al procesar el pago. Puedes reintentar sin generar cobros duplicados.',
+          errorType: 'NETWORK_ERROR',
+          statusCode: code,
+          responseCodeLabel: 'ERROR DE CONEXIÓN',
+        );
+      }
+      if (code == 402) {
+        throw SubscriptionCheckoutException(
+          message: detail ?? 'Pago rechazado por la entidad emisora.',
+          errorType: 'DECLINED',
+          statusCode: 402,
+          responseCodeLabel: 'HTTP 402 - DECLINED',
+        );
+      }
+      if (code == 403) {
+        throw SubscriptionCheckoutException(
+          message: detail ?? 'Operación bloqueada por política de seguridad del Product Owner.',
+          errorType: 'POLICY_BLOCKED',
+          statusCode: 403,
+          responseCodeLabel: 'HTTP 403 - POLÍTICA PO',
+        );
+      }
+      if (code == 503) {
+        throw SubscriptionCheckoutException(
+          message: detail ?? 'Pasarela de pagos no disponible en este entorno.',
+          errorType: 'GATEWAY_UNAVAILABLE',
+          statusCode: 503,
+          responseCodeLabel: 'HTTP 503 - NO DISPONIBLE',
+        );
+      }
+      throw SubscriptionCheckoutException(
+        message: detail ?? 'No se pudo procesar el pago (${code ?? 'error'}).',
+        errorType: code == 400 ? 'VALIDATION_ERROR' : 'GATEWAY_UNAVAILABLE',
+        statusCode: code,
+        responseCodeLabel: code != null ? 'HTTP $code' : 'ERROR EN PASARELA',
+      );
+    }
   }
 
   Future<List<Map<String, dynamic>>> getInvoices() async {
-    if (_isTest) {
+    if (_isTest || isDemoMode) {
       return List<Map<String, dynamic>>.from(_mockInvoices);
     }
 
-    final client = dio ?? Dio();
+    final client = dio ??
+        Dio(
+          BaseOptions(
+            connectTimeout: const Duration(seconds: 10),
+            receiveTimeout: const Duration(seconds: 10),
+          ),
+        );
     final response = await client.get(
       ApiConfig.subscriptionInvoices,
       options: await _getOptions(),

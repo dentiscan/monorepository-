@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/core/constants/app_colors.dart';
 import '../data/subscription_repository.dart';
 
 class O086SubscriptionInvoicesScreen extends StatefulWidget {
@@ -37,6 +38,7 @@ class _O086SubscriptionInvoicesScreenState extends State<O086SubscriptionInvoice
   }
 
   void _showInvoiceModal(Map<String, dynamic> inv) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final subtotal = ((inv['subtotal_cents'] as int? ?? 0) / 100).toStringAsFixed(2);
     final igv = ((inv['igv_cents'] as int? ?? 0) / 100).toStringAsFixed(2);
     final total = ((inv['total_cents'] as int? ?? 0) / 100).toStringAsFixed(2);
@@ -45,6 +47,7 @@ class _O086SubscriptionInvoicesScreenState extends State<O086SubscriptionInvoice
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      backgroundColor: isDark ? AppColors.figmaDarkCard : Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -59,29 +62,29 @@ class _O086SubscriptionInvoicesScreenState extends State<O086SubscriptionInvoice
               children: [
                 Text(
                   invNum,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Color(0xFF0F766E)),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: isDark ? const Color(0xFF2DD4BF) : const Color(0xFF0F766E)),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF0FDF4),
+                    color: isDark ? const Color(0xFF064E3B) : const Color(0xFFF0FDF4),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFF86EFAC)),
+                    border: Border.all(color: isDark ? const Color(0xFF059669) : const Color(0xFF86EFAC)),
                   ),
-                  child: const Text('EMITIDO (SIMULADO)', style: TextStyle(color: Color(0xFF166534), fontSize: 11, fontWeight: FontWeight.bold)),
+                  child: Text('EMITIDO (SIMULADO)', style: TextStyle(color: isDark ? const Color(0xFFA7F3D0) : const Color(0xFF166534), fontSize: 11, fontWeight: FontWeight.bold)),
                 ),
               ],
             ),
             const SizedBox(height: 16),
-            const Divider(),
-            _buildDetailRow('Adquiriente / Razón Social', inv['customer_name'] ?? 'Odontólogo'),
-            _buildDetailRow('RUC / Documento', inv['customer_ruc_dni'] ?? '20608976543'),
-            _buildDetailRow('Emisor', 'DENTISCAN PERÚ S.A.C. (RUC 20608976543)'),
-            _buildDetailRow('Fecha de Emisión', inv['created_at']?.toString().substring(0, 10) ?? '2026-10-24'),
-            const Divider(),
-            _buildDetailRow('Subtotal (Op. Gravada)', 'S/ $subtotal'),
-            _buildDetailRow('I.G.V. (18%)', 'S/ $igv'),
-            _buildDetailRow('Total Cancelado', 'S/ $total', isBold: true),
+            Divider(color: isDark ? AppColors.figmaDarkBorder : null),
+            _buildDetailRow('Adquiriente / Razón Social', inv['customer_name'] ?? 'Odontólogo', isDark: isDark),
+            _buildDetailRow('RUC / Documento', inv['customer_ruc_dni'] ?? '00000000', isDark: isDark),
+            _buildDetailRow('Emisor', 'DentiScan Plataforma Odontológica (Proyecto Académico)', isDark: isDark),
+            _buildDetailRow('Fecha de Emisión', inv['created_at']?.toString().substring(0, 10) ?? '2026-10-24', isDark: isDark),
+            Divider(color: isDark ? AppColors.figmaDarkBorder : null),
+            _buildDetailRow('Subtotal (Op. Gravada)', 'S/ $subtotal', isDark: isDark),
+            _buildDetailRow('I.G.V. (18%)', 'S/ $igv', isDark: isDark),
+            _buildDetailRow('Total Cancelado', 'S/ $total', isBold: true, isDark: isDark),
             const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
@@ -111,17 +114,17 @@ class _O086SubscriptionInvoicesScreenState extends State<O086SubscriptionInvoice
     );
   }
 
-  Widget _buildDetailRow(String label, String value, {bool isBold = false}) {
+  Widget _buildDetailRow(String label, String value, {bool isBold = false, bool isDark = false}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Expanded(
-            child: Text(label, style: TextStyle(color: const Color(0xFF64748B), fontSize: 13, fontWeight: isBold ? FontWeight.bold : FontWeight.normal)),
+            child: Text(label, style: TextStyle(color: isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF64748B), fontSize: 13, fontWeight: isBold ? FontWeight.bold : FontWeight.normal)),
           ),
           const SizedBox(width: 8),
-          Text(value, style: TextStyle(color: const Color(0xFF1E293B), fontSize: 13, fontWeight: isBold ? FontWeight.bold : FontWeight.w500)),
+          Text(value, style: TextStyle(color: isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF1E293B), fontSize: 13, fontWeight: isBold ? FontWeight.bold : FontWeight.w500)),
         ],
       ),
     );
@@ -129,12 +132,14 @@ class _O086SubscriptionInvoicesScreenState extends State<O086SubscriptionInvoice
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: isDark ? AppColors.figmaDarkBg : const Color(0xFFF8FAFC),
       appBar: AppBar(
-        title: const Text('Facturas de Suscripción', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF1E293B),
+        title: Text('Facturas de Suscripción', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF1E293B))),
+        backgroundColor: isDark ? AppColors.figmaDarkBg : Colors.white,
+        foregroundColor: isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF1E293B),
         elevation: 0.5,
       ),
       body: _isLoading
@@ -143,12 +148,12 @@ class _O086SubscriptionInvoicesScreenState extends State<O086SubscriptionInvoice
               ? Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
-                    children: const [
-                      Icon(Icons.receipt_long_outlined, size: 56, color: Color(0xFF94A3B8)),
-                      SizedBox(height: 12),
-                      Text('No tiene facturas emitidas', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                      SizedBox(height: 4),
-                      Text('Sus comprobantes electrónicos se generarán al renovar su plan.', style: TextStyle(color: Color(0xFF64748B), fontSize: 13)),
+                    children: [
+                      Icon(Icons.receipt_long_outlined, size: 56, color: isDark ? AppColors.figmaDarkTextMuted : const Color(0xFF94A3B8)),
+                      const SizedBox(height: 12),
+                      Text('No tiene facturas emitidas', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isDark ? AppColors.figmaDarkTextPrimary : Colors.black)),
+                      const SizedBox(height: 4),
+                      Text('Sus comprobantes electrónicos se generarán al renovar su plan.', style: TextStyle(color: isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF64748B), fontSize: 13)),
                     ],
                   ),
                 )
@@ -162,16 +167,16 @@ class _O086SubscriptionInvoicesScreenState extends State<O086SubscriptionInvoice
                     final dateStr = inv['created_at']?.toString().substring(0, 10) ?? '';
 
                     return Material(
-                      color: Colors.white,
+                      color: isDark ? AppColors.figmaDarkCard : Colors.white,
                       borderRadius: BorderRadius.circular(12),
                       child: Container(
                         margin: const EdgeInsets.only(bottom: 12),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0)),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.02),
+                              color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.02),
                               blurRadius: 4,
                               offset: const Offset(0, 2),
                             ),
@@ -181,28 +186,28 @@ class _O086SubscriptionInvoicesScreenState extends State<O086SubscriptionInvoice
                           leading: Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF0FDF4),
+                              color: isDark ? const Color(0xFF134E4A) : const Color(0xFFF0FDF4),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: const Icon(Icons.receipt, color: Color(0xFF0D9488)),
                           ),
                           title: Text(
                             invNum,
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: isDark ? AppColors.figmaDarkTextPrimary : Colors.black),
                           ),
                           subtitle: Text(
                             'Fecha: $dateStr • SUNAT Aprobado',
-                            style: const TextStyle(color: Color(0xFF64748B), fontSize: 12),
+                            style: TextStyle(color: isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF64748B), fontSize: 12),
                           ),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
                                 'S/ $total',
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF0F172A)),
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: isDark ? const Color(0xFF2DD4BF) : const Color(0xFF0F172A)),
                               ),
                               const SizedBox(width: 8),
-                              const Icon(Icons.chevron_right, color: Color(0xFF94A3B8)),
+                              Icon(Icons.chevron_right, color: isDark ? AppColors.figmaDarkTextMuted : const Color(0xFF94A3B8)),
                             ],
                           ),
                           onTap: () => _showInvoiceModal(inv),

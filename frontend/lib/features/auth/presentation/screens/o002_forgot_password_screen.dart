@@ -40,14 +40,21 @@ class _O002ForgotPasswordScreenState extends ConsumerState<O002ForgotPasswordScr
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
+    final isDark = AppColors.isDark(context);
+    final scaffoldBg = isDark ? AppColors.figmaDarkBg : AppColors.lightBg;
+    final textPrimary = isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary;
+    final textSecondary = isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary;
+    final textMuted = isDark ? AppColors.figmaDarkTextMuted : AppColors.lightTextMuted;
+    final inputBg = isDark ? AppColors.figmaDarkInput : const Color(0xFFF8FAFC);
+    final borderCol = isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder;
 
     return Scaffold(
-      backgroundColor: AppColors.darkBg,
+      backgroundColor: scaffoldBg,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new, color: AppColors.darkTextPrimary, size: 20),
+          icon: Icon(Icons.arrow_back_ios_new, color: textPrimary, size: 20),
           onPressed: () => context.pop(),
         ),
       ),
@@ -76,11 +83,11 @@ class _O002ForgotPasswordScreenState extends ConsumerState<O002ForgotPasswordScr
                   const SizedBox(height: 24),
 
                   // Title & Subtitle
-                  const Center(
+                  Center(
                     child: Text(
                       'Recuperar Cuenta',
                       style: TextStyle(
-                        color: AppColors.darkTextPrimary,
+                        color: textPrimary,
                         fontSize: 26,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.5,
@@ -88,22 +95,22 @@ class _O002ForgotPasswordScreenState extends ConsumerState<O002ForgotPasswordScr
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Center(
+                  Center(
                     child: Text(
                       'O-002 · Portal del Odontólogo',
                       style: TextStyle(
-                        color: AppColors.darkTextSecondary,
+                        color: textSecondary,
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     'Ingresa el correo electrónico asociado a tu cuenta profesional. Te enviaremos un código OTP de 6 dígitos con vigencia de 15 minutos.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: AppColors.darkTextSecondary,
+                      color: textSecondary,
                       fontSize: 14,
                       height: 1.45,
                     ),
@@ -136,10 +143,10 @@ class _O002ForgotPasswordScreenState extends ConsumerState<O002ForgotPasswordScr
                   ],
 
                   // Email Input Field
-                  const Text(
+                  Text(
                     'CORREO ELECTRÓNICO REGISTRADO',
                     style: TextStyle(
-                      color: AppColors.darkTextSecondary,
+                      color: textSecondary,
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.8,
@@ -148,20 +155,20 @@ class _O002ForgotPasswordScreenState extends ConsumerState<O002ForgotPasswordScr
                   const SizedBox(height: 8),
                   Container(
                     decoration: BoxDecoration(
-                      color: AppColors.darkInput,
+                      color: inputBg,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.darkBorder),
+                      border: Border.all(color: borderCol),
                     ),
                     child: TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
-                      style: const TextStyle(color: AppColors.darkTextPrimary, fontSize: 15),
-                      decoration: const InputDecoration(
+                      style: TextStyle(color: textPrimary, fontSize: 15),
+                      decoration: InputDecoration(
                         hintText: 'dr.ejemplo@dentiscan.pe',
-                        hintStyle: TextStyle(color: AppColors.darkTextSecondary, fontSize: 14),
-                        prefixIcon: Icon(Icons.mail_outline, color: AppColors.darkTextSecondary, size: 20),
+                        hintStyle: TextStyle(color: textMuted, fontSize: 14),
+                        prefixIcon: Icon(Icons.mail_outline, color: textSecondary, size: 20),
                         border: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {

@@ -1,0 +1,46 @@
+{
+  "contract_version": "1.0.0",
+  "request_id": "req_caries_synth_neg_002",
+  "status": "SUCCESS",
+  "model_metadata": {
+    "model_name": "DentiScan — YOLO11-Caries",
+    "role": "Modelo oficial de detección de posibles lesiones cariosas",
+    "training_version": "V26.1",
+    "selection_status": "MODELO_OFICIAL_DENTISCAN",
+    "selected_checkpoint": "best.pt, época 51",
+    "current_implementation_status": "PENDIENTE_INTEGRACION_CONJUNTA",
+    "delivery_package_version": "VERSION_FINAL_A0_20261121",
+    "checkpoint_sha256": "193e65bc076ccfd63f0cd4c5e990e57aabf0407f442ac4db472511ebae5d88af",
+    "input_resolution_trained": 1024,
+    "task": "object_detection"
+  },
+  "operating_point_used": {
+    "name": "canonical",
+    "confidence_threshold": 0.3,
+    "nms_iou_threshold": 0.45
+  },
+  "image_metadata": {
+    "original_width_px": 2048,
+    "original_height_px": 1024,
+    "channels": 3
+  },
+  "inference_telemetry": {
+    "device_used": "cpu",
+    "inference_time_ms": 138.2
+  },
+  "summary": {
+    "total_detections": 0,
+    "has_suspected_caries": false
+  },
+  "detections": [],
+  "warnings": [
+    "AVISO METODOLÓGICO: Una lista vacía de detecciones NO implica ausencia de patología cariosa.",
+    "REVISIÓN PROFESIONAL: Salida sujeta a corroboración visual y clínica por el odontólogo tratante."
+  ],
+  "clinical_governance": {
+    "regulatory_status": "INVESTIGATIONAL_USE_ONLY",
+    "disclaimer": "AVISO DE GOBERNANZA CLÍNICA: Las detecciones generadas por este modelo corresponden a regiones radiográficas con probabilidad algorítmica de presentar posibles lesiones cariosas. Una lista vacía de detecciones NO certifica la ausencia de caries en el paciente. Supervisión obligatoria del odontólogo. No autorizado para diagnóstico clínico autónomo.",
+    "patient_independence_certified": false,
+    "validation_cohort_status": "VALIDACION_A0_CONGELADA"
+  }
+}

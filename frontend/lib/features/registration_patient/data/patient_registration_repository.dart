@@ -12,22 +12,30 @@ class PatientRegistrationRepository {
 
   Future<Map<String, dynamic>> registerPatient({
     required String fullName,
+    String? firstName,
+    String? lastName,
     required String email,
     required String password,
     String? phone,
     String? clinicId,
     String? clinicName,
+    String? invitationCode,
     required bool consentAccepted,
     String consentVersion = '1.0',
   }) async {
     final Map<String, dynamic> payload = {
       'full_name': fullName.trim(),
+      if (firstName != null) 'first_name': firstName.trim(),
+      if (lastName != null) 'last_name': lastName.trim(),
       'email': email.trim().toLowerCase(),
       'password': password,
       'phone': phone?.trim(),
       'consent_accepted': consentAccepted,
       'consent_version': consentVersion,
     };
+    if (invitationCode != null && invitationCode.isNotEmpty) {
+      payload['invitation_code'] = invitationCode.trim();
+    }
     if (clinicId != null && clinicId.isNotEmpty) {
       payload['clinic_id'] = clinicId;
     }
@@ -49,8 +57,20 @@ class PatientRegistrationRepository {
         accessToken: accessToken,
         refreshToken: refreshToken,
       );
+      await _tokenStorage.savePatientDetailsLocal(
+        firstName: firstName?.trim(),
+        lastName: lastName?.trim(),
+        phone: phone?.trim(),
+      );
     }
 
     return data;
+  }
+
+  Future<Map<String, dynamic>> validateInvitationCode(String code) async {
+    final response = await _apiClient.dio.get(
+      ApiConfig.validateInvitation(code.trim().toUpperCase()),
+    );
+    return Map<String, dynamic>.from(response.data as Map);
   }
 }

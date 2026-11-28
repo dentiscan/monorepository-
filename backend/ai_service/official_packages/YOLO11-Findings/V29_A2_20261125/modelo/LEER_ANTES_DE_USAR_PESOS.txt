@@ -1,0 +1,30 @@
+YOLO11-FINDINGS — CHECKPOINT OFICIAL CONGELADO (V29_A0_20261124)
+==================================================================
+
+1. IDENTIDAD DEL COMPONENTE
+   - Nombre oficial: YOLO11-Findings — Modelo oficial de identificación de hallazgos odontológicos complementarios de DentiScan.
+   - Identificador interno: yolo11_findings
+   - Modelo de investigación de origen: YOLO11-Findings-V1
+   - Versión de entrega: V29_A0_20261124
+   - Estado de selección: MODELO_OFICIAL_DENTISCAN
+   - Estado de entrenamiento: ENTRENAMIENTO_FINALIZADO
+   - Estado de implementación: PENDIENTE_INTEGRACION_CONJUNTA
+
+2. CHECKPOINT PRIMARIO OFICIAL (SELECCIONADO POR VALIDATION)
+   - Experimento de origen: Piloto Fase 2 (runs/phase2_ft_1795514106_27020)
+   - Candidato: Candidato A, mejor época 12 (de 15 épocas ejecutadas)
+   - Arquitectura: YOLO11s-seg (tarea segment, 35 clases oficiales IDs 0..34)
+   - Archivo en entrega: modelo/best.pt
+   - Tamaño físico exacto: 20,530,084 bytes
+   - SHA-256 esperado: 68ffd63c0e157ae8dceedb375a674d58f30789ee552b30fbe1ae92b77a522de5
+
+3. REGLAS DE PRESERVACIÓN Y DESERIALIZACIÓN
+   - NO modificar, cuantizar, sobrescribir ni reentrenar modelo/best.pt.
+   - El checkpoint estándar Ultralytics YOLO11s-seg carga de forma autónoma en entorno aislado con PyTorch + Ultralytics; NO requiere módulos de entrenamiento personalizados de MixedSupervisionLoss ni SRC/mixed_validator.py para inferencia.
+   - Verificar siempre el SHA-256 antes de cargar los pesos (fail-closed).
+
+4. ADVERTENCIAS CIENTÍFICAS Y CLÍNICAS OBLIGATORIAS
+   - Este modelo NO posee certificación clínica ni aprobación regulatoria.
+   - Seleccionado exclusivamente por Validation interna (2,524 imágenes); NO existe todavía un Test externo independiente acreditado para YOLO11-Findings.
+   - Las 342 imágenes reservadas para Attention U-Net están excluidas y NO son Test válido para Findings.
+   - Requiere revisión y confirmación obligatoria por odontólogo.

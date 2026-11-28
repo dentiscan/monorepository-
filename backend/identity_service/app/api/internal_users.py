@@ -19,6 +19,7 @@ from app.schemas.user import (
     PatientRegisterInternal,
     PatientRegisterResponseInternal,
     PatientProfileResponseInternal,
+    PatientProfileUpdateInternal,
     LinkPatientClinicInternal,
     UpdatePatientClinicalStatusInternal,
     RequestOTPInternal,
@@ -100,12 +101,21 @@ def create_patient_internal(payload: PatientRegisterInternal, db: Session = Depe
     db.flush()  # Flush to get user.id
 
     # 4. Create PatientProfile
+    fn = payload.first_name.strip() if payload.first_name else None
+    ln = payload.last_name.strip() if payload.last_name else None
+    full = payload.full_name.strip()
+    if fn and ln:
+        full = f"{fn} {ln}".strip()
+
     patient = PatientProfile(
         user_id=user.id,
-        full_name=payload.full_name.strip(),
+        full_name=full,
+        first_name=fn,
+        last_name=ln,
         phone=payload.phone.strip() if payload.phone else None,
         clinic_id=payload.clinic_id,
         clinic_name=payload.clinic_name.strip() if payload.clinic_name else None,
+        notes=payload.notes.strip() if payload.notes else None,
         consent_accepted=True,
         consent_version=payload.consent_version,
         consent_accepted_at=datetime.now(timezone.utc),
@@ -148,6 +158,41 @@ def get_patient_by_user_internal(user_id: uuid.UUID, db: Session = Depends(get_d
     patient = db.query(PatientProfile).filter(PatientProfile.user_id == user_id).first()
     if not patient:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Perfil de paciente no encontrado")
+    return patient
+
+
+@router.put("/patients/by-user/{user_id}", response_model=PatientProfileResponseInternal)
+def update_patient_by_user_internal(
+    user_id: uuid.UUID,
+    payload: PatientProfileUpdateInternal,
+    db: Session = Depends(get_db),
+):
+    patient = db.query(PatientProfile).filter(PatientProfile.user_id == user_id).first()
+    if not patient:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Perfil de paciente no encontrado")
+
+    if payload.first_name is not None:
+        patient.first_name = payload.first_name.strip()
+    if payload.last_name is not None:
+        patient.last_name = payload.last_name.strip()
+
+    if payload.first_name is not None or payload.last_name is not None:
+        fn = patient.first_name or ""
+        ln = patient.last_name or ""
+        full = f"{fn} {ln}".strip()
+        if full:
+            patient.full_name = full
+    elif payload.full_name is not None:
+        patient.full_name = payload.full_name.strip()
+
+    if payload.phone is not None:
+        patient.phone = payload.phone.strip() if payload.phone else None
+    if payload.profile_photo_url is not None:
+        patient.profile_photo_url = payload.profile_photo_url.strip() if payload.profile_photo_url else None
+
+    patient.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(patient)
     return patient
 
 
@@ -244,6 +289,8 @@ def link_patient_to_clinic_internal(
 
     patient.clinic_id = payload.clinic_id
     patient.clinic_name = payload.clinic_name
+    if payload.notes:
+        patient.notes = payload.notes
     patient.updated_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(patient)
@@ -734,10 +781,10 @@ def reset_user_preferences_internal(user_id: uuid.UUID, db: Session = Depends(ge
         pref = UserPreference(user_id=user_id, created_at=now)
         db.add(pref)
 
-    pref.theme_mode = "SYSTEM"
-    pref.push_notifications_enabled = True
+    pref.theme_mode = "LIGHT"
+    pref.push_notifications_enabled = False
     pref.email_notifications_enabled = True
-    pref.appointment_reminders_enabled = True
+    pref.appointment_reminders_enabled = False
     pref.share_anonymous_telemetry = False
     pref.updated_at = now
 

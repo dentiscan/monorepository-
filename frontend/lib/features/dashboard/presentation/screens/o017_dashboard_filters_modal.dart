@@ -75,10 +75,15 @@ class _O017DashboardFiltersModalState extends State<O017DashboardFiltersModal> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+    final sheetBg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final textPrimary = isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary;
+    final surfaceBorder = isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder;
+
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: sheetBg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
       child: SafeArea(
@@ -94,7 +99,7 @@ class _O017DashboardFiltersModalState extends State<O017DashboardFiltersModal> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.lightBorder,
+                    color: surfaceBorder,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -105,12 +110,12 @@ class _O017DashboardFiltersModalState extends State<O017DashboardFiltersModal> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
+                  Text(
                     'Filtros de Casos Clínicos',
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.lightTextPrimary,
+                      color: textPrimary,
                     ),
                   ),
                   TextButton(
@@ -131,12 +136,12 @@ class _O017DashboardFiltersModalState extends State<O017DashboardFiltersModal> {
               const SizedBox(height: 16),
 
               // 1. Prioridad Clínica (Manual)
-              const Text(
+              Text(
                 'Prioridad Asignada (Manual)',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.lightTextPrimary,
+                  color: textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -144,21 +149,21 @@ class _O017DashboardFiltersModalState extends State<O017DashboardFiltersModal> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  _buildChip('ALL', 'Todas las prioridades', _priority, (v) => setState(() => _priority = v)),
-                  _buildChip('ALTA', 'Prioridad Alta', _priority, (v) => setState(() => _priority = v)),
-                  _buildChip('MEDIA', 'Prioridad Media', _priority, (v) => setState(() => _priority = v)),
-                  _buildChip('NORMAL', 'Prioridad Normal', _priority, (v) => setState(() => _priority = v)),
+                  _buildChip('ALL', 'Todas las prioridades', _priority, (v) => setState(() => _priority = v), isDark, textPrimary, surfaceBorder),
+                  _buildChip('ALTA', 'Prioridad Alta', _priority, (v) => setState(() => _priority = v), isDark, textPrimary, surfaceBorder),
+                  _buildChip('MEDIA', 'Prioridad Media', _priority, (v) => setState(() => _priority = v), isDark, textPrimary, surfaceBorder),
+                  _buildChip('NORMAL', 'Prioridad Normal', _priority, (v) => setState(() => _priority = v), isDark, textPrimary, surfaceBorder),
                 ],
               ),
               const SizedBox(height: 20),
 
               // 2. Estado de Tratamiento
-              const Text(
+              Text(
                 'Estado del Tratamiento',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.lightTextPrimary,
+                  color: textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -166,21 +171,21 @@ class _O017DashboardFiltersModalState extends State<O017DashboardFiltersModal> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  _buildChip('ALL', 'Todos los estados', _treatment, (v) => setState(() => _treatment = v)),
-                  _buildChip('EN_EVALUACION', 'En Evaluación', _treatment, (v) => setState(() => _treatment = v)),
-                  _buildChip('EN_TRATAMIENTO', 'En Tratamiento', _treatment, (v) => setState(() => _treatment = v)),
-                  _buildChip('FINALIZADO', 'Finalizado', _treatment, (v) => setState(() => _treatment = v)),
+                  _buildChip('ALL', 'Todos los estados', _treatment, (v) => setState(() => _treatment = v), isDark, textPrimary, surfaceBorder),
+                  _buildChip('EN_EVALUACION', 'En Evaluación', _treatment, (v) => setState(() => _treatment = v), isDark, textPrimary, surfaceBorder),
+                  _buildChip('EN_TRATAMIENTO', 'En Tratamiento', _treatment, (v) => setState(() => _treatment = v), isDark, textPrimary, surfaceBorder),
+                  _buildChip('FINALIZADO', 'Finalizado', _treatment, (v) => setState(() => _treatment = v), isDark, textPrimary, surfaceBorder),
                 ],
               ),
               const SizedBox(height: 20),
 
               // 3. Estado de Cuenta
-              const Text(
+              Text(
                 'Estado de Cuenta',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.lightTextPrimary,
+                  color: textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -188,20 +193,20 @@ class _O017DashboardFiltersModalState extends State<O017DashboardFiltersModal> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  _buildChip('ALL', 'Todos los pagos', _payment, (v) => setState(() => _payment = v)),
-                  _buildChip('AL_DIA', 'Al Día', _payment, (v) => setState(() => _payment = v)),
-                  _buildChip('PENDIENTE_PAGO', 'Pago Pendiente', _payment, (v) => setState(() => _payment = v)),
+                  _buildChip('ALL', 'Todos los pagos', _payment, (v) => setState(() => _payment = v), isDark, textPrimary, surfaceBorder),
+                  _buildChip('AL_DIA', 'Al Día', _payment, (v) => setState(() => _payment = v), isDark, textPrimary, surfaceBorder),
+                  _buildChip('PENDIENTE_PAGO', 'Pago Pendiente', _payment, (v) => setState(() => _payment = v), isDark, textPrimary, surfaceBorder),
                 ],
               ),
               const SizedBox(height: 20),
 
               // 4. Ordenamiento
-              const Text(
+              Text(
                 'Criterio de Orden',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.lightTextPrimary,
+                  color: textPrimary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -209,9 +214,9 @@ class _O017DashboardFiltersModalState extends State<O017DashboardFiltersModal> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  _buildChip('priority_desc', 'Mayor Prioridad primero', _order, (v) => setState(() => _order = v)),
-                  _buildChip('name_asc', 'Alfabético (A - Z)', _order, (v) => setState(() => _order = v)),
-                  _buildChip('recent_desc', 'Más recientes', _order, (v) => setState(() => _order = v)),
+                  _buildChip('priority_desc', 'Mayor Prioridad primero', _order, (v) => setState(() => _order = v), isDark, textPrimary, surfaceBorder),
+                  _buildChip('name_asc', 'Alfabético (A - Z)', _order, (v) => setState(() => _order = v), isDark, textPrimary, surfaceBorder),
+                  _buildChip('recent_desc', 'Más recientes', _order, (v) => setState(() => _order = v), isDark, textPrimary, surfaceBorder),
                 ],
               ),
               const SizedBox(height: 28),
@@ -253,19 +258,27 @@ class _O017DashboardFiltersModalState extends State<O017DashboardFiltersModal> {
     );
   }
 
-  Widget _buildChip(String value, String label, String currentSelected, Function(String) onSelect) {
+  Widget _buildChip(
+    String value,
+    String label,
+    String currentSelected,
+    Function(String) onSelect,
+    bool isDark,
+    Color textPrimary,
+    Color surfaceBorder,
+  ) {
     final isSelected = currentSelected == value;
     return ChoiceChip(
       label: Text(label),
       selected: isSelected,
       onSelected: (_) => onSelect(value),
-      selectedColor: AppColors.primaryBlueLight,
-      backgroundColor: Colors.white,
+      selectedColor: isDark ? const Color(0xFF1E3A5F) : AppColors.primaryBlueLight,
+      backgroundColor: isDark ? AppColors.figmaDarkElevated : Colors.white,
       side: BorderSide(
-        color: isSelected ? AppColors.primaryBlue : AppColors.lightBorder,
+        color: isSelected ? AppColors.primaryBlue : surfaceBorder,
       ),
       labelStyle: TextStyle(
-        color: isSelected ? AppColors.primaryBlue : AppColors.lightTextPrimary,
+        color: isSelected ? (isDark ? const Color(0xFF60A5FA) : AppColors.primaryBlue) : textPrimary,
         fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
         fontSize: 13,
       ),

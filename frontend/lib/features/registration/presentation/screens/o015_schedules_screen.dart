@@ -43,35 +43,36 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
     final state = ref.watch(registrationControllerProvider);
     final weekdays = state.schedules.where((s) => s.dayOfWeek <= 5).toList();
     final saturday = state.schedules.firstWhere((s) => s.dayOfWeek == 6, orElse: () => const ScheduleItem(dayOfWeek: 6, dayName: 'Sábado', openingTime: '09:00', closingTime: '13:00'));
     final sunday = state.schedules.firstWhere((s) => s.dayOfWeek == 7, orElse: () => const ScheduleItem(dayOfWeek: 7, dayName: 'Domingo', isClosed: true));
 
     return Scaffold(
-      backgroundColor: AppColors.lightBg,
+      backgroundColor: isDark ? AppColors.figmaDarkBg : AppColors.lightBg,
       appBar: AppBar(
-        backgroundColor: AppColors.lightBg,
+        backgroundColor: isDark ? AppColors.figmaDarkBg : AppColors.lightBg,
         elevation: 0,
         centerTitle: true,
         leading: Padding(
           padding: const EdgeInsets.all(8.0),
           child: Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: isDark ? AppColors.figmaDarkCard : Colors.white,
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.lightBorder),
+              border: Border.all(color: isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder),
             ),
             child: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new, size: 16, color: AppColors.lightTextPrimary),
+              icon: Icon(Icons.arrow_back_ios_new, size: 16, color: isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary),
               onPressed: () => context.pop(),
             ),
           ),
         ),
-        title: const Text(
+        title: Text(
           'Horarios de Atención',
           style: TextStyle(
-            color: AppColors.lightTextPrimary,
+            color: isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary,
             fontSize: 18,
             fontWeight: FontWeight.bold,
           ),
@@ -84,7 +85,7 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Weekdays (Lunes a Viernes)
-              ...weekdays.map((s) => _buildDayCard(s)),
+              ...weekdays.map((s) => _buildDayCard(s, isDark: isDark)),
 
               const SizedBox(height: 20),
 
@@ -92,9 +93,9 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: isDark ? AppColors.figmaDarkCard : Colors.white,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.lightBorder),
+                  border: Border.all(color: isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -104,20 +105,20 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
                         Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFEF3C7),
+                            color: isDark ? const Color(0xFF451A03) : const Color(0xFFFEF3C7),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Icon(Icons.wb_sunny_outlined, size: 20, color: Color(0xFFD97706)),
+                          child: Icon(Icons.wb_sunny_outlined, size: 20, color: isDark ? const Color(0xFFF59E0B) : const Color(0xFFD97706)),
                         ),
                         const SizedBox(width: 12),
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 'Fines de Semana',
                                 style: TextStyle(
-                                  color: AppColors.lightTextPrimary,
+                                  color: isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary,
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -125,7 +126,7 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
                               Text(
                                 'Horarios especiales o cierre para Sábados y Domingos',
                                 style: TextStyle(
-                                  color: AppColors.lightTextSecondary,
+                                  color: isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary,
                                   fontSize: 11,
                                 ),
                               ),
@@ -135,9 +136,9 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
                       ],
                     ),
                     const SizedBox(height: 16),
-                    _buildDayCard(saturday, isInsideCard: true),
-                    const Divider(height: 24, color: AppColors.lightBorder),
-                    _buildDayCard(sunday, isInsideCard: true),
+                    _buildDayCard(saturday, isInsideCard: true, isDark: isDark),
+                    Divider(height: 24, color: isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder),
+                    _buildDayCard(sunday, isInsideCard: true, isDark: isDark),
                   ],
                 ),
               ),
@@ -148,9 +149,9 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: isDark ? AppColors.figmaDarkCard : Colors.white,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.lightBorder),
+                  border: Border.all(color: isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -158,13 +159,13 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Column(
+                        Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               'Feriados y Excepciones',
                               style: TextStyle(
-                                color: AppColors.lightTextPrimary,
+                                color: isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary,
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -172,7 +173,7 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
                             Text(
                               'Fechas específicas con horario distinto',
                               style: TextStyle(
-                                color: AppColors.lightTextSecondary,
+                                color: isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary,
                                 fontSize: 11,
                               ),
                             ),
@@ -180,10 +181,10 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
                         ),
                         OutlinedButton.icon(
                           onPressed: () => _showAddSpecialDateDialog(context),
-                          icon: const Icon(Icons.add, size: 14, color: AppColors.primaryBlue),
-                          label: const Text('Agregar Fecha', style: TextStyle(fontSize: 11, color: AppColors.primaryBlue)),
+                          icon: Icon(Icons.add, size: 14, color: isDark ? AppColors.figmaDarkPrimary : AppColors.primaryBlue),
+                          label: Text('Agregar Fecha', style: TextStyle(fontSize: 11, color: isDark ? AppColors.figmaDarkPrimary : AppColors.primaryBlue)),
                           style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: AppColors.primaryBlue),
+                            side: BorderSide(color: isDark ? AppColors.figmaDarkPrimary : AppColors.primaryBlue),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           ),
@@ -193,22 +194,23 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
                     const SizedBox(height: 14),
 
                     if (state.specialSchedules.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 8.0),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8.0),
                         child: Text(
                           'No hay fechas especiales configuradas.',
-                          style: TextStyle(color: AppColors.lightTextMuted, fontSize: 12),
+                          style: TextStyle(color: isDark ? AppColors.figmaDarkMutedText : AppColors.lightTextMuted, fontSize: 12),
                         ),
                       )
                     else
                       for (int i = 0; i < state.specialSchedules.length; i++) ...[
-                        if (i > 0) const Divider(height: 16, color: AppColors.lightBorder),
+                        if (i > 0) Divider(height: 16, color: isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder),
                         _buildExceptionRow(
                           date: state.specialSchedules[i].dateStr,
                           title: state.specialSchedules[i].label,
                           badge: state.specialSchedules[i].badgeText,
                           subtitle: state.specialSchedules[i].hours,
                           isClosed: state.specialSchedules[i].isClosed,
+                          isDark: isDark,
                           onDelete: () {
                             ref.read(registrationControllerProvider.notifier).removeSpecialSchedule(i);
                           },
@@ -223,13 +225,13 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
               // Bottom Notice Row
               Row(
                 children: [
-                  const Icon(Icons.info_outline, size: 16, color: Color(0xFF0D9488)),
+                  Icon(Icons.info_outline, size: 16, color: isDark ? const Color(0xFF2DD4BF) : const Color(0xFF0D9488)),
                   const SizedBox(width: 8),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       'Se actualizará la disponibilidad para tus pacientes',
                       style: TextStyle(
-                        color: Color(0xFF0D9488),
+                        color: isDark ? const Color(0xFF2DD4BF) : const Color(0xFF0D9488),
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
                       ),
@@ -269,16 +271,16 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
     );
   }
 
-  Widget _buildDayCard(ScheduleItem s, {bool isInsideCard = false}) {
+  Widget _buildDayCard(ScheduleItem s, {bool isInsideCard = false, bool isDark = false}) {
     return Container(
       margin: EdgeInsets.only(bottom: isInsideCard ? 0 : 12),
       padding: EdgeInsets.all(isInsideCard ? 0 : 14),
       decoration: isInsideCard
           ? null
           : BoxDecoration(
-              color: Colors.white,
+              color: isDark ? AppColors.figmaDarkCard : Colors.white,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.lightBorder),
+              border: Border.all(color: isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder),
             ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -288,8 +290,8 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
             children: [
               Text(
                 s.dayName,
-                style: const TextStyle(
-                  color: AppColors.lightTextPrimary,
+                style: TextStyle(
+                  color: isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary,
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
                 ),
@@ -313,12 +315,12 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                color: isDark ? AppColors.figmaDarkElevated : const Color(0xFFF1F5F9),
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: const Text(
+              child: Text(
                 'Cerrado todo el día',
-                style: TextStyle(color: Color(0xFF64748B), fontSize: 12),
+                style: TextStyle(color: isDark ? AppColors.figmaDarkMutedText : const Color(0xFF64748B), fontSize: 12),
               ),
             ),
           ] else ...[
@@ -329,6 +331,7 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
                   child: _buildTimeDropdown(
                     label: 'APERTURA',
                     currentValue: s.openingTime ?? '08:00',
+                    isDark: isDark,
                     onChanged: (v) {
                       ref.read(registrationControllerProvider.notifier).updateDaySchedule(
                             dayOfWeek: s.dayOfWeek,
@@ -343,6 +346,7 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
                   child: _buildTimeDropdown(
                     label: 'CIERRE',
                     currentValue: s.closingTime ?? '18:00',
+                    isDark: isDark,
                     onChanged: (v) {
                       ref.read(registrationControllerProvider.notifier).updateDaySchedule(
                             dayOfWeek: s.dayOfWeek,
@@ -364,14 +368,15 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
     required String label,
     required String currentValue,
     required ValueChanged<String?> onChanged,
+    bool isDark = false,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: const TextStyle(
-            color: AppColors.lightTextSecondary,
+          style: TextStyle(
+            color: isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary,
             fontSize: 10,
             fontWeight: FontWeight.w700,
           ),
@@ -381,16 +386,17 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
           height: 40,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
+            color: isDark ? AppColors.figmaDarkElevated : const Color(0xFFF8FAFC),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppColors.lightBorder),
+            border: Border.all(color: isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               value: _timeOptions.contains(currentValue) ? currentValue : _timeOptions[2],
               isExpanded: true,
-              icon: const Icon(Icons.keyboard_arrow_down, size: 18),
-              style: const TextStyle(color: AppColors.lightTextPrimary, fontSize: 13, fontWeight: FontWeight.w500),
+              dropdownColor: isDark ? AppColors.figmaDarkElevated : Colors.white,
+              icon: Icon(Icons.keyboard_arrow_down, size: 18, color: isDark ? AppColors.figmaDarkMutedText : null),
+              style: TextStyle(color: isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary, fontSize: 13, fontWeight: FontWeight.w500),
               items: _timeOptions.map((t) {
                 return DropdownMenuItem(value: t, child: Text(t));
               }).toList(),
@@ -408,6 +414,7 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
     required String badge,
     String? subtitle,
     required bool isClosed,
+    bool isDark = false,
     required VoidCallback onDelete,
   }) {
     return Row(
@@ -419,16 +426,16 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
             children: [
               Text(
                 date,
-                style: const TextStyle(
-                  color: AppColors.lightTextPrimary,
+                style: TextStyle(
+                  color: isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary,
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
                 ),
               ),
               Text(
                 title,
-                style: const TextStyle(
-                  color: AppColors.lightTextSecondary,
+                style: TextStyle(
+                  color: isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary,
                   fontSize: 11,
                 ),
               ),
@@ -436,9 +443,9 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
                 const SizedBox(height: 2),
                 Row(
                   children: [
-                    const Icon(Icons.access_time, size: 12, color: AppColors.lightTextMuted),
+                    Icon(Icons.access_time, size: 12, color: isDark ? AppColors.figmaDarkMutedText : AppColors.lightTextMuted),
                     const SizedBox(width: 4),
-                    Text(subtitle, style: const TextStyle(color: AppColors.lightTextSecondary, fontSize: 11)),
+                    Text(subtitle, style: TextStyle(color: isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary, fontSize: 11)),
                   ],
                 ),
               ],
@@ -449,13 +456,17 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           decoration: BoxDecoration(
-            color: isClosed ? AppColors.tagClosedBg : AppColors.tagSpecialBg,
+            color: isClosed
+                ? (isDark ? const Color(0xFF4C0519) : AppColors.tagClosedBg)
+                : (isDark ? const Color(0xFF064E3B) : AppColors.tagSpecialBg),
             borderRadius: BorderRadius.circular(6),
           ),
           child: Text(
             badge,
             style: TextStyle(
-              color: isClosed ? AppColors.tagClosedText : AppColors.tagSpecialText,
+              color: isClosed
+                  ? (isDark ? const Color(0xFFFDA4AF) : AppColors.tagClosedText)
+                  : (isDark ? const Color(0xFFA7F3D0) : AppColors.tagSpecialText),
               fontSize: 10,
               fontWeight: FontWeight.bold,
             ),
@@ -474,6 +485,7 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
   }
 
   Future<void> _showAddSpecialDateDialog(BuildContext context) async {
+    final isDark = AppColors.isDark(context);
     DateTime selectedDate = DateTime(2026, 8, 15);
     final reasonController = TextEditingController(text: 'Aniversario de Huánuco');
     bool isClosed = false;
@@ -486,15 +498,15 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
         return StatefulBuilder(
           builder: (dialogCtx, setDialogState) {
             return AlertDialog(
-              backgroundColor: Colors.white,
+              backgroundColor: isDark ? AppColors.figmaDarkCard : Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              title: const Row(
+              title: Row(
                 children: [
-                  Icon(Icons.calendar_today_outlined, color: AppColors.primaryBlue, size: 20),
-                  SizedBox(width: 8),
+                  Icon(Icons.calendar_today_outlined, color: isDark ? AppColors.figmaDarkPrimary : AppColors.primaryBlue, size: 20),
+                  const SizedBox(width: 8),
                   Text(
                     'Añadir Fecha Especial',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.lightTextPrimary),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary),
                   ),
                 ],
               ),
@@ -503,7 +515,7 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Fecha', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.lightTextSecondary)),
+                    Text('Fecha', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary)),
                     const SizedBox(height: 6),
                     InkWell(
                       onTap: () async {
@@ -522,7 +534,8 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         decoration: BoxDecoration(
-                          border: Border.all(color: AppColors.lightBorder),
+                          color: isDark ? AppColors.figmaDarkElevated : null,
+                          border: Border.all(color: isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Row(
@@ -530,30 +543,32 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
                           children: [
                             Text(
                               '${selectedDate.day} ${_monthName(selectedDate.month)} ${selectedDate.year}',
-                              style: const TextStyle(fontSize: 14, color: AppColors.lightTextPrimary),
+                              style: TextStyle(fontSize: 14, color: isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary),
                             ),
-                            const Icon(Icons.date_range, size: 18, color: AppColors.lightTextSecondary),
+                            Icon(Icons.date_range, size: 18, color: isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary),
                           ],
                         ),
                       ),
                     ),
                     const SizedBox(height: 14),
-                    const Text('Motivo / Nombre', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.lightTextSecondary)),
+                    Text('Motivo / Nombre', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: isDark ? AppColors.figmaDarkTextSecondary : AppColors.lightTextSecondary)),
                     const SizedBox(height: 6),
                     TextField(
                       controller: reasonController,
                       decoration: InputDecoration(
                         hintText: 'Ej. Feriado local o capacitación',
+                        hintStyle: TextStyle(color: isDark ? AppColors.figmaDarkMutedText : const Color(0xFF94A3B8)),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: AppColors.lightBorder)),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder)),
+                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: isDark ? AppColors.figmaDarkBorder : AppColors.lightBorder)),
                       ),
-                      style: const TextStyle(fontSize: 13),
+                      style: TextStyle(fontSize: 13, color: isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary),
                     ),
                     const SizedBox(height: 14),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Cerrado todo el día', style: TextStyle(fontSize: 13, color: AppColors.lightTextPrimary)),
+                        Text('Cerrado todo el día', style: TextStyle(fontSize: 13, color: isDark ? AppColors.figmaDarkTextPrimary : AppColors.lightTextPrimary)),
                         Switch(
                           value: isClosed,
                           activeThumbColor: AppColors.errorRed,
@@ -573,6 +588,7 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
                             child: _buildTimeDropdown(
                               label: 'APERTURA',
                               currentValue: openTime,
+                              isDark: isDark,
                               onChanged: (v) => setDialogState(() => openTime = v ?? '08:00'),
                             ),
                           ),
@@ -581,6 +597,7 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
                             child: _buildTimeDropdown(
                               label: 'CIERRE',
                               currentValue: closeTime,
+                              isDark: isDark,
                               onChanged: (v) => setDialogState(() => closeTime = v ?? '13:00'),
                             ),
                           ),
@@ -593,7 +610,7 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(ctx).pop(),
-                  child: const Text('Cancelar', style: TextStyle(color: AppColors.lightTextSecondary)),
+                  child: Text('Cancelar', style: TextStyle(color: isDark ? AppColors.figmaDarkMutedText : AppColors.lightTextSecondary)),
                 ),
                 ElevatedButton(
                   onPressed: () {
@@ -612,7 +629,7 @@ class _O015SchedulesScreenState extends ConsumerState<O015SchedulesScreen> {
                     Navigator.of(ctx).pop();
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryBlue,
+                    backgroundColor: isDark ? AppColors.figmaDarkPrimary : AppColors.primaryBlue,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),

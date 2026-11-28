@@ -14,6 +14,8 @@ class FakePatientRegistrationRepository implements PatientRegistrationRepository
   @override
   Future<Map<String, dynamic>> registerPatient({
     required String fullName,
+    String? firstName,
+    String? lastName,
     required String email,
     required String password,
     String? phone,
@@ -21,6 +23,7 @@ class FakePatientRegistrationRepository implements PatientRegistrationRepository
     String? clinicName,
     required bool consentAccepted,
     String consentVersion = '1.0',
+    String? invitationCode,
   }) async {
     if (shouldFailDuplicate) {
       throw Exception('Correo ya registrado');
@@ -42,6 +45,16 @@ class FakePatientRegistrationRepository implements PatientRegistrationRepository
         'email': email,
         'role': 'PATIENT',
       },
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> validateInvitationCode(String code) async {
+    return {
+      'valid': true,
+      'clinic_id': 'clinic-test-123',
+      'clinic_name': 'Clínica Dental San Marcos',
+      'code_type': 'SHARED',
     };
   }
 }
@@ -96,6 +109,13 @@ void main() {
 
     testWidgets('3. CA1: Checking consent enables the register button (P-036 state)',
         (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
       await tester.pumpWidget(
         const ProviderScope(
           child: MaterialApp(

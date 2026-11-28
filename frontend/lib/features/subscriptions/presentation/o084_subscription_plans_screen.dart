@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/constants/app_colors.dart';
 import '../data/subscription_repository.dart';
 
 class O084SubscriptionPlansScreen extends StatefulWidget {
-  const O084SubscriptionPlansScreen({super.key});
+  final SubscriptionRepository? repository;
+
+  const O084SubscriptionPlansScreen({super.key, this.repository});
 
   @override
   State<O084SubscriptionPlansScreen> createState() => _O084SubscriptionPlansScreenState();
 }
 
 class _O084SubscriptionPlansScreenState extends State<O084SubscriptionPlansScreen> {
-  final _repository = SubscriptionRepository();
+  late final SubscriptionRepository _repository = widget.repository ?? SubscriptionRepository();
   Map<String, dynamic>? _professionalPlan;
   bool _isLoading = true;
   bool _isSubscriptionActive = true;
@@ -81,7 +84,6 @@ class _O084SubscriptionPlansScreenState extends State<O084SubscriptionPlansScree
 
   void _onChooseProfessional() {
     final plan = Map<String, dynamic>.from(_professionalPlan ?? _defaultPlan());
-    plan['price_cents'] = 8900; // Referencia visual ilustrativa Figma O-084/O-085
     context.push('/settings/subscription/checkout', extra: plan);
   }
 
@@ -90,10 +92,15 @@ class _O084SubscriptionPlansScreenState extends State<O084SubscriptionPlansScree
   }
 
   void _showCancelSubscriptionModal() async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        backgroundColor: isDark ? AppColors.figmaDarkCardElevated : Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: isDark ? const BorderSide(color: AppColors.figmaDarkBorder) : BorderSide.none,
+        ),
         titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 12),
         contentPadding: const EdgeInsets.symmetric(horizontal: 24),
         actionsPadding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
@@ -102,16 +109,20 @@ class _O084SubscriptionPlansScreenState extends State<O084SubscriptionPlansScree
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: const Color(0xFFFEE2E2),
+                color: isDark ? const Color(0xFF3B1C24) : const Color(0xFFFEE2E2),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: const Icon(Icons.cancel_outlined, color: Color(0xFFDC2626), size: 24),
             ),
             const SizedBox(width: 12),
-            const Expanded(
+            Expanded(
               child: Text(
                 'Cancelar Suscripción',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)),
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF1E293B),
+                ),
               ),
             ),
           ],
@@ -119,17 +130,25 @@ class _O084SubscriptionPlansScreenState extends State<O084SubscriptionPlansScree
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: const [
+          children: [
             Text(
               '¿Estás seguro de que deseas cancelar tu suscripción actual?',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF1E293B),
+              ),
             ),
-            SizedBox(height: 10),
+            const SizedBox(height: 10),
             Text(
               '• La suscripción dejará de estar vinculada a tu método de pago actual.\n'
               '• Podrás editar o eliminar tu tarjeta o Yape libremente en Ajustes.\n'
-              '• En este entorno DEMO, esta acción cancela la sesión activa sin cargos ni penalidades.',
-              style: TextStyle(fontSize: 13, color: Color(0xFF64748B), height: 1.45),
+              '• Mantendrás acceso hasta el fin del período vigente sin cobros automáticos.',
+              style: TextStyle(
+                fontSize: 13,
+                color: isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF64748B),
+                height: 1.45,
+              ),
             ),
           ],
         ),
@@ -137,7 +156,13 @@ class _O084SubscriptionPlansScreenState extends State<O084SubscriptionPlansScree
           TextButton(
             key: const Key('close_cancel_modal_button'),
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Volver', style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
+            child: Text(
+              'Volver',
+              style: TextStyle(
+                color: isDark ? AppColors.figmaDarkTextMuted : const Color(0xFF64748B),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
           ElevatedButton(
             key: const Key('confirm_cancel_subscription_button'),
@@ -155,19 +180,43 @@ class _O084SubscriptionPlansScreenState extends State<O084SubscriptionPlansScree
     );
 
     if (confirmed == true && mounted) {
-      SubscriptionRepository.cancelSubscriptionDemo();
-      setState(() {
-        _isSubscriptionActive = false;
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Suscripción cancelada en modo DEMO. Ahora puedes editar o eliminar tus métodos de pago.'),
-          backgroundColor: Color(0xFF0F172A),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-
+      if (SubscriptionRepository.isDemoMode) {
+        SubscriptionRepository.cancelSubscriptionDemo();
+        setState(() {
+          _isSubscriptionActive = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Suscripción cancelada en modo DEMO. Ahora puedes editar o eliminar tus métodos de pago.'),
+            backgroundColor: Color(0xFF0F172A),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      } else {
+        try {
+          await _repository.cancelSubscription(reason: 'Cancelación desde planes O-084');
+          if (!mounted) return;
+          setState(() {
+            _isSubscriptionActive = false;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Suscripción cancelada. Conservas acceso hasta el fin del período actual.'),
+              backgroundColor: Color(0xFF0F172A),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        } catch (e) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('No se pudo cancelar la suscripción: ${e.toString().replaceFirst('Exception: ', '')}'),
+              backgroundColor: Colors.red.shade700,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      }
       await Future.delayed(const Duration(milliseconds: 400));
       if (!mounted) return;
       _onBackToSettings();
@@ -185,16 +234,19 @@ class _O084SubscriptionPlansScreenState extends State<O084SubscriptionPlansScree
 
   @override
   Widget build(BuildContext context) {
-    const bgColor = Color(0xFFF8FAFC);
-    const textDark = Color(0xFF0F172A);
-    const textMuted = Color(0xFF64748B);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? AppColors.figmaDarkBg : const Color(0xFFF8FAFC);
+    final cardBg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final textDark = isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF0F172A);
+    final textMuted = isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF64748B);
     const brandIndigo = Color(0xFF4F46E5);
-    const borderColor = Color(0xFFE2E8F0);
+    final borderColor = isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0);
+    final appBarBg = isDark ? AppColors.figmaDarkBg : Colors.white;
 
     return Scaffold(
       backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: appBarBg,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leadingWidth: 140,
@@ -204,8 +256,8 @@ class _O084SubscriptionPlansScreenState extends State<O084SubscriptionPlansScree
           onLongPress: () {
             context.push('/settings/subscription/load-error');
           },
-          icon: const Icon(Icons.arrow_back_ios_new, size: 14, color: textDark),
-          label: const Text(
+          icon: Icon(Icons.arrow_back_ios_new, size: 14, color: textDark),
+          label: Text(
             'Ajustes',
             style: TextStyle(
               color: textDark,
@@ -214,7 +266,7 @@ class _O084SubscriptionPlansScreenState extends State<O084SubscriptionPlansScree
             ),
           ),
         ),
-        title: const Text(
+        title: Text(
           'Planes mensuales',
           style: TextStyle(
             fontSize: 17,
@@ -227,7 +279,7 @@ class _O084SubscriptionPlansScreenState extends State<O084SubscriptionPlansScree
           IconButton(
             key: const Key('invoices_history_action_button'),
             tooltip: 'Historial de comprobantes',
-            icon: const Icon(Icons.receipt_long, color: textDark),
+            icon: Icon(Icons.receipt_long, color: textDark),
             onPressed: _onViewInvoices,
           ),
         ],
@@ -320,9 +372,9 @@ class _O084SubscriptionPlansScreenState extends State<O084SubscriptionPlansScree
                   Container(
                     width: double.infinity,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: cardBg,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: const Color(0xFFC7D2FE), width: 1.5),
+                      border: Border.all(color: borderColor, width: 1.5),
                       boxShadow: [
                         BoxShadow(
                           color: brandIndigo.withValues(alpha: 0.06),
@@ -368,7 +420,7 @@ class _O084SubscriptionPlansScreenState extends State<O084SubscriptionPlansScree
                                 children: [
                                   Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: const [
+                                    children: [
                                       Text(
                                         'Profesional (Premium)',
                                         style: TextStyle(
@@ -377,7 +429,7 @@ class _O084SubscriptionPlansScreenState extends State<O084SubscriptionPlansScree
                                           color: textDark,
                                         ),
                                       ),
-                                      SizedBox(height: 4),
+                                      const SizedBox(height: 4),
                                       Text(
                                         'Facturación mensual',
                                         style: TextStyle(
@@ -408,20 +460,20 @@ class _O084SubscriptionPlansScreenState extends State<O084SubscriptionPlansScree
                               ),
                               const SizedBox(height: 18),
 
-                              // Precio mostrado según Figma (S/ 89.00 / mensual)
+                              // Precio dinámico del plan seleccionado (por defecto 8900 en modo DEMO/tests; 7900 desde PostgreSQL)
                               Row(
                                 crossAxisAlignment: CrossAxisAlignment.baseline,
                                 textBaseline: TextBaseline.alphabetic,
-                                children: const [
+                                children: [
                                   Text(
-                                    'S/ 89.00',
+                                    'S/ ${(((_professionalPlan ?? _defaultPlan())['price_cents'] as int? ?? 8900) / 100.0).toStringAsFixed(2)}',
                                     style: TextStyle(
                                       fontSize: 34,
                                       fontWeight: FontWeight.w900,
                                       color: textDark,
                                     ),
                                   ),
-                                  SizedBox(width: 6),
+                                  const SizedBox(width: 6),
                                   Text(
                                     '/ mensual',
                                     style: TextStyle(
@@ -433,7 +485,7 @@ class _O084SubscriptionPlansScreenState extends State<O084SubscriptionPlansScree
                                 ],
                               ),
                               const SizedBox(height: 18),
-                              const Divider(color: borderColor),
+                              Divider(color: borderColor),
                               const SizedBox(height: 14),
 
                               // Lista de beneficios con checks violetas
@@ -528,11 +580,11 @@ class _O084SubscriptionPlansScreenState extends State<O084SubscriptionPlansScree
                       ),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: textDark,
-                        side: const BorderSide(color: borderColor),
+                        side: BorderSide(color: borderColor),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        backgroundColor: Colors.white,
+                        backgroundColor: cardBg,
                       ),
                     ),
                   ),
@@ -548,7 +600,7 @@ class _O084SubscriptionPlansScreenState extends State<O084SubscriptionPlansScree
                     child: TextButton(
                       key: const Key('back_to_settings_button'),
                       onPressed: _onBackToSettings,
-                      child: const Text(
+                      child: Text(
                         'Volver a ajustes',
                         style: TextStyle(
                           color: textMuted,
@@ -597,6 +649,7 @@ class _O084SubscriptionPlansScreenState extends State<O084SubscriptionPlansScree
   }
 
   Widget _buildFeatureItem(String text) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
@@ -605,8 +658,8 @@ class _O084SubscriptionPlansScreenState extends State<O084SubscriptionPlansScree
           Container(
             margin: const EdgeInsets.only(top: 2),
             padding: const EdgeInsets.all(2),
-            decoration: const BoxDecoration(
-              color: Color(0xFFEEF2FF),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF1E2D42) : const Color(0xFFEEF2FF),
               shape: BoxShape.circle,
             ),
             child: const Icon(Icons.check, size: 14, color: Color(0xFF4F46E5)),
@@ -615,9 +668,9 @@ class _O084SubscriptionPlansScreenState extends State<O084SubscriptionPlansScree
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: Color(0xFF334155),
+                color: isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF334155),
                 height: 1.35,
               ),
             ),

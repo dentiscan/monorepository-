@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:frontend/core/constants/app_colors.dart';
 
 class O081DeleteProcedureDialog extends StatelessWidget {
   final String procedureName;
@@ -14,20 +15,22 @@ class O081DeleteProcedureDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const cardBg = Colors.white;
-    const surfaceBorder = Color(0xFFE2E8F0);
-    const textDark = Color(0xFF0F172A);
-    const textMuted = Color(0xFF64748B);
+    final isDark = AppColors.isDark(context);
+    final cardBg = isDark ? AppColors.figmaDarkCard : Colors.white;
+    final surfaceBorder = isDark ? AppColors.figmaDarkBorder : const Color(0xFFE2E8F0);
+    final textDark = isDark ? AppColors.figmaDarkTextPrimary : const Color(0xFF0F172A);
+    final textMuted = isDark ? AppColors.figmaDarkTextSecondary : const Color(0xFF64748B);
+    final detailsBg = isDark ? AppColors.figmaDarkElevated : const Color(0xFFF8FAFC);
     const warningColor = Color(0xFFD97706);
-    const warningBg = Color(0xFFFFFBEB);
-    const warningBorder = Color(0xFFFDE68A);
+    final warningBg = isDark ? const Color(0xFF2E2211) : const Color(0xFFFFFBEB);
+    final warningBorder = isDark ? const Color(0xFF5A3E16) : const Color(0xFFFDE68A);
 
     return Dialog(
       backgroundColor: cardBg,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: surfaceBorder),
+        side: BorderSide(color: surfaceBorder),
       ),
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       child: Padding(
@@ -60,7 +63,7 @@ class O081DeleteProcedureDialog extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             // Title
-            const Text(
+            Text(
               'Eliminar procedimiento',
               style: TextStyle(
                 color: textDark,
@@ -118,7 +121,7 @@ class O081DeleteProcedureDialog extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             // DETALLE label
-            const Text(
+            Text(
               'DETALLE',
               style: TextStyle(
                 color: textMuted,
@@ -132,34 +135,34 @@ class O081DeleteProcedureDialog extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: detailsBg,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: surfaceBorder),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Procedimiento',
                     style: TextStyle(color: textMuted, fontSize: 11, fontWeight: FontWeight.w500),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     procedureName,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: textDark,
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Divider(color: surfaceBorder, height: 1),
                   ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'Referencias antiguas',
                         style: TextStyle(color: textMuted, fontSize: 11, fontWeight: FontWeight.w500),
                       ),
@@ -210,7 +213,7 @@ class O081DeleteProcedureDialog extends StatelessWidget {
               onPressed: () => Navigator.of(context).pop(),
               style: OutlinedButton.styleFrom(
                 foregroundColor: textMuted,
-                side: const BorderSide(color: surfaceBorder),
+                side: BorderSide(color: surfaceBorder),
                 padding: const EdgeInsets.symmetric(vertical: 13),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),

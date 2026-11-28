@@ -122,7 +122,7 @@ void main() {
       await tester.enterText(
           find.byType(TextField).first, 'dr.carlos@dentiscan.pe');
       await tester.enterText(
-          find.byType(TextField).last, 'TestPassword2026!');
+          find.byType(TextField).last, 'DentistPass2026!');
       await tester.pump();
 
       // Tap Log In
@@ -152,7 +152,7 @@ void main() {
       await tester.enterText(
           find.byType(TextField).first, 'dr.carlos@dentiscan.pe');
       await tester.enterText(
-          find.byType(TextField).last, 'TestPassword2026!');
+          find.byType(TextField).last, 'DentistPass2026!');
       await tester.pump();
 
       await tester.tap(find.text('Log In'));
@@ -196,7 +196,7 @@ void main() {
       // Set initial authenticated state
       await container
           .read(authControllerProvider.notifier)
-          .login('dr.carlos@dentiscan.pe', 'TestPassword2026!');
+          .login('dr.carlos@dentiscan.pe', 'DentistPass2026!');
 
       expect(container.read(authControllerProvider).isAuthenticated, isTrue);
 

@@ -1,6 +1,8 @@
 import json
 import re
-from typing import Optional
+import threading
+import uuid
+from typing import Optional, Dict
 import httpx
 from fastapi import APIRouter, Depends, Header, Form, UploadFile, File, HTTPException, status
 from sqlalchemy.orm import Session
@@ -9,8 +11,13 @@ from app.core.database import SessionLocal
 from app.services.saga import SagaOrchestrator
 from app.models.saga import RegistrationSaga
 from app.schemas.registration import PatientRegistrationRequest, PatientRegistrationResponse
+from app.services.push_service import dispatch_push_notification
 
 router = APIRouter(prefix="/api/v1/registration", tags=["Registration"])
+
+# Cache en memoria para idempotencia ante reintentos de registro de pacientes
+_patient_idempotency_cache: Dict[str, dict] = {}
+_patient_idempotency_lock = threading.Lock()
 
 
 def get_db():
@@ -22,7 +29,17 @@ def get_db():
 
 
 @router.post("/patient", response_model=PatientRegistrationResponse, status_code=status.HTTP_201_CREATED)
-def register_patient(payload: PatientRegistrationRequest):
+def register_patient(
+    payload: PatientRegistrationRequest,
+    idempotency_key: Optional[str] = Header(None, alias="Idempotency-Key"),
+):
+    clean_idempotency_key = idempotency_key.strip() if idempotency_key else None
+    if clean_idempotency_key:
+        with _patient_idempotency_lock:
+            cached = _patient_idempotency_cache.get(clean_idempotency_key)
+            if cached:
+                return cached
+
     # 1. Validation: Consent (HU0001 - CA2)
     if not payload.consent_accepted:
         raise HTTPException(
@@ -46,7 +63,27 @@ def register_patient(payload: PatientRegistrationRequest):
 
     # 4. Forward to Identity Service
     headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
+    target_clinic_id = str(payload.clinic_id) if payload.clinic_id else None
+    target_clinic_name = payload.clinic_name or None
+
     with httpx.Client(timeout=10.0) as client:
+        # Pre-validación de código de invitación / QR si fue provisto
+        target_code_type = None
+        if payload.invitation_code and payload.invitation_code.strip():
+            clean_code = payload.invitation_code.strip().upper()
+            val_resp = client.get(
+                f"{settings.CLINIC_SERVICE_URL}/internal/invitations/validate/{clean_code}",
+                headers=headers,
+            )
+            if val_resp.status_code == 200:
+                val_data = val_resp.json()
+                target_clinic_id = str(val_data["clinic_id"])
+                target_clinic_name = val_data["clinic_name"]
+                target_code_type = val_data.get("code_type", "SHARED")
+            else:
+                detail = val_resp.json().get("detail", "Código de vinculación inválido o expirado.")
+                raise HTTPException(status_code=val_resp.status_code, detail=detail)
+
         resp = client.post(
             f"{settings.IDENTITY_SERVICE_URL}/internal/patients",
             headers=headers,
@@ -54,11 +91,14 @@ def register_patient(payload: PatientRegistrationRequest):
                 "email": payload.email,
                 "password": payload.password,
                 "full_name": payload.full_name,
+                "first_name": payload.first_name,
+                "last_name": payload.last_name,
                 "phone": payload.phone,
-                "clinic_id": str(payload.clinic_id) if payload.clinic_id else None,
-                "clinic_name": payload.clinic_name or None,
+                "clinic_id": target_clinic_id,
+                "clinic_name": target_clinic_name,
                 "consent_accepted": payload.consent_accepted,
                 "consent_version": payload.consent_version or "1.0",
+                "notes": f"LINK_METHOD:{target_code_type}" if target_code_type else None,
             },
         )
         if resp.status_code == 409:
@@ -72,7 +112,103 @@ def register_patient(payload: PatientRegistrationRequest):
             raise HTTPException(status_code=resp.status_code, detail=err)
 
         data = resp.json()
-        return {
+
+        # Si se usó código de invitación, canjearlo atómicamente para descontar cupo / uso
+        if payload.invitation_code and payload.invitation_code.strip():
+            clean_code = payload.invitation_code.strip().upper()
+            patient_id = data["patient"]["id"]
+            # Generar identificador de operación determinista y estable para reintentos idempotentes
+            stable_op_id = str(uuid.uuid5(uuid.NAMESPACE_OID, f"dentiscan:redeem:{patient_id}:{clean_code}"))
+
+            # Determinar si la clínica destino tiene derecho ilimitado por suscripción pagada confirmada
+            is_clinic_unlimited = False
+            if target_clinic_id:
+                try:
+                    c_resp = client.get(
+                        f"{settings.CLINIC_SERVICE_URL}/internal/clinics/{target_clinic_id}",
+                        headers=headers,
+                    )
+                    if c_resp.status_code == 200:
+                        prof_id = c_resp.json().get("professional_id")
+                        if prof_id:
+                            p_resp = client.get(
+                                f"{settings.IDENTITY_SERVICE_URL}/internal/professionals/{prof_id}",
+                                headers=headers,
+                            )
+                            if p_resp.status_code == 200:
+                                p_uid = p_resp.json().get("user_id")
+                                if p_uid:
+                                    s_resp = client.get(
+                                        f"{settings.SUBSCRIPTION_SERVICE_URL}/internal/subscriptions/by-user/{p_uid}",
+                                        headers=headers,
+                                    )
+                                    if s_resp.status_code == 200:
+                                        s_data = s_resp.json()
+                                        plan_d = s_data.get("plan") or {}
+                                        has_real_payment = s_data.get("has_real_payment", False)
+                                        is_simulated = s_data.get("is_simulated", False)
+                                        if (
+                                            s_data.get("status") == "ACTIVE"
+                                            and s_data.get("is_active") is True
+                                            and not s_data.get("is_trial")
+                                            and plan_d.get("price_cents", 0) > 0
+                                            and plan_d.get("code") in ("PRO_MONTHLY", "CLINIC_ANNUAL")
+                                            and has_real_payment is True
+                                            and not is_simulated
+                                        ):
+                                            is_clinic_unlimited = True
+                except Exception:
+                    is_clinic_unlimited = False
+
+            try:
+                client.post(
+                    f"{settings.CLINIC_SERVICE_URL}/internal/invitations/redeem",
+                    headers=headers,
+                    json={
+                        "code": clean_code,
+                        "patient_id": patient_id,
+                        "patient_name": payload.full_name.strip(),
+                        "operation_id": stable_op_id,
+                        "is_unlimited": is_clinic_unlimited,
+                    },
+                )
+            except Exception:
+                pass
+
+            # Despacho de Notificación Push para el Odontólogo
+            try:
+                if target_clinic_id:
+                    c_resp = client.get(
+                        f"{settings.CLINIC_SERVICE_URL}/internal/clinics/{target_clinic_id}",
+                        headers=headers,
+                    )
+                    if c_resp.status_code == 200:
+                        prof_id = c_resp.json().get("professional_id")
+                        if prof_id:
+                            p_resp = client.get(
+                                f"{settings.IDENTITY_SERVICE_URL}/internal/professionals/{prof_id}",
+                                headers=headers,
+                            )
+                            if p_resp.status_code == 200:
+                                dentist_uid = p_resp.json().get("user_id")
+                                if dentist_uid:
+                                    dispatch_push_notification(
+                                        recipient_user_id=str(dentist_uid),
+                                        event_type="PATIENT_LINKED",
+                                        title="DentiScan Pacientes",
+                                        body="Tienes un nuevo paciente vinculado.",
+                                        payload_data={
+                                            "route": "/patients",
+                                            "type": "PATIENT_LINKED",
+                                            "patient_id": str(patient_id),
+                                        },
+                                        client=client,
+                                        headers=headers,
+                                    )
+            except Exception:
+                pass
+
+        result = {
             "status": "success",
             "message": "Cuenta de paciente creada exitosamente.",
             "user_id": data["user"]["id"],
@@ -83,6 +219,10 @@ def register_patient(payload: PatientRegistrationRequest):
             "refresh_token": data["refresh_token"],
             "token_type": "bearer",
         }
+        if clean_idempotency_key:
+            with _patient_idempotency_lock:
+                _patient_idempotency_cache[clean_idempotency_key] = result
+        return result
 
 
 @router.post("/dentist", status_code=status.HTTP_201_CREATED)

@@ -1,0 +1,255 @@
+{
+  "modelo": "DentiScan — YOLO11-Caries",
+  "version_entrenamiento_oficial": "V26.1",
+  "evaluador_historico_referencia": "V27.7 (Congelada)",
+  "version_entrega": "VERSION_FINAL_A0_20261121",
+  "estado_entrega": "LISTO_PARA_INTEGRACION_DENTISCAN",
+  "fecha_preparacion": "2026-11-21T18:45:00-05:00",
+  "rutas": {
+    "origen_entrenamiento": "C:/Project/data set/ENTRENAMIETNO V2/ENVIO A PC/YOLO11-Caries/runs/entrenamiento_200ep/exp_caries_yolo11s_1024_definitivo_v25_1",
+    "destino_entrega": "C:/Project/data set/ENTRENAMIETNO V2/ENVIO A PC/ENTREGA A CHAT GPT/1.ENVIO PARA LA APLICACION/YOLO11-Caries/VERSION_FINAL_A0_20261121"
+  },
+  "checkpoint": {
+    "archivo": "modelo/best.pt",
+    "size_bytes": 19263194,
+    "sha256": "193e65bc076ccfd63f0cd4c5e990e57aabf0407f442ac4db472511ebae5d88af",
+    "mejor_epoca": 51,
+    "epocas_ejecutadas": 81,
+    "early_stopping_paciencia": 30,
+    "criterio_seleccion": "fitness_oficial_ultralytics"
+  },
+  "arquitectura": {
+    "base": "yolo11s",
+    "tarea": "detect",
+    "resolucion_nativa": 1024,
+    "single_cls": true,
+    "mapeo_clase": {
+      "id_interno": 0,
+      "etiqueta_checkpoint": "item",
+      "etiqueta_dataset": "caries",
+      "concepto_clinico": "posible_lesion_cariosa",
+      "etiqueta_contrato": "suspected_caries"
+    }
+  },
+  "metricas_validacion_epoca_51": {
+    "precision_b": 0.67702,
+    "recall_b": 0.55225,
+    "map50_b": 0.60309,
+    "map50_95_b": 0.33561,
+    "dataset_train_imagenes": 10537,
+    "dataset_val_imagenes": 1318
+  },
+  "dependencias_verificadas": {
+    "python": "3.12.3",
+    "ultralytics": "8.4.215",
+    "torch": "2.14.1+cu126",
+    "pillow": "13.0.0",
+    "numpy": "2.5.4",
+    "jsonschema": "4.26.0"
+  },
+  "puntos_operacion": {
+    "canonical": {
+      "confidence_threshold": 0.3,
+      "nms_iou_threshold": 0.45,
+      "descripcion": "Punto balanceado canónico (V26.1/V27.7)"
+    },
+    "screening": {
+      "confidence_threshold": 0.25,
+      "nms_iou_threshold": 0.5,
+      "descripcion": "Tamizaje general / screening"
+    },
+    "high_sensitivity": {
+      "confidence_threshold": 0.2,
+      "nms_iou_threshold": 0.5,
+      "descripcion": "Máxima sensibilidad para detección temprana"
+    },
+    "high_precision": {
+      "confidence_threshold": 0.45,
+      "nms_iou_threshold": 0.4,
+      "descripcion": "Máxima precisión / mínimos falsos positivos"
+    },
+    "custom": {
+      "confidence_threshold": null,
+      "nms_iou_threshold": null,
+      "descripcion": "Personalizado (ambos umbrales obligatorios)"
+    }
+  },
+  "resultados_pruebas": {
+    "total_pruebas_ejecutadas": 26,
+    "total_pruebas_superadas": 26,
+    "fallos": 0,
+    "estado": "ALL_TESTS_PASS",
+    "desglose": {
+      "test_adapter": "14/14 PASS (incluye validación geométrica, dtype numpy, mapeo canónico 16-bit unificado, equivalencia de canales RGB/BGR, política 16-bit pixel a pixel NumPy/PIL/PNG y bloqueo de sobreescritura silenciosa)",
+      "test_contrato": "7/7 PASS (incluye metasquemas, ejemplos sintéticos, salida en vivo, formatos FDI single/multi/null, validación exhaustiva de input.schema.json y sincronización estricta adaptador-esquema)",
+      "test_integridad": "5/5 PASS (incluye checkpoint original, copia modelo/best.pt, triple coincidencia criptográfica, fail-closed ante bytes corruptos y portabilidad en directorio temporal aislado)"
+    }
+  },
+  "limitaciones_cientificas_y_clinicas": {
+    "particion_test": "TEST_NO_DISPONIBLE",
+    "validacion_independiente": "PENDIENTE_VALIDACION_INDEPENDIENTE",
+    "supervision_odontologica_obligatoria": true,
+    "autorizacion_diagnostico_autonomo": false,
+    "aviso_clinico": "Supervisión obligatoria del odontólogo. No autorizado para diagnóstico clínico autónomo.",
+    "ambito_academico": "MODELO_OFICIAL_TESIS_DENTISCAN",
+    "trazabilidad_sujetos": "PACIENTE_ID_NO_TRAZABLE_ORIGEN",
+    "modalidad_entrenada": "Radiografías Panorámicas (Ortopantomografías)"
+  },
+  "inventario_archivos": {
+    "README_PRIMERO.md": {
+      "size_bytes": 8023,
+      "sha256": "264695c16e0aa573686b97c87bd0413673fe2e415a204fa892625693a1787eef",
+      "tamano_bytes": 8023
+    },
+    "adaptador/__init__.py": {
+      "size_bytes": 494,
+      "sha256": "7e42ce8f97fdd3020159f3806b6a44e5cb01bbb64f25a5807b0edffdfa8863fe",
+      "tamano_bytes": 494
+    },
+    "adaptador/caries_adapter.py": {
+      "size_bytes": 20959,
+      "sha256": "8ae4a2e717d493ac8779c8c6a8530be1ae94e5fba90911d4351f2038fdc59ebc",
+      "tamano_bytes": 20959
+    },
+    "configuracion/ejemplo_respuesta_con_detecciones.json": {
+      "size_bytes": 2713,
+      "sha256": "0f70367e02aa040372a85c252a51210dc3c17f18790659f5214b3fcfb2ec7ed3",
+      "tamano_bytes": 2713
+    },
+    "configuracion/ejemplo_respuesta_sin_detecciones.json": {
+      "size_bytes": 1897,
+      "sha256": "84c4cd8da7bff41b64d5974d8ee800dc8ddc3521dfeb0399b5ce90ae747c9cd3",
+      "tamano_bytes": 1897
+    },
+    "configuracion/input.schema.json": {
+      "size_bytes": 2873,
+      "sha256": "2feb2c2d21ff2b7900859b235e77f1c7a7a34a29eb556c2634e7b3ddc59b7165",
+      "tamano_bytes": 2873
+    },
+    "configuracion/model_config.json": {
+      "size_bytes": 2417,
+      "sha256": "ec319ef6a36edadc24ffca619cef5ad2f51e25876291e845d5b45200bead888d",
+      "tamano_bytes": 2417
+    },
+    "configuracion/output.schema.json": {
+      "size_bytes": 7622,
+      "sha256": "ee24bdf33c06207d3346b53b98906fb8c6942dd7a5e9b9de5d9f48a10db7b5e5",
+      "tamano_bytes": 7622
+    },
+    "configuracion/requirements.txt": {
+      "size_bytes": 326,
+      "sha256": "22d0596165e70b0c98062fd9187e681177cc4957d0a01ed176aac9d41a3ea24e",
+      "tamano_bytes": 326
+    },
+    "documentacion/CONSUMO_FLUTTER.md": {
+      "size_bytes": 5415,
+      "sha256": "b6262d1b3fd61853e18679ddc410666f8aa7b1b504a52fe222a28f3f21185a69",
+      "tamano_bytes": 5415
+    },
+    "documentacion/INTEGRACION_FASTAPI.md": {
+      "size_bytes": 6030,
+      "sha256": "3d06f32c0e83e603fde5f9a8edcdd627ce26870865601b374742778c23740ae5",
+      "tamano_bytes": 6030
+    },
+    "documentacion/LIMITACIONES_CLINICAS.md": {
+      "size_bytes": 4431,
+      "sha256": "c995d0656d4bd9573c05c0b132804a4fa22a4599f2ab79496564c8afc26e417e",
+      "tamano_bytes": 4431
+    },
+    "documentacion/PIPELINE_CINCO_MODELOS.md": {
+      "size_bytes": 5637,
+      "sha256": "e643a98f95e3f10878c0994af0301ab0d2120ff8bd5b1c45371a53fb5b068c84",
+      "tamano_bytes": 5637
+    },
+    "documentacion/PROCEDENCIA_MODELO.md": {
+      "size_bytes": 2754,
+      "sha256": "33444396d8fa14b55a7f78f2737dc974b9b00a141626611a60e80b5cffd8683d",
+      "tamano_bytes": 2754
+    },
+    "evidencias/BoxF1_curve.png": {
+      "size_bytes": 94435,
+      "sha256": "ac92d0da65f8418f59abdf98d0caf98b1756ed11e4ce2aa552d784b3043039b9",
+      "tamano_bytes": 94435
+    },
+    "evidencias/BoxPR_curve.png": {
+      "size_bytes": 90106,
+      "sha256": "d2053db8a493409a09fc39b2223f491c96e567d3606f30449a8b64221ebbdb64",
+      "tamano_bytes": 90106
+    },
+    "evidencias/BoxP_curve.png": {
+      "size_bytes": 90588,
+      "sha256": "13002b04a87eed74a336a984da7b3631920e2baec5351e7d3ed6349a84ed28e8",
+      "tamano_bytes": 90588
+    },
+    "evidencias/BoxR_curve.png": {
+      "size_bytes": 90600,
+      "sha256": "dcb239fd1baffa94b10f7499dfd2f1ea0b068f1c8f7641515cf283137fb6c5fa",
+      "tamano_bytes": 90600
+    },
+    "evidencias/INFORME_EVIDENCIA_CIENTIFICA.md": {
+      "size_bytes": 3964,
+      "sha256": "99b64a98af17fe0e34ff229033eea5218fe441c393fecc3374656d5a4f1689e7",
+      "tamano_bytes": 3964
+    },
+    "evidencias/METRICAS_VALIDACION.md": {
+      "size_bytes": 2834,
+      "sha256": "e7252ed57390a2c7d7c95cf8ac59a384ea168045fd03ada9d8b1bbeb809fe113",
+      "tamano_bytes": 2834
+    },
+    "evidencias/args.yaml": {
+      "size_bytes": 2129,
+      "sha256": "5ace6a3794ff11a1b55afccdf15a1baa37e2b8ee2b75df5218fe28282fde389a",
+      "tamano_bytes": 2129
+    },
+    "evidencias/confusion_matrix.png": {
+      "size_bytes": 91083,
+      "sha256": "ebad55fec64bb13f5880a2637281599c3fb642a92d59251e2ba0e911be832861",
+      "tamano_bytes": 91083
+    },
+    "evidencias/confusion_matrix_normalized.png": {
+      "size_bytes": 87377,
+      "sha256": "a50e49bb764a4c28b554e79bf8f774d92d7e53b372ef209663eb4d43de4c42b4",
+      "tamano_bytes": 87377
+    },
+    "evidencias/results.csv": {
+      "size_bytes": 10070,
+      "sha256": "b9295b435b1143a0256a107f306b76b14526fc8c31ad0c7216928aca2fa72ff1",
+      "tamano_bytes": 10070
+    },
+    "evidencias/results.png": {
+      "size_bytes": 259670,
+      "sha256": "8a96f80f6389a91d205323fc8f99150a2671eb6dcaf952517027246f40c0df62",
+      "tamano_bytes": 259670
+    },
+    "modelo/best.pt": {
+      "size_bytes": 19263194,
+      "sha256": "193e65bc076ccfd63f0cd4c5e990e57aabf0407f442ac4db472511ebae5d88af",
+      "tamano_bytes": 19263194
+    },
+    "pruebas/test_adapter.py": {
+      "size_bytes": 18273,
+      "sha256": "b60bd786c2e876c8ebed9dbf8656fe543c7c3eacedd9f15630729290d4406b93",
+      "tamano_bytes": 18273
+    },
+    "pruebas/test_contrato.py": {
+      "size_bytes": 11066,
+      "sha256": "bc4811184242e61d0b229e98ab7874c7f3065ea6d119e0013356cd2db085cb6b",
+      "tamano_bytes": 11066
+    },
+    "pruebas/test_integridad.py": {
+      "size_bytes": 4526,
+      "sha256": "7ba585454dea4b43e0ceab081323964293e422a3c061fcd2241b33d6c231ea1c",
+      "tamano_bytes": 4526
+    },
+    "scripts/verificar_integridad.py": {
+      "size_bytes": 4865,
+      "sha256": "bfbcd5aef0818fc6dde051e8524293216538b4ca16986ed62ebdb2cbb4f6ad01",
+      "tamano_bytes": 4865
+    }
+  },
+  "rol": "Modelo oficial de detección de posibles lesiones cariosas",
+  "version_entrenamiento": "V26.1",
+  "checkpoint_seleccionado": "best.pt, época 51",
+  "estado_seleccion": "MODELO_OFICIAL_DENTISCAN",
+  "estado_implementacion_actual": "PENDIENTE_INTEGRACION_CONJUNTA"
+}

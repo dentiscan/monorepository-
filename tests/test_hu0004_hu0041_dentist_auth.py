@@ -1,4 +1,4 @@
-"""Integration tests for HU0004 (Dentist Login) and HU0041 (Secure Logout).
+"""Integration tests for HU0004 (Dentist Login) and HU0041 (Secure Logout). (Migrated to QA Stack)
 
 HU0004 Acceptance Criteria:
 - CA1: Éxito — Odontólogo ingresa credenciales válidas y accede al panel clínico.
@@ -12,22 +12,32 @@ HU0041 Acceptance Criteria:
 - CA3: Remember Me / Tokens seguros — Cifrado y separación de credenciales.
 - CA4: Sesión expirada — Token vencido o alterado denegado con HTTP 401.
 """
+import os as _os, sys as _sys
+_REPO_ROOT = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+if _REPO_ROOT not in _sys.path:
+    _sys.path.insert(0, _REPO_ROOT)
+from tests.qa_env import build_forged_test_jwt, get_qa_test_password
 
+import os
 import json
 import uuid
 import pytest
 import httpx
 
-GATEWAY_BASE_URL = "http://localhost:8000"
+from tests.qa_safety_guard import verify_gateway_url, verify_environment_flag, clean_qa_user
+
+GATEWAY_BASE_URL = os.getenv("GATEWAY_TEST_URL", "http://localhost:8005")
+verify_environment_flag()
+verify_gateway_url(GATEWAY_BASE_URL)
 
 
 @pytest.fixture
 def unique_dentist_credentials():
     uid = uuid.uuid4().hex[:6]
     cop_num = f"{(hash(uid) % 80000) + 10000}"
-    return {
+    creds = {
         "email": f"dr.auth.{uid}@dentiscan.pe",
-        "password": "TestPassword2026!#",
+        "password": get_qa_test_password("QA_TEST_DENTIST_PASSWORD"),
         "first_name": "Valeria",
         "last_name": f"Perez {uid.capitalize()}",
         "cop_number": cop_num,
@@ -36,6 +46,10 @@ def unique_dentist_credentials():
         "clinic_latitude": -12.0865,
         "clinic_longitude": -77.0012,
     }
+    try:
+        yield creds
+    finally:
+        clean_qa_user(creds["email"])
 
 
 def register_dentist(client: httpx.Client, creds: dict) -> dict:
@@ -134,7 +148,7 @@ def test_hu0004_ca3_invalid_credentials_controlled_response(unique_dentist_crede
 
         bad_login = {
             "email": unique_dentist_credentials["email"],
-            "password": "WrongPassword999!",
+            "password": "invalid_probe_value_999",
         }
         res = client.post(f"{GATEWAY_BASE_URL}/api/v1/auth/login", json=bad_login)
         assert res.status_code == 401
@@ -183,7 +197,7 @@ def test_hu0041_ca1_ca2_logout_data_protection():
 def test_hu0041_ca4_expired_or_forged_token_rejection():
     """HU0041 CA4: Rechazo inmediato de token expirado o firma corrupta."""
     with httpx.Client(timeout=10.0) as client:
-        forged_token = "dummy_forged_header.dummy_forged_payload.dummy_invalid_signature"
+        forged_token = build_forged_test_jwt()
         res = client.get(
             f"{GATEWAY_BASE_URL}/api/v1/auth/me",
             headers={"Authorization": f"Bearer {forged_token}"},

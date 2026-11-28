@@ -1,0 +1,9 @@
+# Docker Compose Override for Development Builds
+# Use with: docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+services:
+  clinic-service:
+    build:
+      context: ./backend/clinic_service
+      dockerfile: Dockerfile
+    image: dentiscan-clinic:dev
+

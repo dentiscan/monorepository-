@@ -1,3 +1,4 @@
+// ignore_for_file: use_null_aware_elements
 import 'dart:convert';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -8,8 +9,15 @@ import '../../../../core/config/api_config.dart';
 class ChatThreadModel {
   final String id;
   final String clinicId;
+  final String? clinicName;
   final String patientId;
   final String patientName;
+  final String? dentistId;
+  final String? dentistName;
+  final String? recipientName;
+  final String? patientPhotoUrl;
+  final String? dentistPhotoUrl;
+  final String? recipientPhotoUrl;
   final String? lastMessage;
   final String? lastMessageAt;
   final int unreadCountDentist;
@@ -20,8 +28,15 @@ class ChatThreadModel {
   ChatThreadModel({
     required this.id,
     required this.clinicId,
+    this.clinicName,
     required this.patientId,
     required this.patientName,
+    this.dentistId,
+    this.dentistName,
+    this.recipientName,
+    this.patientPhotoUrl,
+    this.dentistPhotoUrl,
+    this.recipientPhotoUrl,
     this.lastMessage,
     this.lastMessageAt,
     this.unreadCountDentist = 0,
@@ -34,8 +49,15 @@ class ChatThreadModel {
     return ChatThreadModel(
       id: json['id']?.toString() ?? '',
       clinicId: json['clinic_id']?.toString() ?? '',
+      clinicName: json['clinic_name']?.toString(),
       patientId: json['patient_id']?.toString() ?? '',
       patientName: json['patient_name']?.toString() ?? 'Paciente',
+      dentistId: json['dentist_id']?.toString(),
+      dentistName: json['dentist_name']?.toString(),
+      recipientName: json['recipient_name']?.toString(),
+      patientPhotoUrl: json['patient_photo_url']?.toString(),
+      dentistPhotoUrl: json['dentist_photo_url']?.toString(),
+      recipientPhotoUrl: json['recipient_photo_url']?.toString(),
       lastMessage: json['last_message']?.toString(),
       lastMessageAt: json['last_message_at']?.toString(),
       unreadCountDentist: (json['unread_count_dentist'] as num?)?.toInt() ?? 0,
@@ -49,8 +71,15 @@ class ChatThreadModel {
     return {
       'id': id,
       'clinic_id': clinicId,
+      'clinic_name': clinicName,
       'patient_id': patientId,
       'patient_name': patientName,
+      'dentist_id': dentistId,
+      'dentist_name': dentistName,
+      'recipient_name': recipientName,
+      'patient_photo_url': patientPhotoUrl,
+      'dentist_photo_url': dentistPhotoUrl,
+      'recipient_photo_url': recipientPhotoUrl,
       'last_message': lastMessage,
       'last_message_at': lastMessageAt,
       'unread_count_dentist': unreadCountDentist,
@@ -99,8 +128,8 @@ class ChatMessageModel {
     return ChatMessageModel(
       id: json['id']?.toString() ?? '',
       threadId: json['thread_id']?.toString() ?? '',
-      senderUserId: json['sender_user_id']?.toString() ?? '',
-      senderRole: json['sender_role']?.toString() ?? 'DENTIST',
+      senderUserId: (json['sender_user_id'] ?? json['sender_id'])?.toString() ?? '',
+      senderRole: (json['sender_role'] ?? json['sender_type'])?.toString() ?? 'DENTIST',
       senderName: json['sender_name']?.toString() ?? 'Usuario',
       messageType: json['message_type']?.toString() ?? 'TEXT',
       content: json['content']?.toString() ?? '',
@@ -133,6 +162,8 @@ class ClinicalOrderModel {
   final String dentistId;
   final String orderNumber;
   final String concept;
+  final String? procedureName;
+  final String? modality;
   final String? description;
   final double amount;
   final String status;
@@ -147,6 +178,8 @@ class ClinicalOrderModel {
     required this.dentistId,
     required this.orderNumber,
     required this.concept,
+    this.procedureName,
+    this.modality,
     this.description,
     required this.amount,
     required this.status,
@@ -163,6 +196,8 @@ class ClinicalOrderModel {
       dentistId: json['dentist_id']?.toString() ?? '',
       orderNumber: json['order_number']?.toString() ?? '',
       concept: json['concept']?.toString() ?? '',
+      procedureName: json['procedure_name']?.toString() ?? 'Radiografía Panorámica',
+      modality: json['modality']?.toString() ?? 'Toma presencial en clínica',
       description: json['description']?.toString(),
       amount: (json['amount'] as num?)?.toDouble() ?? 0.0,
       status: json['status']?.toString() ?? 'PENDING',
@@ -180,12 +215,14 @@ class ClinicalOrderModel {
       'dentist_id': dentistId,
       'order_number': orderNumber,
       'concept': concept,
-      'description': description,
+      if (procedureName != null) 'procedure_name': procedureName,
+      if (modality != null) 'modality': modality,
+      if (description != null) 'description': description,
       'amount': amount,
       'status': status,
-      'paid_at': paidAt,
-      'payment_method': paymentMethod,
-      'created_at': createdAt,
+      if (paidAt != null) 'paid_at': paidAt,
+      if (paymentMethod != null) 'payment_method': paymentMethod,
+      if (createdAt != null) 'created_at': createdAt,
     };
   }
 }
@@ -225,7 +262,7 @@ class UserNotificationModel {
       recipientRole: json['recipient_role']?.toString() ?? 'DENTIST',
       notificationType: json['notification_type']?.toString() ?? 'SYSTEM',
       title: json['title']?.toString() ?? '',
-      body: json['body']?.toString() ?? '',
+      body: (json['body'] ?? json['message'])?.toString() ?? '',
       resourceType: json['resource_type']?.toString(),
       resourceId: json['resource_id']?.toString(),
       isRead: json['is_read'] == true,
@@ -270,8 +307,11 @@ class CommunicationRepository {
     ChatThreadModel(
       id: 'thread-001',
       clinicId: 'clinic-001',
+      clinicName: 'Clínica Dental DentiScan',
       patientId: 'pat-001',
       patientName: 'Carlos Benítez',
+      dentistName: 'Dr. Carlos Valdivia QA',
+      recipientName: 'Dr. Carlos Valdivia QA',
       lastMessage: 'Doctor, ya realicé el pago de la orden',
       lastMessageAt: '2026-10-24 16:30:00',
       unreadCountDentist: 1,
@@ -280,8 +320,11 @@ class CommunicationRepository {
     ChatThreadModel(
       id: 'thread-002',
       clinicId: 'clinic-001',
+      clinicName: 'Clínica Dental DentiScan',
       patientId: 'pat-002',
       patientName: 'Elena Rosales',
+      dentistName: 'Dr. Carlos Valdivia QA',
+      recipientName: 'Dr. Carlos Valdivia QA',
       lastMessage: 'Muchas gracias por la atención',
       lastMessageAt: '2026-10-24 14:10:00',
       unreadCountDentist: 0,
@@ -395,8 +438,11 @@ class CommunicationRepository {
       ChatThreadModel(
         id: 'thread-001',
         clinicId: 'clinic-001',
+        clinicName: 'Clínica Dental DentiScan',
         patientId: 'pat-001',
         patientName: 'Carlos Benítez',
+        dentistName: 'Dr. Carlos Valdivia QA',
+        recipientName: 'Dr. Carlos Valdivia QA',
         lastMessage: 'Doctor, ya realicé el pago de la orden',
         lastMessageAt: '2026-10-24 16:30:00',
         unreadCountDentist: 1,
@@ -405,8 +451,11 @@ class CommunicationRepository {
       ChatThreadModel(
         id: 'thread-002',
         clinicId: 'clinic-001',
+        clinicName: 'Clínica Dental DentiScan',
         patientId: 'pat-002',
         patientName: 'Elena Rosales',
+        dentistName: 'Dr. Carlos Valdivia QA',
+        recipientName: 'Dr. Carlos Valdivia QA',
         lastMessage: 'Muchas gracias por la atención',
         lastMessageAt: '2026-10-24 14:10:00',
         unreadCountDentist: 0,
@@ -545,8 +594,11 @@ class CommunicationRepository {
         orElse: () => ChatThreadModel(
           id: 'thread-new',
           clinicId: 'clinic-001',
+          clinicName: 'Clínica Dental DentiScan',
           patientId: patientId,
           patientName: 'Paciente',
+          dentistName: 'Dr. Carlos Valdivia QA',
+          recipientName: 'Dr. Carlos Valdivia QA',
         ),
       );
       final messages = _mockMessages[patientId] ?? [];
@@ -563,11 +615,38 @@ class CommunicationRepository {
     );
 
     if (response.statusCode == 200) {
-      final threadJson = response.data['thread'] as Map<String, dynamic>;
-      final msgList = response.data['messages'] as List<dynamic>? ?? [];
+      final data = response.data as Map<String, dynamic>;
+      final threadJson = Map<String, dynamic>.from(data['thread'] as Map<String, dynamic>);
+      if (data.containsKey('patient_name') && !threadJson.containsKey('patient_name')) {
+        threadJson['patient_name'] = data['patient_name'];
+      }
+      if (data.containsKey('dentist_name') && !threadJson.containsKey('dentist_name')) {
+        threadJson['dentist_name'] = data['dentist_name'];
+      }
+      if (data.containsKey('clinic_name') && !threadJson.containsKey('clinic_name')) {
+        threadJson['clinic_name'] = data['clinic_name'];
+      }
+      if (data.containsKey('recipient_name') && !threadJson.containsKey('recipient_name')) {
+        threadJson['recipient_name'] = data['recipient_name'];
+      }
+      if (data.containsKey('recipient_photo_url') && !threadJson.containsKey('recipient_photo_url')) {
+        threadJson['recipient_photo_url'] = data['recipient_photo_url'];
+      }
+      if (data.containsKey('patient_photo_url') && !threadJson.containsKey('patient_photo_url')) {
+        threadJson['patient_photo_url'] = data['patient_photo_url'];
+      }
+      if (data.containsKey('dentist_photo_url') && !threadJson.containsKey('dentist_photo_url')) {
+        threadJson['dentist_photo_url'] = data['dentist_photo_url'];
+      }
+      final msgList = data['messages'] as List<dynamic>? ?? [];
       return {
         'thread': ChatThreadModel.fromJson(threadJson),
         'messages': msgList.map((e) => ChatMessageModel.fromJson(e as Map<String, dynamic>)).toList(),
+        'patient_name': data['patient_name']?.toString(),
+        'dentist_name': data['dentist_name']?.toString(),
+        'clinic_name': data['clinic_name']?.toString(),
+        'recipient_name': data['recipient_name']?.toString(),
+        'recipient_photo_url': data['recipient_photo_url']?.toString(),
       };
     }
     throw Exception('Error al cargar chat con el paciente');
@@ -577,15 +656,16 @@ class CommunicationRepository {
     String patientId, {
     required String content,
     String messageType = 'TEXT',
+    String senderRole = 'DENTIST',
     Map<String, dynamic>? metadata,
   }) async {
     if (_isTest) {
       final newMsg = ChatMessageModel(
         id: 'msg-${DateTime.now().millisecondsSinceEpoch}',
         threadId: 'thread-001',
-        senderUserId: 'dentist-user-001',
-        senderRole: 'DENTIST',
-        senderName: 'Dr. Alejandro Morales',
+        senderUserId: senderRole == 'PATIENT' ? 'patient-user-001' : 'dentist-user-001',
+        senderRole: senderRole,
+        senderName: senderRole == 'PATIENT' ? 'Carlos Mendoza Prado' : 'Dr. Alejandro Morales',
         messageType: messageType,
         content: content,
         metadataJson: metadata,
@@ -604,7 +684,8 @@ class CommunicationRepository {
       data: {
         'content': content,
         'message_type': messageType,
-        'metadata_json': metadata,
+        'sender_role': senderRole,
+        'metadata_json': metadata != null ? jsonEncode(metadata) : null,
       },
       options: Options(headers: {'Authorization': 'Bearer $token'}),
     );
@@ -613,6 +694,41 @@ class CommunicationRepository {
       return ChatMessageModel.fromJson(response.data as Map<String, dynamic>);
     }
     throw Exception('Error al enviar mensaje');
+  }
+
+  Future<Map<String, dynamic>> uploadChatAttachment(
+    String patientId,
+    List<int> fileBytes,
+    String filename,
+  ) async {
+    if (_isTest) {
+      return {
+        'document_url': '/api/v1/media/documents/doc_test_$filename',
+        'filename': filename,
+        'size_bytes': fileBytes.length,
+        'mime': 'application/pdf',
+        'sha256': 'mock_sha256_${DateTime.now().millisecondsSinceEpoch}',
+      };
+    }
+
+    final token = await _getToken();
+    final formData = FormData.fromMap({
+      'file': MultipartFile.fromBytes(
+        fileBytes,
+        filename: filename,
+      ),
+    });
+
+    final response = await _dio.post(
+      ApiConfig.patientChatAttachments(patientId),
+      data: formData,
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+
+    if (response.statusCode == 201 || response.statusCode == 200) {
+      return response.data as Map<String, dynamic>;
+    }
+    throw Exception('Error al subir adjunto de chat');
   }
 
   Future<bool> markThreadAsRead(String threadId) async {
@@ -632,6 +748,7 @@ class CommunicationRepository {
     String patientId, {
     required String concept,
     required double amount,
+    String? patientName,
     String? description,
     bool sendToChat = true,
   }) async {
@@ -672,6 +789,7 @@ class CommunicationRepository {
     final response = await _dio.post(
       ApiConfig.patientOrders(patientId),
       data: {
+        'patient_name': patientName ?? 'Paciente',
         'concept': concept,
         'amount': amount,
         'description': description,
@@ -698,7 +816,8 @@ class CommunicationRepository {
     );
 
     if (response.statusCode == 200) {
-      final list = response.data['orders'] as List<dynamic>? ?? [];
+      final dynamic raw = response.data;
+      final List<dynamic> list = raw is List ? raw : (raw is Map ? (raw['orders'] as List<dynamic>? ?? []) : []);
       return list.map((e) => ClinicalOrderModel.fromJson(e as Map<String, dynamic>)).toList();
     }
     throw Exception('Error al obtener órdenes del paciente');
@@ -795,6 +914,110 @@ class CommunicationRepository {
       return ClinicalOrderModel.fromJson(response.data as Map<String, dynamic>);
     }
     throw Exception('Error al actualizar estado de la orden');
+  }
+
+  Future<ClinicalOrderModel> getClinicalOrder(String orderId) async {
+    if (_isTest) {
+      final order = _mockOrders.firstWhere(
+        (o) => o.id == orderId,
+        orElse: () => _mockOrders.isNotEmpty
+            ? _mockOrders.first
+            : ClinicalOrderModel(
+                id: orderId,
+                clinicId: 'mock-clinic',
+                patientId: 'mock-patient',
+                dentistId: 'mock-dentist',
+                orderNumber: 'ORD-2026-0001',
+                concept: 'Evaluación Inicial Completa',
+                procedureName: 'Radiografía Panorámica',
+                modality: 'Toma presencial en clínica',
+                amount: 60.0,
+                status: 'PENDIENTE',
+              ),
+      );
+      return order;
+    }
+
+    final token = await _getToken();
+    final response = await _dio.get(
+      ApiConfig.order(orderId),
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+
+    if (response.statusCode == 200) {
+      return ClinicalOrderModel.fromJson(response.data as Map<String, dynamic>);
+    }
+    throw Exception('Error al obtener orden clínica');
+  }
+
+  Future<Map<String, dynamic>> payAndScheduleOrder(
+    String orderId, {
+    required String appointmentDate,
+    required String startTime,
+    String? endTime,
+    String paymentMethod = 'YAPE',
+    String? yapePhone,
+    String? yapeApprovalCode,
+    String? cardLastFour,
+    String? cardBrand,
+    String? notes,
+  }) async {
+    if (_isTest) {
+      final idx = _mockOrders.indexWhere((o) => o.id == orderId);
+      if (idx >= 0) {
+        final current = _mockOrders[idx];
+        _mockOrders[idx] = ClinicalOrderModel(
+          id: current.id,
+          clinicId: current.clinicId,
+          patientId: current.patientId,
+          dentistId: current.dentistId,
+          orderNumber: current.orderNumber,
+          concept: current.concept,
+          description: current.description,
+          amount: current.amount,
+          status: 'PAGADA',
+          paidAt: DateTime.now().toIso8601String(),
+        );
+      }
+      return {
+        'success': true,
+        'order_id': orderId,
+        'order_number': 'ORD-2026-0001',
+        'appointment_id': 'mock-appt-1',
+        'appointment_date': appointmentDate,
+        'start_time': startTime,
+        'end_time': endTime ?? '11:00',
+        'amount': 60.0,
+        'currency': 'PEN',
+        'payment_id': 'mock-pay-1',
+        'receipt_number': 'REC-2026-00001',
+        'status': 'CONFIRMED',
+      };
+    }
+
+    final token = await _getToken();
+    final body = <String, dynamic>{
+      'appointment_date': appointmentDate,
+      'start_time': startTime,
+      if (endTime != null) 'end_time': endTime,
+      'payment_method': paymentMethod,
+      if (yapePhone != null) 'yape_phone': yapePhone,
+      if (yapeApprovalCode != null) 'yape_approval_code': yapeApprovalCode,
+      if (cardLastFour != null) 'card_last_four': cardLastFour,
+      if (cardBrand != null) 'card_brand': cardBrand,
+      if (notes != null) 'notes': notes,
+    };
+
+    final response = await _dio.post(
+      ApiConfig.orderPayAndSchedule(orderId),
+      data: body,
+      options: Options(headers: {'Authorization': 'Bearer $token'}),
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      return Map<String, dynamic>.from(response.data as Map);
+    }
+    throw Exception('Error al procesar pago y agendamiento');
   }
 
   Future<Map<String, dynamic>> getNotifications({bool unreadOnly = false}) async {
