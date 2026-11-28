@@ -134,6 +134,8 @@ deploy/aws/state/
 *.p12
 *.jks
 *.keystore
+*.dpapi
+*.enc
 *.dcm
 *.dicom
 *.nii

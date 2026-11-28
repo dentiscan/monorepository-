@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/config/api_config.dart';
 import '../../../../core/errors/app_error_handler.dart';
+import '../../../../core/network/media_headers.dart';
 import '../../data/intraoral_repository.dart';
 import 'p006_intraoral_evaluation_results_screen.dart';
 
@@ -238,7 +239,8 @@ class _O033IntraoralEvaluationScreenState extends State<O033IntraoralEvaluationS
             children: [
               if (imageUrl.isNotEmpty)
                 Image.network(
-                  imageUrl,
+                  ApiConfig.fullMediaUrl(imageUrl),
+                  headers: buildMediaAuthHeaders(ApiConfig.fullMediaUrl(imageUrl)),
                   fit: BoxFit.contain,
                   errorBuilder: (context, error, stackTrace) => _buildPlaceholderPhoto(),
                 )

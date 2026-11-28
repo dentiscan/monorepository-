@@ -536,6 +536,42 @@ def get_research_5ia_capability(
     }
 
 
+def _verify_radiograph_caller_access(
+    radiograph_id: str,
+    token_payload: dict,
+    client: httpx.Client,
+    headers: dict,
+    rad_info: Optional[dict] = None,
+) -> dict:
+    """Valida que el llamante (paciente dueño o profesional de la misma clínica) tenga acceso a la radiografía."""
+    if rad_info is None:
+        rad_resp = client.get(
+            f"{settings.CLINIC_SERVICE_URL}/internal/radiographs/{radiograph_id}",
+            headers=headers,
+        )
+        if rad_resp.status_code != 200:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Radiografía no encontrada.")
+        rad_info = rad_resp.json()
+
+    patient_id = str(rad_info.get("patient_id") or "")
+    caller_role = (token_payload.get("role") or "DENTIST").upper()
+    caller_user_id = token_payload.get("sub")
+    if caller_role == "PATIENT":
+        pat_resp = client.get(
+            f"{settings.IDENTITY_SERVICE_URL}/internal/patients/by-user/{caller_user_id}",
+            headers=headers,
+        )
+        if pat_resp.status_code != 200 or str(pat_resp.json().get("id") or "") != patient_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="No autorizado para acceder a esta radiografía.",
+            )
+    else:
+        clinic_id, _ = _get_dentist_clinic_id(token_payload, client, headers)
+        _verify_patient_clinic_access(patient_id, clinic_id, client, headers)
+    return rad_info
+
+
 @router.get("/radiographs/{radiograph_id}")
 def get_radiograph_by_id_endpoint(
     radiograph_id: str,
@@ -544,19 +580,13 @@ def get_radiograph_by_id_endpoint(
     """Consulta los metadatos completos y la URL de imagen de una radiografía específica."""
     headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
     with httpx.Client(timeout=5.0) as client:
-        rad_resp = client.get(
-            f"{settings.CLINIC_SERVICE_URL}/internal/radiographs/{radiograph_id}",
-            headers=headers,
-        )
-        if rad_resp.status_code == 200:
-            rad_info = rad_resp.json()
-            d_info = _resolve_dentist_display_info(rad_info.get("dentist_id"), client, headers)
-            rad_info["dentist_name"] = d_info["dentist_name"]
-            rad_info["professional_name"] = d_info["professional_name"]
-            rad_info["cop_number"] = d_info["cop_number"]
-            rad_info["specialty"] = d_info["specialty"]
-            return rad_info
-    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Radiografía no encontrada.")
+        rad_info = _verify_radiograph_caller_access(radiograph_id, token_payload, client, headers)
+        d_info = _resolve_dentist_display_info(rad_info.get("dentist_id"), client, headers)
+        rad_info["dentist_name"] = d_info["dentist_name"]
+        rad_info["professional_name"] = d_info["professional_name"]
+        rad_info["cop_number"] = d_info["cop_number"]
+        rad_info["specialty"] = d_info["specialty"]
+        return rad_info
 
 
 
@@ -1549,80 +1579,62 @@ def get_radiograph_analysis_endpoint(
         except Exception:
             pass
 
-    # 3. Si se localizó el análisis, enriquecerlo con image_url y revisiones clínicas
+    # 3. Si se localizó el análisis, validar autorización y enriquecer con image_url y revisiones clínicas
     if analysis_data is not None:
         analysis_data["radiograph_id"] = target_rad_id
-        # Inyectar image_url desde clinic_service si no está presente
-        if not analysis_data.get("image_url"):
-            headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
+        headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
+        with httpx.Client(timeout=5.0) as client:
+            rad_info = _verify_radiograph_caller_access(target_rad_id, token_payload, client, headers)
+            if not analysis_data.get("image_url"):
+                analysis_data["image_url"] = rad_info.get("image_url")
+            if not analysis_data.get("patient_id"):
+                analysis_data["patient_id"] = rad_info.get("patient_id")
+
+            # Inyectar hallazgos revisados y manuales si existe el archivo de review
             try:
-                with httpx.Client(timeout=5.0) as client:
-                    rad_resp = client.get(
-                        f"{settings.CLINIC_SERVICE_URL}/internal/radiographs/{target_rad_id}",
-                        headers=headers,
-                    )
-                    if rad_resp.status_code == 200:
-                        rad_info = rad_resp.json()
-                        analysis_data["image_url"] = rad_info.get("image_url")
-                        if not analysis_data.get("patient_id"):
-                            analysis_data["patient_id"] = rad_info.get("patient_id")
+                rev_data = storage.read_json("radiographs", f"{target_rad_id}_review.json")
+                if isinstance(rev_data, dict):
+                    analysis_data["reviewed_findings"] = rev_data.get("reviewed_findings", [])
+                    analysis_data["findings_review"] = rev_data.get("findings_review", [])
+                    analysis_data["manual_findings"] = rev_data.get("manual_findings", [])
+                    analysis_data["review_status"] = rev_data.get("status")
+                    if rev_data.get("review_id") or rev_data.get("id"):
+                        analysis_data["review_id"] = rev_data.get("review_id") or rev_data.get("id")
+                    if rev_data.get("dentist_id"):
+                        analysis_data["dentist_id"] = rev_data.get("dentist_id")
             except Exception:
                 pass
 
-        # Inyectar hallazgos revisados y manuales si existe el archivo de review
-        try:
-            rev_data = storage.read_json("radiographs", f"{target_rad_id}_review.json")
-            if isinstance(rev_data, dict):
-                analysis_data["reviewed_findings"] = rev_data.get("reviewed_findings", [])
-                analysis_data["findings_review"] = rev_data.get("findings_review", [])
-                analysis_data["manual_findings"] = rev_data.get("manual_findings", [])
-                analysis_data["review_status"] = rev_data.get("status")
-                if rev_data.get("review_id") or rev_data.get("id"):
-                    analysis_data["review_id"] = rev_data.get("review_id") or rev_data.get("id")
-                if rev_data.get("dentist_id"):
-                    analysis_data["dentist_id"] = rev_data.get("dentist_id")
-        except Exception:
-            pass
-
-        # Inyectar información del odontólogo responsable
-        headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
-        d_id = analysis_data.get("dentist_id") or analysis_data.get("odontologist_id")
-        try:
-            with httpx.Client(timeout=3.0) as client:
+            # Inyectar información del odontólogo responsable
+            d_id = analysis_data.get("dentist_id") or analysis_data.get("odontologist_id")
+            try:
                 d_info = _resolve_dentist_display_info(d_id, client, headers)
                 analysis_data["dentist_name"] = d_info["dentist_name"]
                 analysis_data["professional_name"] = d_info["professional_name"]
                 analysis_data["cop_number"] = d_info["cop_number"]
                 analysis_data["specialty"] = d_info["specialty"]
-        except Exception:
-            analysis_data["dentist_name"] = "Dr. Carlos Valdivia QA"
-            analysis_data["professional_name"] = "Dr. Carlos Valdivia QA"
+            except Exception:
+                analysis_data["dentist_name"] = "Dr. Carlos Valdivia QA"
+                analysis_data["professional_name"] = "Dr. Carlos Valdivia QA"
 
         return analysis_data
 
-    # 4. Si no existe archivo físico de análisis, comprobar estado en clinic_service
+    # 4. Si no existe archivo físico de análisis, validar acceso y comprobar estado en clinic_service
     headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
     with httpx.Client(timeout=5.0) as client:
-        rad_resp = client.get(
-            f"{settings.CLINIC_SERVICE_URL}/internal/radiographs/{radiograph_id}",
-            headers=headers,
-        )
-        if rad_resp.status_code == 200:
-            rad_data = rad_resp.json()
-            if rad_data.get("ai_status") == "NO_AI_ANALYSIS":
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail="La radiografía aún no ha sido analizada con Inteligencia Artificial."
-                )
-            return {
-                "status": rad_data.get("ai_status", "PENDING"),
-                "radiograph_id": radiograph_id,
-                "image_url": rad_data.get("image_url"),
-                "patient_id": rad_data.get("patient_id"),
-                "message": "Análisis en procesamiento o no disponible."
-            }
-
-    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Análisis no encontrado.")
+        rad_data = _verify_radiograph_caller_access(radiograph_id, token_payload, client, headers)
+        if rad_data.get("ai_status") == "NO_AI_ANALYSIS":
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="La radiografía aún no ha sido analizada con Inteligencia Artificial."
+            )
+        return {
+            "status": rad_data.get("ai_status", "PENDING"),
+            "radiograph_id": radiograph_id,
+            "image_url": rad_data.get("image_url"),
+            "patient_id": rad_data.get("patient_id"),
+            "message": "Análisis en procesamiento o no disponible."
+        }
 
 
 def _run_ai_analysis_background(
@@ -1934,6 +1946,7 @@ def get_radiograph_job_status(
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Radiografía no encontrada.")
 
         rad_data = rad_resp.json()
+        _verify_patient_clinic_access(str(rad_data.get("patient_id") or ""), clinic_id, client, headers)
         ai_st = (rad_data.get("ai_status") or "NO_AI_ANALYSIS").upper()
 
         analysis_path = os.path.join(MEDIA_DIR, f"{radiograph_id}_analysis.json")
@@ -2212,6 +2225,8 @@ def get_radiograph_review_endpoint(
 ):
     """Consulta la validación y decisiones del odontólogo sobre la radiografía."""
     headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
+    with httpx.Client(timeout=5.0) as client:
+        _verify_radiograph_caller_access(radiograph_id, token_payload, client, headers)
     try:
         with httpx.Client(timeout=5.0) as client:
             rev_resp = client.get(

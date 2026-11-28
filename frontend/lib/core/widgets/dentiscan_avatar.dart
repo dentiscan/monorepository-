@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../config/api_config.dart';
 import '../constants/app_colors.dart';
+import '../network/media_headers.dart';
 
 class DentiScanAvatar extends StatelessWidget {
   final String? photoUrl;
@@ -64,6 +65,7 @@ class DentiScanAvatar extends StatelessWidget {
       final fullUrl = ApiConfig.fullMediaUrl(cleanPhoto);
       avatarContent = Image.network(
         fullUrl,
+        headers: buildMediaAuthHeaders(fullUrl),
         width: radius * 2,
         height: radius * 2,
         fit: BoxFit.cover,

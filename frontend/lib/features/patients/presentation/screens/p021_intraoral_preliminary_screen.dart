@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/config/api_config.dart';
+import '../../../../core/network/media_headers.dart';
 import '../../../../core/router/app_router.dart';
 import '../../data/intraoral_repository.dart';
 import 'p018_intraoral_detail_screen.dart';
@@ -1116,6 +1117,7 @@ class _P021IntraoralPreliminaryScreenState extends State<P021IntraoralPreliminar
         borderRadius: BorderRadius.circular(10),
         child: Image.network(
           fullUrl,
+          headers: buildMediaAuthHeaders(fullUrl),
           width: 58,
           height: 58,
           fit: BoxFit.contain,

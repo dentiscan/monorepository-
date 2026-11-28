@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/config/api_config.dart';
+import '../../../core/network/media_headers.dart';
 import '../../../core/storage/token_storage.dart';
 import '../../appointments/data/appointment_repository.dart';
 import '../../auth/presentation/controllers/auth_controller.dart';
@@ -559,6 +560,7 @@ class _O088DentistProfileScreenState extends ConsumerState<O088DentistProfileScr
                                               _savedProfilePhotoUrl!.isNotEmpty)
                                           ? Image.network(
                                               ApiConfig.fullMediaUrl(_savedProfilePhotoUrl!),
+                                              headers: buildMediaAuthHeaders(ApiConfig.fullMediaUrl(_savedProfilePhotoUrl!)),
                                               fit: BoxFit.cover,
                                               errorBuilder: (ctx, err, stack) =>
                                                   _buildInitialsAvatar(),

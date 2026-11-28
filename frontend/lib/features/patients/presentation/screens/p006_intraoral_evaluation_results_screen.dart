@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/config/api_config.dart';
+import '../../../../core/network/media_headers.dart';
 import '../../../../core/router/app_router.dart';
 import '../../data/intraoral_repository.dart';
 
@@ -339,6 +340,7 @@ class _P006IntraoralEvaluationResultsScreenState extends State<P006IntraoralEval
     } else if (imageUrl.isNotEmpty && !imageUrl.contains('mock')) {
       imageWidget = Image.network(
         fullUrl,
+        headers: buildMediaAuthHeaders(fullUrl),
         fit: BoxFit.contain,
         width: double.infinity,
         height: 380,

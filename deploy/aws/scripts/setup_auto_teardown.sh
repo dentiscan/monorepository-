@@ -54,6 +54,12 @@ AUTHORIZED_AWS_ACCOUNT_SHA256="${AUTHORIZED_AWS_ACCOUNT_SHA256:-2da2336d34934850
 SLEEP_IAM_SECONDS="${SLEEP_IAM_SECONDS:-10}"
 MAX_RECOVERY_ATTEMPTS="${MAX_RECOVERY_ATTEMPTS:-6}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if command -v cygpath >/dev/null 2>&1; then
+  STATE_FILE="$(cygpath -m "${STATE_FILE}")"
+  SCRIPT_DIR_NATIVE="$(cygpath -m "${SCRIPT_DIR}")"
+else
+  SCRIPT_DIR_NATIVE="${SCRIPT_DIR}"
+fi
 
 if [ "${AWS_PROFILE}" != "dentiscan" ] || [ "${AWS_REGION}" != "us-east-1" ]; then
   echo "BLOQUEADO: Perfil/region invalidos (${AWS_PROFILE}/${AWS_REGION})." >&2
@@ -274,7 +280,12 @@ sleep "${SLEEP_IAM_SECONDS}"
 # 3. Empaquetar, desplegar Lambda y configurar EventInvokeConfig (reintentos asincronos)
 TMP_ZIP="$(mktemp /tmp/dsv13_lambda_XXXXXX.zip)"
 trap 'rm -f "${TMP_ZIP}"' EXIT
-"${PY_CMD}" - "${SCRIPT_DIR}/teardown_lambda.py" "${TMP_ZIP}" <<'PY'
+if command -v cygpath >/dev/null 2>&1; then
+  TMP_ZIP_NATIVE="$(cygpath -m "${TMP_ZIP}")"
+else
+  TMP_ZIP_NATIVE="${TMP_ZIP}"
+fi
+"${PY_CMD}" - "${SCRIPT_DIR_NATIVE}/teardown_lambda.py" "${TMP_ZIP_NATIVE}" <<'PY'
 import sys, zipfile
 src, dst = sys.argv[1], sys.argv[2]
 with zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zf:
@@ -286,7 +297,7 @@ LAMBDA_ARN="$(aws_cli lambda create-function --profile "${AWS_PROFILE}" --region
   --runtime python3.12 \
   --role "${LAMBDA_ROLE_ARN}" \
   --handler teardown_lambda.lambda_handler \
-  --zip-file "fileb://${TMP_ZIP}" \
+  --zip-file "fileb://${TMP_ZIP_NATIVE}" \
   --timeout 300 \
   --memory-size 256 \
   --tags "Project=${PROJECT_TAG},ManagedBy=${MANAGED_BY},DeploymentId=${DEPLOYMENT_ID},ExpiresAt=${EXPIRES_AT_UTC}" \

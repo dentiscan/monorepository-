@@ -83,13 +83,16 @@ PY
 )"
 echo "==> Teardown acotado V12 | Cuenta=${MASKED_ACCT} | Region=${AWS_REGION}"
 
-ST_SG="" ; ST_KEY="" ; ST_ROLE="" ; ST_PROF="" ; ST_FN="" ; ST_LROLE="" ; ST_SCHED="" ; ST_SROLE="" ; ST_APP_LG="" ; ST_LAMBDA_LG="" ; ST_S3_CREATED="" ; ST_S3_TAGGED=""
+ST_SG="" ; ST_KEY="" ; ST_ROLE="" ; ST_PROF="" ; ST_FN="" ; ST_LROLE="" ; ST_SCHED="" ; ST_SROLE="" ; ST_APP_LG="" ; ST_LAMBDA_LG="" ; ST_S3_CREATED="" ; ST_S3_TAGGED="" ; ST_PUBLIC_IP=""
 if [ -n "${STATE_FILE}" ]; then
   if [ ! -f "${STATE_FILE}" ]; then
     echo "ERROR: State file no existe: ${STATE_FILE}" >&2
     exit 2
   fi
-  read -r ST_ACCT ST_REG ST_PROJ ST_MGR ST_DEP ST_BKT ST_SG ST_KEY ST_ROLE ST_PROF ST_FN ST_LROLE ST_SCHED ST_SROLE ST_APP_LG ST_LAMBDA_LG ST_S3_CREATED ST_S3_TAGGED < <(
+  if command -v cygpath >/dev/null 2>&1; then
+    STATE_FILE="$(cygpath -m "${STATE_FILE}")"
+  fi
+  read -r ST_ACCT ST_REG ST_PROJ ST_MGR ST_DEP ST_BKT ST_SG ST_KEY ST_ROLE ST_PROF ST_FN ST_LROLE ST_SCHED ST_SROLE ST_APP_LG ST_LAMBDA_LG ST_S3_CREATED ST_S3_TAGGED ST_PUBLIC_IP < <(
     "${PY_CMD}" - "${STATE_FILE}" <<'PY' | tr -d '\r'
 import json, sys
 d = json.load(open(sys.argv[1], encoding="utf-8"))
@@ -112,6 +115,7 @@ print(
     d.get("auto_teardown_lambda_log_group", ""),
     d.get("s3_created_by_this_run", ""),
     d.get("s3_tagged", ""),
+    d.get("public_ip", ""),
 )
 PY
   )
@@ -396,6 +400,19 @@ done
 if [ "${ERR_COUNT}" -gt 0 ] || [ -n "${BILLABLE_RESIDS}" ] || [ -n "${AUX_RESIDS}" ]; then
   echo "TEARDOWN_INCOMPLETO: errores=${ERR_COUNT} | facturables='${BILLABLE_RESIDS}' | auxiliares='${AUX_RESIDS}'" >&2
   exit 4
+fi
+if [ "${VERIFY_ONLY}" != "true" ] && [ -n "${ST_PUBLIC_IP:-}" ]; then
+  DUCK_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  if command -v cygpath >/dev/null 2>&1; then
+    DUCK_SCRIPT_DIR="$(cygpath -m "${DUCK_SCRIPT_DIR}")"
+  fi
+  if [ -f "C:/Project/DentiScan_Secure/duckdns_token.dpapi" ] || [ -n "${DUCKDNS_TOKEN:-}" ]; then
+    if "${PY_CMD}" "${DUCK_SCRIPT_DIR}/update_duckdns.py" --domain "dentiscan-peru.duckdns.org" --clear --expected-ip "${ST_PUBLIC_IP}"; then
+      echo "  [OK] Limpieza segura de DuckDNS verificada."
+    else
+      echo "  [WARN] No se pudo limpiar DuckDNS (sin bloqueo a retirada AWS)." >&2
+    fi
+  fi
 fi
 if [ "${VERIFY_ONLY}" != "true" ] && [ -n "${STATE_FILE}" ] && [ -f "${STATE_FILE}" ]; then
   "${PY_CMD}" - "${STATE_FILE}" <<'PY'

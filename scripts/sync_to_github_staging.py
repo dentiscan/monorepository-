@@ -158,6 +158,8 @@ EXCLUDED_SUFFIXES = (
     ".jks",
     ".keystore",
     ".kdbx",
+    ".dpapi",
+    ".enc",
     ".xlsx",
     ".xls",
     ".pyc",
@@ -196,7 +198,7 @@ EXTENDED_CREDENTIAL_PATTERNS = {
 FORBIDDEN_STAGING_EXTENSIONS = {
     ".pt", ".pth", ".onnx", ".safetensors", ".dcm", ".dicom", ".nii",
     ".zip", ".rar", ".apk", ".aab", ".pem", ".key", ".pfx", ".p12",
-    ".jks", ".keystore", ".kdbx", ".xlsx",
+    ".jks", ".keystore", ".kdbx", ".dpapi", ".enc", ".xlsx",
 }
 
 

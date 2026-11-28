@@ -68,6 +68,8 @@ FORBIDDEN_SUFFIXES = (
     ".jks",
     ".keystore",
     ".kdbx",
+    ".dpapi",
+    ".enc",
     ".xlsx",
     ".zip",
     ".rar",

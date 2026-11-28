@@ -29,10 +29,10 @@ app = FastAPI(
     description="API Gateway y Coordinador de Registro Odontológico para DentiScan (HU0002)",
 )
 
-# CORS configuration for Flutter Web and local development
+# CORS configuration: strict explicit origins in Cloud/HTTPS, permissive locally when unset
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.get_cors_allowed_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

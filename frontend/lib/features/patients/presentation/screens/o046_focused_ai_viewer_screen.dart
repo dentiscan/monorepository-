@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:frontend/core/config/api_config.dart';
+import 'package:frontend/core/network/media_headers.dart';
 import 'package:frontend/features/radiographs/presentation/screens/o032_ai_panoramic_viewer_screen.dart';
 import 'package:frontend/features/radiographs/utils/dental_spanish_nomenclature.dart';
 
@@ -304,6 +305,7 @@ class _O046FocusedAiViewerScreenState extends State<O046FocusedAiViewerScreen> w
 
     return Image.network(
       fullUrl,
+      headers: buildMediaAuthHeaders(fullUrl),
       fit: BoxFit.contain,
       errorBuilder: (ctx, error, stack) {
         return Container(

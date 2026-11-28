@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/config/api_config.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/errors/app_error_handler.dart';
+import '../../../../core/network/media_headers.dart';
 import '../../../account/data/account_repository.dart';
 import '../../../radiographs/data/radiograph_repository.dart';
 import '../../../radiographs/services/panoramic_radiograph_pdf_service.dart';
@@ -549,6 +550,7 @@ class _O035RadiographsReceptionScreenState extends State<O035RadiographsReceptio
                               Positioned.fill(
                                 child: Image.network(
                                   _fullImageUrl,
+                                  headers: buildMediaAuthHeaders(_fullImageUrl),
                                   fit: BoxFit.contain,
                                   loadingBuilder: (ctx, child, progress) {
                                     if (progress == null) return child;

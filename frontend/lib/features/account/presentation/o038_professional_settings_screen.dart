@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:frontend/core/config/api_config.dart';
 import 'package:frontend/core/constants/app_colors.dart';
+import 'package:frontend/core/network/media_headers.dart';
 import 'package:frontend/core/theme/theme_provider.dart';
 import 'package:frontend/core/widgets/dentist_bottom_nav_bar.dart';
 import 'package:frontend/core/storage/token_storage.dart';
@@ -468,6 +469,7 @@ class _O038ProfessionalSettingsScreenState
                               child: (photoUrl != null && photoUrl.toString().isNotEmpty)
                                   ? Image.network(
                                       ApiConfig.fullMediaUrl(photoUrl.toString()),
+                                      headers: buildMediaAuthHeaders(ApiConfig.fullMediaUrl(photoUrl.toString())),
                                       fit: BoxFit.cover,
                                       errorBuilder: (context, error, stackTrace) =>
                                           _buildInitialsContainer(doctorName),

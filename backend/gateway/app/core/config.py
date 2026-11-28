@@ -49,6 +49,10 @@ class Settings(BaseSettings):
     MERCADOPAGO_ACCESS_TOKEN: str = ""
     MERCADOPAGO_WEBHOOK_SECRET: str = ""
 
+    # Cloud HTTPS Public URL & CORS Origin Governance
+    PUBLIC_BASE_URL: str = ""
+    CORS_ALLOWED_ORIGINS: str = ""
+
     # Storage Backend (Local filesystem or Private AWS S3 via IAM Role)
     STORAGE_BACKEND: str = "local"
     STORAGE_LOCAL_ROOT: str = ""
@@ -98,6 +102,22 @@ class Settings(BaseSettings):
         explícitamente DENTISCAN_EXPERIMENTAL_5IA_QA_ENABLED=true y el entorno QA explícito es válido.
         """
         return bool(self.get_experimental_5ia_guard_status()["allowed_in_env"])
+
+    def get_cors_allowed_origins(self) -> list[str]:
+        """
+        Retorna los origenes CORS permitidos:
+        - En cloud/produccion restringe explicitamente a CORS_ALLOWED_ORIGINS (o PUBLIC_BASE_URL).
+        - En desarrollo local sin configuracion explicita conserva compatibilidad '*'.
+        """
+        raw = (self.CORS_ALLOWED_ORIGINS or "").strip()
+        if raw:
+            origins = [item.strip().rstrip("/") for item in raw.split(",") if item.strip()]
+            if origins:
+                return origins
+        pub = (self.PUBLIC_BASE_URL or "").strip().rstrip("/")
+        if pub:
+            return [pub]
+        return ["*"]
 
     def _allowed_cloud_research_emails(self) -> frozenset[str]:
         return frozenset(

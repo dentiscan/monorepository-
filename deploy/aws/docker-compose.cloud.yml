@@ -219,6 +219,8 @@ services:
       CLOUD_RESEARCH_ALLOWED_USER_EMAILS: ${CLOUD_RESEARCH_ALLOWED_USER_EMAILS:-}
       CLOUD_RESEARCH_ALLOWED_CLINIC_IDS: ${CLOUD_RESEARCH_ALLOWED_CLINIC_IDS:-}
       CLOUD_RESEARCH_REQUIRE_NON_TEST_DATA: ${CLOUD_RESEARCH_REQUIRE_NON_TEST_DATA:-true}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://dentiscan-peru.duckdns.org}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://dentiscan-peru.duckdns.org}
       STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
       STORAGE_LOCAL_ROOT: /app/media
       S3_BUCKET: ${S3_BUCKET:-}
@@ -266,8 +268,8 @@ services:
       - "${CLOUD_HTTP_BIND:-0.0.0.0:8080}:80"
       - "${CLOUD_HTTPS_BIND:-0.0.0.0:8443}:443"
     environment:
-      DENTISCAN_SITE_ADDRESS: ${DENTISCAN_SITE_ADDRESS:-http://:80}
-      ACME_EMAIL: ${ACME_EMAIL:-admin@example.invalid}
+      DENTISCAN_SITE_ADDRESS: ${DENTISCAN_SITE_ADDRESS:-https://dentiscan-peru.duckdns.org}
+      ACME_EMAIL: ${ACME_EMAIL:-ccbrucea@hotmail.com}
       CADDY_ACME_CA: ${CADDY_ACME_CA:-https://acme-staging-v02.api.letsencrypt.org/directory}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro

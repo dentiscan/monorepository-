@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 import stat
 import subprocess
 import sys
@@ -335,9 +336,30 @@ exit 0
             CONFIRM_AWS_TEARDOWN="YES_DELETE_DENTISCAN_DEMO_ONLY",
         )
 
+        if os.name == "nt":
+            bash_bin = next(
+                (
+                    c
+                    for c in (
+                        os.environ.get("GIT_BASH_BIN", ""),
+                        r"C:\Program Files\Git\bin\bash.exe",
+                        r"C:\Program Files\Git\usr\bin\bash.exe",
+                        r"C:\Program Files (x86)\Git\bin\bash.exe",
+                    )
+                    if c and Path(c).is_file()
+                ),
+                shutil.which("bash") or "bash",
+            )
+            if Path(bash_bin).is_file():
+                git_usr_bin = str(Path(bash_bin).parent.parent / "usr" / "bin")
+                git_bin = str(Path(bash_bin).parent.parent / "bin")
+                env["PATH"] = os.pathsep.join([p for p in (git_usr_bin, git_bin, env.get("PATH", "")) if p])
+        else:
+            bash_bin = shutil.which("bash") or "bash"
+
         # 1) --verify-only con LambdaRole residual pendiente -> DEBE fallar (rc=4) e informar costo USD 0.00!
         p1 = subprocess.run(
-            ["bash", str(SCRIPTS_DIR / "teardown_ec2_demo.sh"), "--deployment-id", "dsv14-sim", "--verify-only"],
+            [bash_bin, str(SCRIPTS_DIR / "teardown_ec2_demo.sh"), "--deployment-id", "dsv14-sim", "--verify-only"],
             env=env,
             capture_output=True,
             text=True,
@@ -350,7 +372,7 @@ exit 0
 
         # 2) Teardown administrativo final con --deployment-id -> limpia LambdaRole y verifica 0 residuos!
         p2 = subprocess.run(
-            ["bash", str(SCRIPTS_DIR / "teardown_ec2_demo.sh"), "--deployment-id", "dsv14-sim"],
+            [bash_bin, str(SCRIPTS_DIR / "teardown_ec2_demo.sh"), "--deployment-id", "dsv14-sim"],
             env=env,
             capture_output=True,
             text=True,
@@ -363,7 +385,7 @@ exit 0
 
         # 3) --verify-only posterior -> 0 residuos totales!
         p3 = subprocess.run(
-            ["bash", str(SCRIPTS_DIR / "teardown_ec2_demo.sh"), "--deployment-id", "dsv14-sim", "--verify-only"],
+            [bash_bin, str(SCRIPTS_DIR / "teardown_ec2_demo.sh"), "--deployment-id", "dsv14-sim", "--verify-only"],
             env=env,
             capture_output=True,
             text=True,

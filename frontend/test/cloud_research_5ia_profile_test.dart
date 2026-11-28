@@ -9,6 +9,16 @@ void main() {
       ApiConfig.isCloudResearch5iaOptInAllowedForConfig(
         flagEnabled: true,
         profile: 'cloud-demo-5ia',
+        url: 'https://dentiscan-peru.duckdns.org',
+        envName: 'production',
+      ),
+      isTrue,
+    );
+
+    expect(
+      ApiConfig.isCloudResearch5iaOptInAllowedForConfig(
+        flagEnabled: true,
+        profile: 'cloud-demo-5ia',
         url: 'https://dentiscan-demo.duckdns.org',
         envName: 'production',
       ),

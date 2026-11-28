@@ -120,15 +120,16 @@ def check_patient_identity_ownership(db: Session, target_patient_id: Any, actor_
         return True
 
     try:
-        from sqlalchemy import text as sa_text
-        match = db.execute(
-            sa_text(
-                "SELECT 1 FROM identity_schema.patient_profiles "
-                "WHERE (id = :t_id AND user_id = :a_id) OR (id = :a_id AND user_id = :t_id)"
-            ),
-            {"t_id": t_uuid, "a_id": a_uuid}
-        ).scalar()
-        return bool(match)
+        with db.begin_nested():
+            from sqlalchemy import text as sa_text
+            match = db.execute(
+                sa_text(
+                    "SELECT 1 FROM identity_schema.patient_profiles "
+                    "WHERE (id = :t_id AND user_id = :a_id) OR (id = :a_id AND user_id = :t_id)"
+                ),
+                {"t_id": t_uuid, "a_id": a_uuid}
+            ).scalar()
+            return bool(match)
     except Exception:
         return False
 
@@ -147,22 +148,23 @@ def get_linked_patient_ids(db: Session, identifier: Any) -> List[uuid.UUID]:
         return []
     ids = {u}
     try:
-        from sqlalchemy import text as sa_text
-        rows = db.execute(
-            sa_text("SELECT id, user_id FROM identity_schema.patient_profiles WHERE id = :i OR user_id = :i"),
-            {"i": u}
-        ).fetchall()
-        for r in rows:
-            if r[0]:
-                try:
-                    ids.add(uuid.UUID(str(r[0])))
-                except Exception:
-                    pass
-            if r[1]:
-                try:
-                    ids.add(uuid.UUID(str(r[1])))
-                except Exception:
-                    pass
+        with db.begin_nested():
+            from sqlalchemy import text as sa_text
+            rows = db.execute(
+                sa_text("SELECT id, user_id FROM identity_schema.patient_profiles WHERE id = :i OR user_id = :i"),
+                {"i": u}
+            ).fetchall()
+            for r in rows:
+                if r[0]:
+                    try:
+                        ids.add(uuid.UUID(str(r[0])))
+                    except Exception:
+                        pass
+                if r[1]:
+                    try:
+                        ids.add(uuid.UUID(str(r[1])))
+                    except Exception:
+                        pass
     except Exception:
         pass
     return list(ids)
@@ -1304,16 +1306,17 @@ def pay_installment(
         # Si el usuario existe en identidad pero está inactivo/revocado, se deniega acceso.
         # Si proviene de Gateway, los claims firmados certifican la pertenencia vigente.
         try:
-            from sqlalchemy import text as sa_text
-            staff_user = db.execute(
-                sa_text("SELECT id, status FROM identity_schema.users WHERE id = :uid"),
-                {"uid": x_staff_user_id}
-            ).fetchone()
-            if staff_user and str(staff_user[1]).upper() != "ACTIVE":
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="El usuario de personal se encuentra inactivo o revocado.",
-                )
+            with db.begin_nested():
+                from sqlalchemy import text as sa_text
+                staff_user = db.execute(
+                    sa_text("SELECT id, status FROM identity_schema.users WHERE id = :uid"),
+                    {"uid": x_staff_user_id}
+                ).fetchone()
+                if staff_user and str(staff_user[1]).upper() != "ACTIVE":
+                    raise HTTPException(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        detail="El usuario de personal se encuentra inactivo o revocado.",
+                    )
         except HTTPException:
             raise
         except Exception:

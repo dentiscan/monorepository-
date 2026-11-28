@@ -109,6 +109,10 @@ from app.schemas.clinic import (
     RemindPaymentRequest,
 )
 import hashlib
+import os
+from types import SimpleNamespace
+import httpx
+from app.core.config import settings
 
 router = APIRouter(prefix="/internal", tags=["Internal Clinic"], dependencies=[Depends(verify_internal_token)])
 
@@ -2914,14 +2918,15 @@ def enrich_appointments_clinical_tags(
     # 1. Resolver equivalencias de IDs de pacientes en identity_schema
     id_to_canonical = {}
     try:
-        prof_rows = db.execute(
-            text("SELECT id, user_id FROM identity_schema.patient_profiles WHERE clinic_id = :cid"),
-            {"cid": clinic_id}
-        ).fetchall()
-        for pr in prof_rows:
-            id_to_canonical[pr.id] = pr.id
-            if pr.user_id:
-                id_to_canonical[pr.user_id] = pr.id
+        with db.begin_nested():
+            prof_rows = db.execute(
+                text("SELECT id, user_id FROM identity_schema.patient_profiles WHERE clinic_id = :cid"),
+                {"cid": clinic_id}
+            ).fetchall()
+            for pr in prof_rows:
+                id_to_canonical[pr.id] = pr.id
+                if pr.user_id:
+                    id_to_canonical[pr.user_id] = pr.id
     except Exception:
         pass
 
@@ -4439,8 +4444,13 @@ def sync_historical_clinic_notifications(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Clínica no encontrada.")
     prof_id = clinic.professional_id or clinic_id
 
-    # 0. Mapear nombres de pacientes
-    name_rows = db.execute(text("SELECT id, first_name, last_name FROM identity_schema.patient_profiles")).fetchall()
+    # 0. Mapear nombres de pacientes (con savepoint si identity_schema esta aislado)
+    name_rows = []
+    try:
+        with db.begin_nested():
+            name_rows = db.execute(text("SELECT id, first_name, last_name FROM identity_schema.patient_profiles")).fetchall()
+    except Exception:
+        name_rows = []
     name_map = {}
     for r in name_rows:
         fn = r[1] or ""
@@ -5060,20 +5070,21 @@ def get_clinic_patients_summary_internal(
     id_to_canonical = {}
     canonical_profiles = {}
     try:
-        prof_rows = db.execute(
-            text("SELECT id, user_id, full_name, priority FROM identity_schema.patient_profiles WHERE clinic_id = :cid"),
-            {"cid": clinic_id}
-        ).fetchall()
-        for pr in prof_rows:
-            can_id = pr.id
-            id_to_canonical[pr.id] = can_id
-            if pr.user_id:
-                id_to_canonical[pr.user_id] = can_id
-            canonical_profiles[can_id] = {
-                "user_id": pr.user_id,
-                "full_name": pr.full_name,
-                "priority": pr.priority,
-            }
+        with db.begin_nested():
+            prof_rows = db.execute(
+                text("SELECT id, user_id, full_name, priority FROM identity_schema.patient_profiles WHERE clinic_id = :cid"),
+                {"cid": clinic_id}
+            ).fetchall()
+            for pr in prof_rows:
+                can_id = pr.id
+                id_to_canonical[pr.id] = can_id
+                if pr.user_id:
+                    id_to_canonical[pr.user_id] = can_id
+                canonical_profiles[can_id] = {
+                    "user_id": pr.user_id,
+                    "full_name": pr.full_name,
+                    "priority": pr.priority,
+                }
     except Exception:
         pass
 
@@ -5339,24 +5350,25 @@ def get_clinic_financial_operations(
     patient_map = {}
     id_to_canonical = {}
     try:
-        rows = db.execute(
-            text("SELECT id, user_id, full_name, phone FROM identity_schema.patient_profiles WHERE clinic_id = :cid"),
-            {"cid": clinic_id}
-        ).fetchall()
-        for r in rows:
-            can_id = str(r.id)
-            info = {
-                "id": can_id,
-                "name": r.full_name,
-                "phone": r.phone,
-                "user_id": str(r.user_id) if r.user_id else None,
-            }
-            patient_map[can_id] = info
-            id_to_canonical[can_id] = can_id
-            if r.user_id:
-                uid = str(r.user_id)
-                patient_map[uid] = info
-                id_to_canonical[uid] = can_id
+        with db.begin_nested():
+            rows = db.execute(
+                text("SELECT id, user_id, full_name, phone FROM identity_schema.patient_profiles WHERE clinic_id = :cid"),
+                {"cid": clinic_id}
+            ).fetchall()
+            for r in rows:
+                can_id = str(r.id)
+                info = {
+                    "id": can_id,
+                    "name": r.full_name,
+                    "phone": r.phone,
+                    "user_id": str(r.user_id) if r.user_id else None,
+                }
+                patient_map[can_id] = info
+                id_to_canonical[can_id] = can_id
+                if r.user_id:
+                    uid = str(r.user_id)
+                    patient_map[uid] = info
+                    id_to_canonical[uid] = can_id
     except Exception:
         pass
 
@@ -5699,17 +5711,18 @@ def get_patient_financial_profile(
     all_pids = [patient_id]
 
     try:
-        row = db.execute(
-            text("SELECT id, user_id, full_name, phone FROM identity_schema.patient_profiles WHERE id = :pid OR user_id = :pid"),
-            {"pid": patient_id}
-        ).fetchone()
-        if row:
-            can_id = str(row.id)
-            pat_name = row.full_name
-            phone = row.phone
-            all_pids = [row.id]
-            if row.user_id:
-                all_pids.append(row.user_id)
+        with db.begin_nested():
+            row = db.execute(
+                text("SELECT id, user_id, full_name, phone FROM identity_schema.patient_profiles WHERE id = :pid OR user_id = :pid"),
+                {"pid": patient_id}
+            ).fetchone()
+            if row:
+                can_id = str(row.id)
+                pat_name = row.full_name
+                phone = row.phone
+                all_pids = [row.id]
+                if row.user_id:
+                    all_pids.append(row.user_id)
     except Exception:
         pass
 
@@ -5970,14 +5983,15 @@ def remind_payment(
     pat_name = "Paciente"
     recipient_user_id = patient_id
     try:
-        row = db.execute(
-            text("SELECT id, user_id, full_name FROM identity_schema.patient_profiles WHERE id = :pid OR user_id = :pid"),
-            {"pid": patient_id}
-        ).fetchone()
-        if row:
-            pat_name = row.full_name
-            if row.user_id:
-                recipient_user_id = row.user_id
+        with db.begin_nested():
+            row = db.execute(
+                text("SELECT id, user_id, full_name FROM identity_schema.patient_profiles WHERE id = :pid OR user_id = :pid"),
+                {"pid": patient_id}
+            ).fetchone()
+            if row:
+                pat_name = row.full_name
+                if row.user_id:
+                    recipient_user_id = row.user_id
     except Exception:
         pass
 
@@ -6031,6 +6045,50 @@ def remind_payment(
     return {"status": "SUCCESS", "message": "Recordatorio de pago enviado correctamente."}
 
 
+def _parse_iso_dt_naive(val: object) -> Optional[datetime]:
+    if isinstance(val, datetime):
+        return val.replace(tzinfo=None) if val.tzinfo else val
+    if isinstance(val, str) and val.strip():
+        try:
+            dt = datetime.fromisoformat(val.strip().replace("Z", "+00:00"))
+            return dt.replace(tzinfo=None) if dt.tzinfo else dt
+        except Exception:
+            return None
+    return None
+
+
+def _fetch_clinic_patients_via_identity(clinic_id: uuid.UUID) -> list:
+    """Obtiene perfiles de pacientes vía identity-service cuando el rol PostgreSQL de clinic_schema está aislado."""
+    base_url = os.environ.get("IDENTITY_SERVICE_URL", "http://identity-service:8001").rstrip("/")
+    headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
+    rows = []
+    try:
+        with httpx.Client(timeout=5.0) as client:
+            resp = client.get(f"{base_url}/internal/patients/by-clinic/{clinic_id}", headers=headers)
+            if resp.status_code != 200:
+                return []
+            for p in resp.json():
+                if not isinstance(p, dict) or not p.get("id"):
+                    continue
+                rows.append(
+                    SimpleNamespace(
+                        id=uuid.UUID(str(p["id"])),
+                        user_id=uuid.UUID(str(p["user_id"])) if p.get("user_id") else None,
+                        first_name=p.get("first_name"),
+                        last_name=p.get("last_name"),
+                        full_name=p.get("full_name"),
+                        profile_photo_url=p.get("profile_photo_url"),
+                        email=p.get("email"),
+                        priority=p.get("priority") or "NORMAL",
+                        created_at=_parse_iso_dt_naive(p.get("created_at")),
+                    )
+                )
+    except Exception:
+        return []
+    rows.sort(key=lambda r: (r.first_name or r.full_name or "").lower())
+    return rows
+
+
 @router.get("/clinics/{clinic_id}/incoming-cases")
 def get_clinic_incoming_cases_internal(
     clinic_id: uuid.UUID,
@@ -6069,13 +6127,18 @@ def get_clinic_incoming_cases_internal(
     clinic = db.query(Clinic).filter(Clinic.id == clinic_id).first()
     clinic_name = clinic.name if clinic else "Consultorio Dental"
 
-    prof_rows = db.execute(text("""
-        SELECT p.id, p.user_id, p.first_name, p.last_name, p.full_name, p.profile_photo_url, u.email, p.priority, p.created_at
-        FROM identity_schema.patient_profiles p
-        JOIN identity_schema.users u ON p.user_id = u.id
-        WHERE p.clinic_id = :cid
-        ORDER BY p.first_name
-    """), {"cid": clinic_id}).fetchall()
+    prof_rows = []
+    try:
+        with db.begin_nested():
+            prof_rows = db.execute(text("""
+                SELECT p.id, p.user_id, p.first_name, p.last_name, p.full_name, p.profile_photo_url, u.email, p.priority, p.created_at
+                FROM identity_schema.patient_profiles p
+                JOIN identity_schema.users u ON p.user_id = u.id
+                WHERE p.clinic_id = :cid
+                ORDER BY p.first_name
+            """), {"cid": clinic_id}).fetchall()
+    except Exception:
+        prof_rows = _fetch_clinic_patients_via_identity(clinic_id)
 
     all_cases_unfiltered = []
 
@@ -6272,7 +6335,11 @@ def get_clinic_incoming_cases_internal(
         if events and events[0].created_at: activity_dates.append(events[0].created_at)
         if pr.created_at: activity_dates.append(pr.created_at)
 
-        latest_activity = max(activity_dates) if activity_dates else pr.created_at
+        latest_activity = (
+            max(activity_dates, key=lambda d: d.replace(tzinfo=None) if getattr(d, "tzinfo", None) else d)
+            if activity_dates
+            else pr.created_at
+        )
         last_activity_iso = latest_activity.isoformat() if latest_activity else None
 
         # Formatear subtítulo de fecha estilo Figma: "Hoy, 09:30 AM" / "12 Oct, 10:15 AM"

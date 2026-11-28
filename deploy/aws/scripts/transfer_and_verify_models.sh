@@ -81,16 +81,15 @@ fi
 SSH_OPTS=(-i "${SSH_KEY}" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=15)
 
 echo "==> [2/3] Transfiriendo 5 checkpoints oficiales directamente a ${EC2_USER}@${EC2_HOST}:${REMOTE_BASE}..."
-"${PY_CMD}" - "${CHECKPOINTS_JSON}" <<'PY' | tr -d '\r' | while IFS='|' read -r REL_PATH EXPECTED_SHA EXPECTED_SIZE; do
-import json, sys
-for row in json.loads(sys.argv[1]):
-    print(f"{row['rel']}|{row['sha256']}|{row['size_bytes']}")
-PY
+TRANSFERRED_COUNT=0
+TRANSFERRED_BYTES=0
+while IFS='|' read -r -u 3 REL_PATH EXPECTED_SHA EXPECTED_SIZE; do
+  [ -z "${REL_PATH}" ] && continue
   LOCAL_FILE="${REPO_ROOT}/${REL_PATH}"
   REMOTE_FILE="${REMOTE_BASE}/${REL_PATH}"
   REMOTE_DIR="$(dirname "${REMOTE_FILE}")"
-  ssh "${SSH_OPTS[@]}" "${EC2_USER}@${EC2_HOST}" "mkdir -p '${REMOTE_DIR}'"
-  scp "${SSH_OPTS[@]}" "${LOCAL_FILE}" "${EC2_USER}@${EC2_HOST}:${REMOTE_FILE}"
+  ssh -n "${SSH_OPTS[@]}" "${EC2_USER}@${EC2_HOST}" "mkdir -p '${REMOTE_DIR}'"
+  scp -q "${SSH_OPTS[@]}" "${LOCAL_FILE}" "${EC2_USER}@${EC2_HOST}:${REMOTE_FILE}" </dev/null
 
   echo "==> [3/3] Verificando SHA-256 remoto en EC2 para ${REL_PATH}..."
   ssh "${SSH_OPTS[@]}" "${EC2_USER}@${EC2_HOST}" "python3 - '${REMOTE_FILE}' '${EXPECTED_SHA}' '${EXPECTED_SIZE}' <<'RPY'
@@ -104,7 +103,20 @@ with p.open('rb') as fh:
 actual_sha = h.hexdigest()
 if data_size != exp_size or actual_sha != exp_sha:
     raise SystemExit(f'SHA_MISMATCH_REMOTE:{p}:got={actual_sha}/{data_size}')
-print(f'REMOTE_SHA_OK:{p.name}:{actual_sha}')
+print(f'REMOTE_SHA_OK:{p.name}:{actual_sha}:{data_size}')
 RPY"
-done
-echo "TRANSFERENCIA_Y_SHA256_5_MODELOS_COMPLETA"
+  TRANSFERRED_COUNT=$((TRANSFERRED_COUNT + 1))
+  TRANSFERRED_BYTES=$((TRANSFERRED_BYTES + EXPECTED_SIZE))
+done 3< <(
+  "${PY_CMD}" - "${CHECKPOINTS_JSON}" <<'PY' | tr -d '\r'
+import json, sys
+for row in json.loads(sys.argv[1]):
+    print(f"{row['rel']}|{row['sha256']}|{row['size_bytes']}")
+PY
+)
+
+if [ "${TRANSFERRED_COUNT}" -ne 5 ] || [ "${TRANSFERRED_BYTES}" -ne 131082464 ]; then
+  echo "ERROR CRITICO: Transferencia incompleta (${TRANSFERRED_COUNT}/5 modelos, ${TRANSFERRED_BYTES}/131082464 bytes)." >&2
+  exit 3
+fi
+echo "TRANSFERENCIA_Y_SHA256_5_MODELOS_COMPLETA: ${TRANSFERRED_COUNT}/5 modelos (${TRANSFERRED_BYTES} bytes)"

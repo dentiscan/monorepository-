@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../../../core/config/api_config.dart';
 import '../../../../core/constants/app_colors.dart';
+import '../../../../core/network/media_headers.dart';
 import '../../data/radiograph_repository.dart';
 import '../../utils/dental_spanish_nomenclature.dart';
 import '../../../patients/data/budget_repository.dart';
@@ -5410,6 +5411,7 @@ class _O032AiPanoramicViewerScreenState extends State<O032AiPanoramicViewerScree
 
     return Image.network(
       fullUrl,
+      headers: buildMediaAuthHeaders(fullUrl),
       fit: BoxFit.contain,
       loadingBuilder: (ctx, child, progress) {
         if (progress == null) return child;

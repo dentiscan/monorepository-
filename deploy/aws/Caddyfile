@@ -1,9 +1,9 @@
 {
-    email {$ACME_EMAIL:admin@example.invalid}
+    email {$ACME_EMAIL:ccbrucea@hotmail.com}
     acme_ca {$CADDY_ACME_CA:https://acme-staging-v02.api.letsencrypt.org/directory}
 }
 
-{$DENTISCAN_SITE_ADDRESS:http://:80} {
+{$DENTISCAN_SITE_ADDRESS:https://dentiscan-peru.duckdns.org} {
     encode gzip zstd
 
     request_body {

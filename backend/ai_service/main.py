@@ -400,7 +400,11 @@ async def startup_event():
 @app.get("/health")
 def health_check():
     orch = get_pipeline()
-    intra_pipe = get_intraoral_pipeline()
+    intra_status = "READY"
+    try:
+        get_intraoral_pipeline()
+    except Exception as exc:
+        intra_status = f"NOT_DEPLOYED ({exc.__class__.__name__})"
     summary = orch.get_health_summary()
     comp = summary["component_statuses"]
     guard = _get_experimental_5ia_guard_status()
@@ -444,11 +448,11 @@ def health_check():
             "efficientnet_b0": comp["efficientnet_b0"],
         },
         "intraoral_models": {
-            "yolo11n_seg_caries_tooth": "READY",
-            "yolo11n_intraoral_cam": "READY",
-            "yolo11n_caries2_dedicated": "READY",
-            "yolo11n_oral_disease": "READY",
-            "yolo11n_oral_image_classification": "READY",
+            "yolo11n_seg_caries_tooth": intra_status,
+            "yolo11n_intraoral_cam": intra_status,
+            "yolo11n_caries2_dedicated": intra_status,
+            "yolo11n_oral_disease": intra_status,
+            "yolo11n_oral_image_classification": intra_status,
         },
     }
 

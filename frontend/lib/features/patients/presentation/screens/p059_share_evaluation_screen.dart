@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/config/api_config.dart';
+import '../../../../core/network/media_headers.dart';
 import '../../../../core/router/app_router.dart';
 import '../../data/intraoral_repository.dart';
 import 'p047_local_saved_screen.dart';
@@ -199,8 +200,10 @@ class _P059ShareEvaluationScreenState extends State<P059ShareEvaluationScreen> {
         fit: BoxFit.cover,
       );
     } else if (imgUrl.isNotEmpty && !imgUrl.contains('mock')) {
+      final resolvedUrl = ApiConfig.fullMediaUrl(imgUrl);
       imageWidget = Image.network(
-        ApiConfig.fullMediaUrl(imgUrl),
+        resolvedUrl,
+        headers: buildMediaAuthHeaders(resolvedUrl),
         width: double.infinity,
         height: 90,
         fit: BoxFit.cover,

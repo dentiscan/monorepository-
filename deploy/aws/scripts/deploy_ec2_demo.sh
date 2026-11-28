@@ -79,6 +79,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 AWS_DEPLOY_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 STATE_DIR="${STATE_DIR:-${AWS_DEPLOY_DIR}/state}"
 mkdir -p "${STATE_DIR}"
+if command -v cygpath >/dev/null 2>&1; then
+  STATE_DIR="$(cygpath -m "${STATE_DIR}")"
+fi
 STATE_FILE="${STATE_DIR}/deployment_${DEPLOYMENT_ID}.json"
 LOCK_DIR="${STATE_DIR}/.deploy.lock"
 LOCK_ACQUIRED=false
@@ -183,17 +186,36 @@ if cur < req:
 PY
 
 # STOP GATE ECONOMICO (no desactivable por variable unica ni bypasseable)
-if [ "${CONFIRM_AWS_DEPLOY:-}" != "YES_AUTHORIZED_WITH_STOP_GATE_CLEARED" ] || \
-   [ "${CONFIRM_TAX_AND_BILLING_OK:-}" != "YES_BILLING_CONFIRMED_ZERO_OUT_OF_POCKET" ]; then
+# Admite dos vias explicitas y auditables sin falsear respuesta de AWS Support:
+#  1) CONFIRM_TAX_AND_BILLING_OK=YES_BILLING_CONFIRMED_ZERO_OUT_OF_POCKET
+#  2) CONFIRM_TAX_AND_BILLING_OK=RISK_ACCEPTED_BY_OWNER + OWNER_RISK_ACCEPTANCE_STATEMENT (>=20 chars)
+ECONOMIC_GATE_MODE=""
+AWS_SUPPORT_TAX_STATUS=""
+OWNER_RISK_STATEMENT="${OWNER_RISK_ACCEPTANCE_STATEMENT:-}"
+if [ "${CONFIRM_AWS_DEPLOY:-}" != "YES_AUTHORIZED_WITH_STOP_GATE_CLEARED" ]; then
+  ECONOMIC_GATE_MODE=""
+elif [ "${CONFIRM_TAX_AND_BILLING_OK:-}" = "YES_BILLING_CONFIRMED_ZERO_OUT_OF_POCKET" ]; then
+  ECONOMIC_GATE_MODE="TAX_AND_BILLING_CONFIRMED_ZERO_OUT_OF_POCKET"
+  AWS_SUPPORT_TAX_STATUS="CONFIRMED_ZERO_OUT_OF_POCKET"
+elif [ "${CONFIRM_TAX_AND_BILLING_OK:-}" = "RISK_ACCEPTED_BY_OWNER" ]; then
+  if [ "${#OWNER_RISK_STATEMENT}" -lt 20 ]; then
+    echo "BLOQUEADO: RISK_ACCEPTED_BY_OWNER exige OWNER_RISK_ACCEPTANCE_STATEMENT explicito (>= 20 chars)." >&2
+    exit 2
+  fi
+  ECONOMIC_GATE_MODE="RISK_ACCEPTED_BY_OWNER"
+  AWS_SUPPORT_TAX_STATUS="PENDING_UNASSIGNED_NO_TAX_CONFIRMATION"
+fi
+
+if [ -z "${ECONOMIC_GATE_MODE}" ]; then
   echo "==========================================================================="
-  echo "STOP GATE ECONOMICO ACTIVO (V13)"
+  echo "STOP GATE ECONOMICO ACTIVO (V16)"
   echo "Cuenta: ${MASKED_ACCT} (${PLAN_TYPE}/${PLAN_STATUS}) | Creditos: USD ${CREDITS_USD}"
-  echo "Falta confirmacion en Billing > Credits (vencimiento 2027-08-05) + respuesta"
-  echo "de AWS Billing Support sobre IGV 18% Peru B2C + autorizacion humana expresa."
+  echo "Falta autorizacion humana expresa o declaracion auditada RISK_ACCEPTED_BY_OWNER."
   echo "Ningun recurso AWS facturable ha sido creado."
   echo "==========================================================================="
   exit 2
 fi
+echo "  Compuerta economica: ${ECONOMIC_GATE_MODE} | Estado soporte AWS: ${AWS_SUPPORT_TAX_STATUS}"
 
 # Validar ADMIN_SSH_CIDR individual global /32
 ADMIN_SSH_CIDR="${ADMIN_SSH_CIDR:?Defina ADMIN_SSH_CIDR con IP publica autorizada exacta (/32)}"
@@ -287,6 +309,10 @@ update_state "__INIT__" \
   "created_at_utc=${CREATED_AT_UTC}" \
   "expires_at_utc=${EXPIRES_AT_UTC}" \
   "ttl_hours=${TTL_HOURS}" \
+  "economic_gate_mode=${ECONOMIC_GATE_MODE}" \
+  "aws_billing_support_status=${AWS_SUPPORT_TAX_STATUS}" \
+  "owner_risk_acceptance=${OWNER_RISK_STATEMENT}" \
+  "credits_at_deploy_usd=${CREDITS_USD}" \
   "status=PROVISIONING_IN_PROGRESS"
 
 ABORT_HANDLED=false

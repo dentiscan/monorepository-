@@ -7,6 +7,7 @@ import http.server
 import json
 import os
 import re
+import shutil
 import socketserver
 import stat
 import subprocess
@@ -246,6 +247,26 @@ exit 0
 """
 
 
+def _git_bash_cmd_and_env(env: dict[str, str]) -> tuple[str, dict[str, str]]:
+    """Resuelve Git Bash en Windows evitando el stub WSL C:\\Windows\\System32\\bash.exe."""
+    updated = dict(env)
+    if os.name == "nt":
+        for cand in (
+            os.environ.get("GIT_BASH_BIN", ""),
+            r"C:\Program Files\Git\bin\bash.exe",
+            r"C:\Program Files\Git\usr\bin\bash.exe",
+            r"C:\Program Files (x86)\Git\bin\bash.exe",
+        ):
+            if cand and Path(cand).is_file():
+                git_usr_bin = str(Path(cand).parent.parent / "usr" / "bin")
+                git_bin = str(Path(cand).parent.parent / "bin")
+                updated["PATH"] = os.pathsep.join(
+                    [p for p in (git_usr_bin, git_bin, updated.get("PATH", "")) if p]
+                )
+                return cand, updated
+    return shutil.which("bash") or "bash", updated
+
+
 def _run_deploy_sim(scenario: str) -> tuple[int, str, list[str], Path, Path]:
     tmp = Path(tempfile.mkdtemp(prefix=f"dsv13_sim_{scenario}_"))
     fake_aws = tmp / "aws"
@@ -282,8 +303,9 @@ def _run_deploy_sim(scenario: str) -> tuple[int, str, list[str], Path, Path]:
             newline="\n",
         )
 
+    bash_bin, env = _git_bash_cmd_and_env(env)
     proc = subprocess.run(
-        ["bash", str(SCRIPTS_DIR / "deploy_ec2_demo.sh")],
+        [bash_bin, str(SCRIPTS_DIR / "deploy_ec2_demo.sh")],
         env=env,
         capture_output=True,
         text=True,
@@ -359,7 +381,8 @@ def test_deploy_ec2_demo_simulated_aws_cli_all_scenarios():
             DEPLOYMENT_ID="dsv13-cidr-chk",
             STATE_DIR=str(tmp_c / "state"),
         )
-        p_c = subprocess.run(["bash", str(SCRIPTS_DIR / "deploy_ec2_demo.sh")], env=env_c, capture_output=True, text=True, cwd=str(REPO_ROOT))
+        bash_bin, env_c = _git_bash_cmd_and_env(env_c)
+        p_c = subprocess.run([bash_bin, str(SCRIPTS_DIR / "deploy_ec2_demo.sh")], env=env_c, capture_output=True, text=True, cwd=str(REPO_ROOT))
         assert p_c.returncode != 0 and "BLOQUEADO: ADMIN_SSH_CIDR" in (p_c.stderr + p_c.stdout), f"Debio bloquear {bad_cidr}: rc={p_c.returncode} err={p_c.stderr}"
         assert not (tmp_c / "state" / ".deploy.lock").exists()
 
@@ -391,7 +414,8 @@ def test_deploy_ec2_demo_simulated_aws_cli_all_scenarios():
         STATE_DIR=str(state_sig),
         SLEEP_IAM_SECONDS="0",
     )
-    proc_sig = subprocess.Popen(["bash", str(SCRIPTS_DIR / "deploy_ec2_demo.sh")], env=env_sig, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=str(REPO_ROOT))
+    bash_bin_sig, env_sig = _git_bash_cmd_and_env(env_sig)
+    proc_sig = subprocess.Popen([bash_bin_sig, str(SCRIPTS_DIR / "deploy_ec2_demo.sh")], env=env_sig, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=str(REPO_ROOT))
     deadline = _time.monotonic() + 10.0
     while _time.monotonic() < deadline and not (state_sig / ".deploy.lock").exists():
         _time.sleep(0.05)

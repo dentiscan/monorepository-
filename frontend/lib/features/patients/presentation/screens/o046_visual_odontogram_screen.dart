@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/core/constants/app_colors.dart';
 import 'package:frontend/core/config/api_config.dart';
+import 'package:frontend/core/network/media_headers.dart';
 import 'package:frontend/features/radiographs/data/radiograph_repository.dart';
 import 'package:frontend/features/radiographs/utils/dental_spanish_nomenclature.dart';
 import 'o046_focused_ai_viewer_screen.dart';
@@ -432,6 +433,7 @@ class _O046VisualOdontogramScreenState extends State<O046VisualOdontogramScreen>
 
     return Image.network(
       fullUrl,
+      headers: buildMediaAuthHeaders(fullUrl),
       fit: BoxFit.contain,
       errorBuilder: (ctx, error, stack) {
         return Container(

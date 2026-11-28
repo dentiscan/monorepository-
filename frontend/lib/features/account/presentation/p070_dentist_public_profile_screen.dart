@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/config/api_config.dart';
+import '../../../core/network/media_headers.dart';
 import '../data/account_repository.dart';
 import '../../auth/presentation/controllers/auth_controller.dart';
 import '../../appointments/data/appointment_repository.dart';
@@ -355,6 +356,7 @@ class _P070DentistPublicProfileScreenState
                             child: (photoUrl != null && photoUrl.isNotEmpty)
                                 ? Image.network(
                                     ApiConfig.fullMediaUrl(photoUrl),
+                                    headers: buildMediaAuthHeaders(ApiConfig.fullMediaUrl(photoUrl)),
                                     fit: BoxFit.cover,
                                     errorBuilder: (context, error, stackTrace) =>
                                         _buildInitialsAvatar(doctorName, isDark),

@@ -18,7 +18,7 @@ done
 echo "==> [DentiScan Cloud DB] Ejecutando migraciones Alembic en microservicios..."
 for svc in identity-service professional-service clinic-service subscription-service gateway; do
   echo "  -> Migrando ${svc}..."
-  docker compose -f "${COMPOSE_FILE}" --env-file "${ENV_FILE}" run --rm --no-deps "${svc}" alembic upgrade head
+  docker compose -f "${COMPOSE_FILE}" --env-file "${ENV_FILE}" run --rm --no-deps --entrypoint "" "${svc}" alembic upgrade head
 done
 
 echo "==> [DentiScan Cloud DB] Revisando revision final de clinic_schema:"

@@ -30,7 +30,10 @@ class TokenStorage {
     if (isTesting) return _memoryFallback[key];
     try {
       final val = await _storage.read(key: key);
-      if (val != null) return val;
+      if (val != null) {
+        _memoryFallback[key] = val;
+        return val;
+      }
     } catch (_) {}
     return _memoryFallback[key];
   }
