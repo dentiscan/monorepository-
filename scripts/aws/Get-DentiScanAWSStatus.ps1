@@ -27,7 +27,7 @@ if (-not $session.Authenticated) {
         @{ authenticated = $false; detail = $session.Detail } | ConvertTo-Json -Depth 4
     } else {
         Write-DentiScanAWSLog "No hay sesion AWS activa para '$($paths.Profile)': $($session.Detail)" -Level WARN
-        Write-Host "Ejecute INICIAR_DENTISCAN_AWS.cmd o 'aws login --profile dentiscan --region us-east-1'." -ForegroundColor Yellow
+        Write-Host "Ejecute ARANQUE RAPIDO\aws\INICIAR_DENTISCAN_AWS.cmd o 'aws login --profile dentiscan --region us-east-1'." -ForegroundColor Yellow
     }
     exit 1
 }
@@ -116,7 +116,7 @@ Write-Host "  HTTPS Health: $(if ($https.HealthOk) { 'HTTP 200 healthy' } else {
 if ($CheckResiduals) {
     $hasAny = ($tc.EC2 + $tc.EBS + $tc.Snapshots + $tc.ElasticIP + $tc.S3 + $tc.Lambda + $tc.Scheduler + $tc.SecurityGroups + $tc.KeyPairs + $tc.IAMRoles + $tc.LogGroups) -gt 0
     if ($hasAny) {
-        Write-Host "`n[RESIDUOS DETECTADOS] Revise el listado anterior o use APAGAR_DENTISCAN_AWS.cmd para limpiar." -ForegroundColor Yellow
+        Write-Host "`n[RESIDUOS DETECTADOS] Revise el listado anterior o use ARANQUE RAPIDO\aws\APAGAR_DENTISCAN_AWS.cmd para limpiar." -ForegroundColor Yellow
     } else {
         Write-Host "`n[LIMPIO] Cero recursos residuales DentiScan detectados en AWS." -ForegroundColor Green
     }

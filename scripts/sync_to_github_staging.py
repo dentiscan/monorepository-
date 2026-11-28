@@ -47,6 +47,7 @@ EXCLUDED_TOP_DIRS = {
     "entregables_auditoria",
     "evidence",
     "DIENTE 3D",
+    "DOCUMENTACION",
     "COMPARACION AI",
     "Logo aplicativo",
     "scratch",

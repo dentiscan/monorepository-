@@ -1,7 +1,12 @@
 @echo off
 chcp 65001 >nul
 title DentiScan - Retirada Segura AWS
-cd /d "%~dp0"
+setlocal EnableExtensions
+
+set "LAUNCHER_DIR=%~dp0"
+if "%LAUNCHER_DIR:~-1%"=="\" set "LAUNCHER_DIR=%LAUNCHER_DIR:~0,-1%"
+for %%I in ("%LAUNCHER_DIR%\..\..") do set "REPO_ROOT=%%~fI"
+cd /d "%REPO_ROOT%"
 
 echo ======================================================================
 echo           DENTISCAN - RETIRADA SEGURA DE INFRAESTRUCTURA AWS
@@ -16,7 +21,7 @@ if %ERRORLEVEL% NEQ 0 (
     exit /b 1
 )
 
-set "SCRIPT_PATH=%~dp0scripts\aws\Stop-DentiScanAWS.ps1"
+set "SCRIPT_PATH=%REPO_ROOT%\scripts\aws\Stop-DentiScanAWS.ps1"
 if not exist "%SCRIPT_PATH%" (
     echo [ERROR] No se encontro el script: %SCRIPT_PATH%
     pause
@@ -24,12 +29,16 @@ if not exist "%SCRIPT_PATH%" (
 )
 
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_PATH%" %*
+set "PS_EXIT=%ERRORLEVEL%"
 
-if %ERRORLEVEL% NEQ 0 (
+if %PS_EXIT% NEQ 0 (
     echo.
-    echo [AVISO] El proceso finalizo con codigo de salida %ERRORLEVEL%.
+    echo [AVISO] El proceso finalizo con codigo de salida %PS_EXIT%.
 )
 
-echo.
-echo Presione cualquier tecla para cerrar esta ventana...
-pause >nul
+if not "%DENTISCAN_NO_PAUSE%"=="1" (
+    echo.
+    echo Presione cualquier tecla para cerrar esta ventana...
+    pause >nul
+)
+exit /b %PS_EXIT%

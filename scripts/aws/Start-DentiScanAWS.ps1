@@ -163,14 +163,14 @@ try {
                 return
             }
         } else {
-            throw "BLOQUEADO: Despliegue previo activo o incompleto ($($dep.DeploymentId)). Resuelvalo con APAGAR_DENTISCAN_AWS.cmd antes de iniciar uno nuevo."
+            throw "BLOQUEADO: Despliegue previo activo o incompleto ($($dep.DeploymentId)). Resuelvalo con ARANQUE RAPIDO\aws\APAGAR_DENTISCAN_AWS.cmd antes de iniciar uno nuevo."
         }
     } elseif ($existingAny) {
         Write-DentiScanAWSLog "Se detectaron recursos residuales previos sin EC2 activa (EBS=$($tc.EBS), S3=$($tc.S3), Lambda=$($tc.Lambda), Scheduler=$($tc.Scheduler), IAM=$($tc.IAMRoles), Logs=$($tc.LogGroups))." -Level WARN -LogFile $paths.OpsLogPath
         if ($NonInteractive) {
-            throw "BLOQUEADO: Existen residuos AWS previos. Limpie primero con APAGAR_DENTISCAN_AWS.cmd."
+            throw "BLOQUEADO: Existen residuos AWS previos. Limpie primero con ARANQUE RAPIDO\aws\APAGAR_DENTISCAN_AWS.cmd."
         }
-        $cleanAns = (Read-Host "¿Desea abrir APAGAR_DENTISCAN_AWS para retirar los residuos de forma segura antes de desplegar? (S/N)").Trim()
+        $cleanAns = (Read-Host "Desea abrir ARANQUE RAPIDO\aws\APAGAR_DENTISCAN_AWS.cmd para retirar los residuos de forma segura antes de desplegar? (S/N)").Trim()
         if ($cleanAns -match '^[sSyY]') {
             & (Join-Path $scriptDir "Stop-DentiScanAWS.ps1")
         }
@@ -459,7 +459,7 @@ test "$(docker ps --filter 'name=dentiscan-cloud-' --format '{{.Names}}|{{.Statu
     Write-Host "  APK compatible          : $($paths.ApkV16Path)"
     Write-Host "========================================================================" -ForegroundColor Green
     Write-Host "Nota: Al cerrar esta ventana, DentiScan seguira activo en AWS hasta su" -ForegroundColor Cyan
-    Write-Host "retirada automatica ($($tsFmt.ExpiresPeru)) o ejecucion de APAGAR_DENTISCAN_AWS.cmd." -ForegroundColor Cyan
+    Write-Host "retirada automatica ($($tsFmt.ExpiresPeru)) o ejecucion de ARANQUE RAPIDO\aws\APAGAR_DENTISCAN_AWS.cmd." -ForegroundColor Cyan
     Write-Host ""
 } finally {
     Exit-DentiScanAWSLock -LockDir $paths.LockDir

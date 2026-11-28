@@ -536,13 +536,24 @@ Describe "DentiScan V18 AWS Automation Suite (14 Escenarios Obligatorios)" {
             $rcModels = Invoke-DentiScanGitBash -GitBashExe $realPaths.GitBash -WorkingDirectory $repoRoot -EnvVars @{ PYTHON_BIN = $pyBash } -CommandString "bash deploy/aws/scripts/transfer_and_verify_models.sh --dry-run >/dev/null"
             $rcModels | Should Be 0
 
+            # Verificar reubicacion limpia en ARANQUE RAPIDO\aws sin duplicados en raiz ni alterar INICIAR_DENTISCAN.cmd
+            $cmdStartMoved = Join-Path $repoRoot "ARANQUE RAPIDO\aws\INICIAR_DENTISCAN_AWS.cmd"
+            $cmdStopMoved = Join-Path $repoRoot "ARANQUE RAPIDO\aws\APAGAR_DENTISCAN_AWS.cmd"
+            (Test-Path $cmdStartMoved) | Should Be $true
+            (Test-Path $cmdStopMoved) | Should Be $true
+            (Test-Path (Join-Path $repoRoot "INICIAR_DENTISCAN_AWS.cmd")) | Should Be $false
+            (Test-Path (Join-Path $repoRoot "APAGAR_DENTISCAN_AWS.cmd")) | Should Be $false
+            (Test-Path (Join-Path $repoRoot "INICIAR_DENTISCAN.cmd")) | Should Be $true
+            (Get-Content $cmdStartMoved -Raw) | Should Match 'Start-DentiScanAWS\.ps1'
+            (Get-Content $cmdStopMoved -Raw) | Should Match 'Stop-DentiScanAWS\.ps1'
+
             # Confirmar cero secretos ni claves AWS permanentes en los artefactos nuevos
             $akiaPat = "AKIA" + "[0-9A-Z]{16}"
             $pkPat = "-----BEGIN " + "[A-Z0-9 ]*" + "PRIV" + "ATE KEY"
             $scanFiles = @($psTargets) + @(
                 (Join-Path $awsScriptsDir "Invoke-DentiScanCloudSeed.py"),
-                (Join-Path $repoRoot "INICIAR_DENTISCAN_AWS.cmd"),
-                (Join-Path $repoRoot "APAGAR_DENTISCAN_AWS.cmd")
+                $cmdStartMoved,
+                $cmdStopMoved
             )
             foreach ($sf in $scanFiles) {
                 $txt = Get-Content $sf -Raw
