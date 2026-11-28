@@ -99,75 +99,12 @@ def _normalize_type(t: str) -> str:
     return cleaned
 
 
-def check_patient_identity_ownership(db: Session, target_patient_id: Any, actor_user_id: Any) -> bool:
-    """
-    Verifica relacionalmente si target_patient_id corresponde a actor_user_id:
-    1. Si coinciden directamente (target_patient_id == actor_user_id).
-    2. Si en identity_schema.patient_profiles existe la correspondencia:
-       (patient_profiles.id == target_patient_id AND patient_profiles.user_id == actor_user_id)
-       o viceversa.
-    Garantiza aislamiento estricto y multi-inquilino sin deshabilitar la seguridad ni permitir accesos ilegítimos.
-    """
-    if not target_patient_id or not actor_user_id:
-        return False
-    try:
-        t_uuid = uuid.UUID(str(target_patient_id).strip())
-        a_uuid = uuid.UUID(str(actor_user_id).strip())
-    except (ValueError, TypeError):
-        return False
-
-    if t_uuid == a_uuid:
-        return True
-
-    try:
-        with db.begin_nested():
-            from sqlalchemy import text as sa_text
-            match = db.execute(
-                sa_text(
-                    "SELECT 1 FROM identity_schema.patient_profiles "
-                    "WHERE (id = :t_id AND user_id = :a_id) OR (id = :a_id AND user_id = :t_id)"
-                ),
-                {"t_id": t_uuid, "a_id": a_uuid}
-            ).scalar()
-            return bool(match)
-    except Exception:
-        return False
-
-
-def get_linked_patient_ids(db: Session, identifier: Any) -> List[uuid.UUID]:
-    """
-    Obtiene el conjunto de UUIDs vinculados a una identidad (users.id y patient_profiles.id).
-    Permite encontrar registros financieros independientemente de si fueron creados con
-    el ID de perfil de paciente o con el ID de usuario global.
-    """
-    if not identifier:
-        return []
-    try:
-        u = uuid.UUID(str(identifier).strip())
-    except (ValueError, TypeError):
-        return []
-    ids = {u}
-    try:
-        with db.begin_nested():
-            from sqlalchemy import text as sa_text
-            rows = db.execute(
-                sa_text("SELECT id, user_id FROM identity_schema.patient_profiles WHERE id = :i OR user_id = :i"),
-                {"i": u}
-            ).fetchall()
-            for r in rows:
-                if r[0]:
-                    try:
-                        ids.add(uuid.UUID(str(r[0])))
-                    except Exception:
-                        pass
-                if r[1]:
-                    try:
-                        ids.add(uuid.UUID(str(r[1])))
-                    except Exception:
-                        pass
-    except Exception:
-        pass
-    return list(ids)
+from app.core.identity_resolver import (
+    check_patient_identity_ownership,
+    resolve_linked_patient_ids as get_linked_patient_ids,
+    resolve_patient_email as _resolve_patient_email_via_identity,
+    resolve_user_account_status as _resolve_user_account_status,
+)
 
 
 def evaluate_installment_blocking(
@@ -396,17 +333,9 @@ def create_patient_payment_method(
     # V14 (ID-14-01, ID-14-02): Identidad autenticada verificada del paciente desde JWT / BD
     auth_email = (x_user_email or "").strip().lower()
     if not auth_email or "@" not in auth_email or auth_email.endswith("@dentiscan.pe"):
-        try:
-            with db.begin_nested():
-                from sqlalchemy import text as sa_text
-                db_email = db.execute(
-                    sa_text("SELECT email FROM identity_schema.users WHERE id = :pid"),
-                    {"pid": user_id}
-                ).scalar()
-                if db_email and "@" in db_email and not db_email.endswith("@dentiscan.pe"):
-                    auth_email = db_email.strip().lower()
-        except Exception:
-            pass
+        db_email = _resolve_patient_email_via_identity(db, user_id)
+        if db_email and "@" in db_email and not db_email.endswith("@dentiscan.pe"):
+            auth_email = db_email.strip().lower()
 
     # Si se va a registrar con Culqi (token de tarjeta), el email real autenticado es MANDATORIO
     if norm_type == "TARJETA" and final_token and final_token.startswith(("tkn_", "tok_")):
@@ -1015,45 +944,86 @@ def create_patient_installment_plan(
                 .order_by(Installment.installment_number.asc())
                 .all()
             )
-            return InstallmentPlanResponse(
-                id=existing_plan.id,
-                clinic_id=existing_plan.clinic_id,
-                patient_id=existing_plan.patient_id,
-                budget_id=existing_plan.budget_id,
-                total_amount=Decimal(str(existing_plan.total_amount)),
-                number_of_installments=existing_plan.number_of_installments,
-                status=existing_plan.status,
-                pending_balance=Decimal(str(existing_plan.pending_balance)),
-                notes=existing_plan.notes,
-                charge_mode=getattr(existing_plan, "charge_mode", "MANUAL") or "MANUAL",
-                payment_method_id=getattr(existing_plan, "payment_method_id", None),
-                authorization_id=getattr(existing_plan, "authorization_id", None),
-                currency=getattr(existing_plan, "currency", "PEN") or "PEN",
-                budget_version=getattr(existing_plan, "budget_version", 1) or 1,
-                installments=[
-                    InstallmentResponse(
-                        id=i.id,
-                        installment_number=i.installment_number,
-                        amount=Decimal(str(i.amount)),
-                        due_date=i.due_date,
-                        paid_amount=Decimal(str(i.paid_amount)),
-                        pending_balance=Decimal(str(i.pending_balance)),
-                        status=i.status,
-                        paid_at=i.paid_at,
-                    )
-                    for i in existing_insts
-                ],
+            has_any_payment = any(
+                (getattr(i, "paid_amount", 0) or 0) > 0
+                or getattr(i, "status", None) in ("PAID", "PARTIAL", "IN_PROCESS", "PENDING_RECONCILIATION", "PROCESSING")
+                for i in existing_insts
             )
+            has_tx = bool(
+                db.query(PaymentTransaction)
+                .filter(
+                    PaymentTransaction.budget_id == payload.budget_id,
+                    PaymentTransaction.status.in_(["COMPLETED", "IN_PROCESS", "PENDING_RECONCILIATION"]),
+                )
+                .first()
+            )
+            # If ZERO money was moved yet and the patient explicitly switched payment method,
+            # installment count (e.g. Yape cash <-> Card installments), or charge mode, update cleanly.
+            plan_differs = (
+                existing_plan.status == "ACTIVE"
+                and not has_any_payment
+                and not has_tx
+                and (
+                    existing_plan.number_of_installments != payload.number_of_installments
+                    or Decimal(str(existing_plan.total_amount)) != Decimal(str(payload.total_amount))
+                    or getattr(existing_plan, "payment_method_id", None) != payload.payment_method_id
+                    or (getattr(existing_plan, "charge_mode", "MANUAL") or "MANUAL") != payload.charge_mode
+                )
+            )
+            if not plan_differs:
+                if has_any_payment and existing_plan.status == "ACTIVE" and (
+                    existing_plan.number_of_installments != payload.number_of_installments
+                    or Decimal(str(existing_plan.total_amount)) != Decimal(str(payload.total_amount))
+                ):
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail="Ya existen pagos registrados sobre el plan vigente de este presupuesto. No se puede cambiar la estructura de cuotas.",
+                    )
+                return InstallmentPlanResponse(
+                    id=existing_plan.id,
+                    clinic_id=existing_plan.clinic_id,
+                    patient_id=existing_plan.patient_id,
+                    budget_id=existing_plan.budget_id,
+                    total_amount=Decimal(str(existing_plan.total_amount)),
+                    number_of_installments=existing_plan.number_of_installments,
+                    status=existing_plan.status,
+                    pending_balance=Decimal(str(existing_plan.pending_balance)),
+                    notes=existing_plan.notes,
+                    charge_mode=getattr(existing_plan, "charge_mode", "MANUAL") or "MANUAL",
+                    payment_method_id=getattr(existing_plan, "payment_method_id", None),
+                    authorization_id=getattr(existing_plan, "authorization_id", None),
+                    currency=getattr(existing_plan, "currency", "PEN") or "PEN",
+                    budget_version=getattr(existing_plan, "budget_version", 1) or 1,
+                    installments=[
+                        InstallmentResponse(
+                            id=i.id,
+                            installment_number=i.installment_number,
+                            amount=Decimal(str(i.amount)),
+                            due_date=i.due_date,
+                            paid_amount=Decimal(str(i.paid_amount)),
+                            pending_balance=Decimal(str(i.pending_balance)),
+                            status=i.status,
+                            paid_at=i.paid_at,
+                        )
+                        for i in existing_insts
+                    ],
+                )
+            # Safe replacement of unpaid ACTIVE plan parameters: delete existing unpaid plan & installments before recreating
+            db.query(Installment).filter(Installment.plan_id == existing_plan.id).delete(synchronize_session=False)
+            db.delete(existing_plan)
+            db.flush()
         else:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=f"Ya existe un plan de cuotas para este presupuesto en estado '{existing_plan.status}'.",
             )
 
+    linked_patient_ids = get_linked_patient_ids(db, user_id)
+
     # 2. Lock pesimista sobre los métodos de pago del paciente para sincronización estricta (Casos A y B)
     _ = (
         db.query(PatientPaymentMethod)
-        .filter(PatientPaymentMethod.user_id == user_id)
+        .filter(PatientPaymentMethod.user_id.in_(linked_patient_ids))
         .with_for_update()
         .all()
     )
@@ -1071,7 +1041,7 @@ def create_patient_installment_plan(
             db.query(PatientPaymentMethod)
             .filter(
                 PatientPaymentMethod.id == payload.payment_method_id,
-                PatientPaymentMethod.user_id == user_id,
+                PatientPaymentMethod.user_id.in_(linked_patient_ids),
             )
             .with_for_update()
             .first()
@@ -1094,7 +1064,7 @@ def create_patient_installment_plan(
             )
         # Mandato previo expreso, vigente y específico obligatorio
         auth_query = db.query(PatientMerchantAuthorization).filter(
-            PatientMerchantAuthorization.patient_id == user_id,
+            PatientMerchantAuthorization.patient_id.in_(linked_patient_ids),
             PatientMerchantAuthorization.payment_method_id == pm.id,
             PatientMerchantAuthorization.clinic_id == payload.clinic_id,
             PatientMerchantAuthorization.status.in_(["AUTHORIZED", "ACTIVE"]),
@@ -1113,7 +1083,7 @@ def create_patient_installment_plan(
             db.query(PatientPaymentMethod)
             .filter(
                 PatientPaymentMethod.id == payload.payment_method_id,
-                PatientPaymentMethod.user_id.in_(get_linked_patient_ids(db, user_id)),
+                PatientPaymentMethod.user_id.in_(linked_patient_ids),
             )
             .with_for_update()
             .first()
@@ -1302,25 +1272,14 @@ def pay_installment(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="El personal autenticado no pertenece a la clínica acreedora del plan de cuotas.",
             )
-        # V16-AV15-M03: Verificación de membresía y estado activo en identity_schema.
+        # V16-AV15-M03: Verificación de membresía y estado activo via identity_resolver (SQL + HTTP fallback).
         # Si el usuario existe en identidad pero está inactivo/revocado, se deniega acceso.
-        # Si proviene de Gateway, los claims firmados certifican la pertenencia vigente.
-        try:
-            with db.begin_nested():
-                from sqlalchemy import text as sa_text
-                staff_user = db.execute(
-                    sa_text("SELECT id, status FROM identity_schema.users WHERE id = :uid"),
-                    {"uid": x_staff_user_id}
-                ).fetchone()
-                if staff_user and str(staff_user[1]).upper() != "ACTIVE":
-                    raise HTTPException(
-                        status_code=status.HTTP_403_FORBIDDEN,
-                        detail="El usuario de personal se encuentra inactivo o revocado.",
-                    )
-        except HTTPException:
-            raise
-        except Exception:
-            pass
+        staff_status = _resolve_user_account_status(db, x_staff_user_id)
+        if staff_status and staff_status != "ACTIVE":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="El usuario de personal se encuentra inactivo o revocado.",
+            )
         is_staff = True
     elif x_staff_role:
         raise HTTPException(
@@ -1494,13 +1453,15 @@ def pay_installment(
                 detail="El plan esta configurado como AUTO_DEBIT pero carece de metodo de pago o mandato valido en su contrato.",
             )
         # PAY-02 / CONS-14-04: Verificar mandato especifico vinculado al plan bajo bloqueo de fila pesimista
+        # Tolerando dualidad de patient_id (users.id vs patient_profiles.id).
+        plan_owner_ids = get_linked_patient_ids(db, plan.patient_id)
         mandate = db.query(PatientMerchantAuthorization).filter(
             PatientMerchantAuthorization.id == plan.authorization_id,
-            PatientMerchantAuthorization.patient_id == plan.patient_id,
+            PatientMerchantAuthorization.patient_id.in_(plan_owner_ids),
             PatientMerchantAuthorization.payment_method_id == plan.payment_method_id,
             PatientMerchantAuthorization.clinic_id == plan.clinic_id,
         ).with_for_update().first()
-        if not mandate or mandate.status != "AUTHORIZED" or mandate.revoked_at is not None or not mandate.consent_given:
+        if not mandate or mandate.status not in ("AUTHORIZED", "ACTIVE") or mandate.revoked_at is not None or not mandate.consent_given:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="El mandato de debito automatico vinculado al plan ha sido revocado o no se encuentra activo. Operacion rechazada.",
@@ -1578,6 +1539,20 @@ def pay_installment(
         payment_method_desc = "YAPE" if payload.yape_phone else "EFECTIVO"
 
     is_qa_env = (settings.ENVIRONMENT in ("testing", "test", "development")) or (os.getenv("DENTISCAN_TEST_ENV") in ("isolated_qa", "test"))
+    has_live_mp = bool(
+        settings.MERCADOPAGO_ACCESS_TOKEN
+        and not settings.MERCADOPAGO_ACCESS_TOKEN.startswith("APP_USR-sample")
+        and not settings.MERCADOPAGO_ACCESS_TOKEN.startswith("your_")
+        and "<" not in settings.MERCADOPAGO_ACCESS_TOKEN
+    )
+    has_live_culqi = bool(
+        settings.CULQI_SECRET_KEY
+        and settings.CULQI_SECRET_KEY.startswith("sk_live_")
+    )
+    real_payments_active = bool(getattr(settings, "REAL_PAYMENTS_ENABLED", False))
+    allow_sandbox_simulation = bool(
+        is_qa_env or (not real_payments_active)
+    )
 
     if active_provider == "MOCK" and not is_qa_env:
         raise HTTPException(status_code=400, detail="El modo MOCK no está permitido en entornos productivos.")
@@ -1609,16 +1584,14 @@ def pay_installment(
 
     # V16-AV15-A01: Resolver el email del pagador SIEMPRE desde la identidad canonica
     # del paciente titular del plan (plan.patient_id), NUNCA desde el JWT del actor.
-    # Cuando el pago lo inicia personal de clinica (staff), x_user_email contiene
-    # el correo del empleado, no del paciente. Usar ese correo como payer_email
-    # constituye suplantacion de identidad financiera.
+    # Nota: non-demo tokens (tok_mp_*, tkn_*) conservan validación estricta de email real
+    # para preservar las garantías anti-suplantación V15-08 / AV15-A01.
     is_demo_charge = bool(
-        is_qa_env and (
-            (payload.card_token and payload.card_token.startswith("demo_"))
-            or (pm_token and pm_token.startswith("crd_qa_"))
-            or (pm_token and pm_token.startswith("crd_demo_"))
-            or (payload.yape_phone and is_qa_env)
-            or (pm and pm.type == "YAPE" and is_qa_env)
+        allow_sandbox_simulation and (
+            (payload.card_token and payload.card_token.startswith(("demo_", "crd_qa_", "crd_demo_", "ype_qa_", "ype_demo_")))
+            or (pm_token and pm_token.startswith(("demo_", "crd_qa_", "crd_demo_", "crd_sbx_", "ype_qa_", "ype_demo_", "ype_sbx_")))
+            or bool(payload.yape_phone)
+            or bool(pm and pm.type == "YAPE")
             or active_provider in ("MOCK", "DEMO")
         )
     )
@@ -1629,29 +1602,20 @@ def pay_installment(
     culqi_email = None
 
     if not is_demo_charge and (is_culqi_charge or is_mp_charge):
-        # Paso 1: Obtener el correo canonico del paciente titular desde identity_schema
-        _patient_canonical_email = None
-        try:
-            with db.begin_nested():
-                from sqlalchemy import text as sa_text
-                _patient_canonical_email = db.execute(
-                    sa_text("SELECT email FROM identity_schema.users WHERE id = :pid"),
-                    {"pid": plan.patient_id}
-                ).scalar()
-        except Exception:
-            pass
+        # Paso 1: Obtener el correo canonico del paciente titular desde identity_schema o Identity HTTP
+        _patient_canonical_email = _resolve_patient_email_via_identity(db, plan.patient_id)
 
         if _patient_canonical_email and "@" in _patient_canonical_email and not _is_synthetic_email(_patient_canonical_email):
             auth_patient_email = _patient_canonical_email.strip().lower()
         elif not is_staff:
             # El actor es el propio paciente: su JWT email es aceptable como fallback
-            # solo si su sub (x_patient_id) coincide con plan.patient_id
+            # solo si su sub (x_patient_id) pertenece al titular de plan.patient_id
             _jwt_email = (x_user_email or "").strip().lower()
             if (
                 _jwt_email
                 and "@" in _jwt_email
                 and not _is_synthetic_email(_jwt_email)
-                and str(x_patient_id) == str(plan.patient_id)
+                and check_patient_identity_ownership(db, plan.patient_id, x_patient_id)
             ):
                 auth_patient_email = _jwt_email
         # Si es staff y no se pudo resolver el email del paciente desde identity_schema,
@@ -1743,34 +1707,34 @@ def pay_installment(
     charge_id = None
     err_detail = None
 
-    # Simulación de estados bancarios en pruebas QA aisladas
-    if is_qa_env and (
+    # Simulación de estados bancarios en modo Sandbox/QA (sin cargos reales)
+    if allow_sandbox_simulation and (
         (payload.card_token and "timeout" in payload.card_token.lower())
         or (pm_token and "timeout" in pm_token.lower())
     ):
         call_result = "TIMEOUT"
         err_detail = "Tiempo de espera simulado en pasarela bancaria"
 
-    elif is_qa_env and (
+    elif allow_sandbox_simulation and (
         (payload.card_token and "declined" in payload.card_token.lower())
         or (pm_token and "declined" in pm_token.lower())
     ):
         call_result = "DECLINED"
         err_detail = "Tarjeta declinada o fondos insuficientes en entidad emisora"
 
+    elif allow_sandbox_simulation and (
+        getattr(payload, "yape_otp", None) == "000000"
+        or getattr(payload, "yape_approval_code", None) == "000000"
+    ):
+        call_result = "DECLINED"
+        err_detail = "Código de aprobación Yape rechazado en entorno sandbox (código de prueba inválido)."
+
     elif is_manual:
         charge_id = f"MANUAL-{uuid.uuid4().hex[:8].upper()}"
         call_result = "SUCCESS"
 
-    elif is_qa_env and (
-        (payload.card_token and payload.card_token.startswith("demo_"))
-        or (pm_token and pm_token.startswith("crd_qa_"))
-        or (pm_token and pm_token.startswith("crd_demo_"))
-        or (payload.yape_phone and is_qa_env)
-        or (pm and pm.type == "YAPE" and is_qa_env)
-        or active_provider in ("MOCK", "DEMO")
-    ):
-        charge_id = f"sim_charge_{uuid.uuid4().hex[:12]}"
+    elif allow_sandbox_simulation and is_demo_charge:
+        charge_id = f"SIM-{payment_method_desc}-{uuid.uuid4().hex[:10].upper()}"
         call_result = "SUCCESS"
 
     elif active_provider == "MOCK" and is_qa_env:
@@ -1782,18 +1746,12 @@ def pay_installment(
             call_result = "SIMULATED"
 
     elif active_provider == "MERCADOPAGO":
-        has_live_token = bool(
-            settings.MERCADOPAGO_ACCESS_TOKEN
-            and not settings.MERCADOPAGO_ACCESS_TOKEN.startswith("APP_USR-sample")
-            and not settings.MERCADOPAGO_ACCESS_TOKEN.startswith("your_")
-            and "<" not in settings.MERCADOPAGO_ACCESS_TOKEN
-        )
         is_yape = (pm and pm.type == "YAPE") or bool(payload.yape_phone)
 
-        if is_yape:
+        if is_yape and not has_live_mp:
             call_result = "ERROR"
-            err_detail = "La integración directa de Yape con Mercado Pago está en estado BLOCKED_EXTERNAL pendiente de acreditación bancaria oficial."
-        elif not has_live_token:
+            err_detail = "La integración directa de Yape con Mercado Pago requiere real_payments_enabled=true y acreditación productiva."
+        elif not has_live_mp:
             # V5 (CRÍTICO V4-02): Prohibido simular cobro por subcadenas en attempt_id
             call_result = "SERVICE_UNAVAILABLE"
             err_detail = "Pasarela de pagos Mercado Pago no configurada: credenciales no disponibles."
@@ -1961,7 +1919,8 @@ def pay_installment(
                             c_meta = json.loads(cm.metadata_json)
                             c_meta["status"] = "PAID"
                             cm.metadata_json = json.dumps(c_meta)
-                            cm.updated_at = now_settle
+                            if hasattr(cm, "updated_at"):
+                                cm.updated_at = now_settle
                 except Exception:
                     pass
         plan_re.updated_at = now_settle
@@ -1979,9 +1938,36 @@ def pay_installment(
                     tx_re.registered_by = uuid.UUID(str(x_staff_user_id))
                 except Exception:
                     pass
+        elif is_demo_charge:
+            base_note = payload.notes or f"Pago de cuota {inst_re.installment_number} confirmado"
+            tx_re.notes = f"{base_note} [SANDBOX SIMULADO - SIN CARGO REAL]"
         else:
             tx_re.notes = payload.notes or f"Pago de cuota {inst_re.installment_number} confirmado"
         tx_re.payment_date = now_settle
+
+        # Notificación financiera persistente para el odontólogo / clínica (O-005 / O-044)
+        try:
+            with db.begin_nested():
+                from app.models.clinic import Clinic as ClinicModel, UserNotification as UserNotifModel
+                clinic_obj = db.query(ClinicModel).filter(ClinicModel.id == plan_re.clinic_id).first()
+                if clinic_obj and clinic_obj.professional_id:
+                    sandbox_tag = " (Sandbox simulado)" if is_demo_charge else ""
+                    db.add(
+                        UserNotifModel(
+                            clinic_id=plan_re.clinic_id,
+                            recipient_user_id=clinic_obj.professional_id,
+                            recipient_role="DENTIST",
+                            notification_type="PAYMENT_RECEIVED",
+                            resource_type="PAYMENT",
+                            resource_id=str(tx_re.id),
+                            title="Pago de tratamiento recibido",
+                            message=f"Se registró el pago {tx_re.payment_method} de S/ {float(pay_amount):.2f} (Cuota {inst_re.installment_number}/{plan_re.number_of_installments}){sandbox_tag}. Recibo {receipt_number}.",
+                            is_read=False,
+                            created_at=now_settle,
+                        )
+                    )
+        except Exception:
+            pass
 
         db.commit()
 
@@ -1997,6 +1983,11 @@ def pay_installment(
             "pending_balance": float(inst_re.pending_balance),
             "plan_pending_balance": float(plan_re.pending_balance),
             "provider": active_provider,
+            "payment_method": tx_re.payment_method,
+            "is_simulated": is_demo_charge,
+            "is_sandbox_simulated": is_demo_charge,
+            "real_payments_enabled": real_payments_active,
+            "payment_mode": "SANDBOX_SIMULATED" if is_demo_charge else ("MANUAL_CASH" if (is_manual or payload.manual_cash_payment) else "LIVE"),
         }
 
     elif call_result == "SIMULATED":

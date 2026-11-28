@@ -96,6 +96,8 @@ services:
       CULQI_SECRET_KEY: "${CULQI_SECRET_KEY:-}"
       CULQI_PUBLIC_KEY: "${CULQI_PUBLIC_KEY:-}"
       CULQI_WEBHOOK_SECRET: "${CULQI_WEBHOOK_SECRET:-}"
+      IDENTITY_SERVICE_URL: http://identity-service-test:8001
+      REAL_PAYMENTS_ENABLED: "false"
       ENVIRONMENT: testing
     volumes:
       - ./backend/clinic_service/app:/app/app:ro

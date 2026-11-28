@@ -90,6 +90,20 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-E
     ALTER DEFAULT PRIVILEGES FOR ROLE ${POSTGRES_USER} IN SCHEMA clinic_schema GRANT ALL ON TABLES TO clinic_user;
     ALTER DEFAULT PRIVILEGES FOR ROLE ${POSTGRES_USER} IN SCHEMA clinic_schema GRANT ALL ON SEQUENCES TO clinic_user;
 
+    -- Cross-schema read-only grants for patient/user ownership resolution (clinic_user -> identity_schema)
+    GRANT USAGE ON SCHEMA identity_schema TO clinic_user;
+    ALTER DEFAULT PRIVILEGES FOR ROLE ${POSTGRES_USER} IN SCHEMA identity_schema GRANT SELECT ON TABLES TO clinic_user;
+    ALTER DEFAULT PRIVILEGES FOR ROLE identity_user IN SCHEMA identity_schema GRANT SELECT ON TABLES TO clinic_user;
+    DO \$\$
+    BEGIN
+        IF to_regclass('identity_schema.patient_profiles') IS NOT NULL THEN
+            EXECUTE 'GRANT SELECT ON TABLE identity_schema.patient_profiles TO clinic_user';
+        END IF;
+        IF to_regclass('identity_schema.users') IS NOT NULL THEN
+            EXECUTE 'GRANT SELECT ON TABLE identity_schema.users TO clinic_user';
+        END IF;
+    END \$\$;
+
     GRANT USAGE, CREATE ON SCHEMA subscription_schema TO subs_user;
     GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA subscription_schema TO subs_user;
     GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA subscription_schema TO subs_user;

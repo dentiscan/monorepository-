@@ -298,6 +298,16 @@ def test_gateway_media_auth_and_presigned_clinic_ownership() -> None:
             return False
 
         def get(self, url: str, headers=None, params=None):
+            if f"/internal/radiographs/by-filename/anon_owned_a.png" in url:
+                return _FakeResp(
+                    200,
+                    {
+                        "id": rad_a,
+                        "patient_id": patient_a,
+                        "clinic_id": clinic_a,
+                        "linked_patient_ids": [patient_a, patient_user_a],
+                    },
+                )
             if f"/internal/radiographs/{rad_a}" in url:
                 return _FakeResp(
                     200,
@@ -313,9 +323,9 @@ def test_gateway_media_auth_and_presigned_clinic_ownership() -> None:
             if "/internal/clinics/by-professional/" in url:
                 return _FakeResp(200, {"id": self.caller_clinic, "name": "Clínica Test"})
             if f"/internal/patients/{patient_a}" in url:
-                return _FakeResp(200, {"id": patient_a, "clinic_id": clinic_a})
+                return _FakeResp(200, {"id": patient_a, "user_id": patient_user_a, "clinic_id": clinic_a})
             if f"/internal/patients/by-user/{patient_user_a}" in url:
-                return _FakeResp(200, {"id": patient_a, "clinic_id": clinic_a})
+                return _FakeResp(200, {"id": patient_a, "user_id": patient_user_a, "clinic_id": clinic_a})
             return _FakeResp(404, {"detail": "not found"})
 
     orig = {
@@ -351,11 +361,15 @@ def test_gateway_media_auth_and_presigned_clinic_ownership() -> None:
         r_unauth = client.get("/api/v1/media/radiographs/anon_owned_a.png")
         assert r_unauth.status_code == 401, f"Expected 401 unauthenticated, got {r_unauth.status_code}"
 
-        # 2. Cross-clinic dentist cannot obtain presigned URL
-        app.dependency_overrides[verify_bearer_token] = lambda: {"sub": str(uuid.uuid4()), "role": "DENTIST"}
+        # 2. Cross-clinic dentist cannot obtain presigned URL or download via media proxy
+        dentist_b_payload = {"sub": str(uuid.uuid4()), "role": "DENTIST"}
+        app.dependency_overrides[verify_bearer_token] = lambda: dentist_b_payload
+        app.dependency_overrides[verify_bearer_token_optional] = lambda: dentist_b_payload
         with patch("app.api.v1.radiographs.httpx.Client", side_effect=lambda *a, **kw: _FakeHttp(clinic_b)):
             r_cross = client.get(f"/api/v1/radiographs/{rad_a}/presigned-url")
             assert r_cross.status_code == 403, f"Expected 403 cross-clinic, got {r_cross.status_code}"
+            r_media_cross = client.get("/api/v1/media/radiographs/anon_owned_a.png", headers={"Authorization": "Bearer other"})
+            assert r_media_cross.status_code == 403, f"Expected 403 cross-clinic media proxy, got {r_media_cross.status_code}"
 
         # 3. Same-clinic dentist obtains short-lived presigned URL & can download via gateway stream
         with patch("app.api.v1.radiographs.httpx.Client", side_effect=lambda *a, **kw: _FakeHttp(clinic_a)):

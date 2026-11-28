@@ -239,6 +239,27 @@ def _validate_yape_code(code: Optional[str]) -> Optional[str]:
 # ENDPOINTS (Delegated to Clinic Service / PostgreSQL)
 # ============================================================================
 
+def _build_patient_internal_headers(token_payload: dict, user_uuid: uuid.UUID) -> dict:
+    headers = {
+        "X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET,
+        "X-Patient-Id": str(user_uuid),
+        "X-User-Email": str(token_payload.get("email") or ""),
+    }
+    try:
+        with httpx.Client(timeout=3.0) as id_client:
+            pat_resp = id_client.get(
+                f"{settings.IDENTITY_SERVICE_URL}/internal/patients/by-user/{user_uuid}",
+                headers={"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET},
+            )
+            if pat_resp.status_code == 200:
+                pid = pat_resp.json().get("id")
+                if pid:
+                    headers["X-Patient-Profile-Id"] = str(pid)
+    except Exception:
+        pass
+    return headers
+
+
 @router.get("/payment-methods")
 def get_patient_payment_methods(
     token_payload: dict = Depends(verify_bearer_token)
@@ -252,11 +273,7 @@ def get_patient_payment_methods(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token inválido.")
     user_uuid = _to_uuid(raw_user_id)
 
-    headers = {
-        "X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET,
-        "X-Patient-Id": str(user_uuid),
-        "X-User-Email": str(token_payload.get("email") or ""),
-    }
+    headers = _build_patient_internal_headers(token_payload, user_uuid)
 
     try:
         with httpx.Client(timeout=10.0) as client:
@@ -367,11 +384,7 @@ def add_patient_payment_method(
             detail="Tipo de método no soportado. Debe ser TARJETA o YAPE."
         )
 
-    headers = {
-        "X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET,
-        "X-Patient-Id": str(user_uuid),
-        "X-User-Email": str(token_payload.get("email") or ""),
-    }
+    headers = _build_patient_internal_headers(token_payload, user_uuid)
 
     try:
         with httpx.Client(timeout=10.0) as client:
@@ -417,11 +430,7 @@ def update_patient_payment_method(
     if payload.phone_number:
         backend_payload["phone_number"] = _validate_yape_phone(payload.phone_number)
 
-    headers = {
-        "X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET,
-        "X-Patient-Id": str(user_uuid),
-        "X-User-Email": str(token_payload.get("email") or ""),
-    }
+    headers = _build_patient_internal_headers(token_payload, user_uuid)
 
     try:
         with httpx.Client(timeout=10.0) as client:
@@ -456,11 +465,7 @@ def delete_patient_payment_method(
     user_uuid = _to_uuid(raw_user_id)
     method_uuid = _to_uuid(method_id)
 
-    headers = {
-        "X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET,
-        "X-Patient-Id": str(user_uuid),
-        "X-User-Email": str(token_payload.get("email") or ""),
-    }
+    headers = _build_patient_internal_headers(token_payload, user_uuid)
 
     try:
         with httpx.Client(timeout=10.0) as client:
@@ -561,11 +566,7 @@ def create_patient_merchant_authorization(
             detail="Solo el paciente titular puede otorgar consentimiento para mandatos de débito comercial.",
         )
     actor_uuid = _to_uuid(raw_user_id)
-    headers = {
-        "X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET,
-        "X-User-Email": str(token_payload.get("email") or ""),
-        "X-Patient-Id": str(actor_uuid),
-    }
+    headers = _build_patient_internal_headers(token_payload, actor_uuid)
     body = {
         "payment_method_id": str(_to_uuid(payload.payment_method_id)),
         "clinic_id": str(_to_uuid(payload.clinic_id)),
@@ -614,11 +615,7 @@ def revoke_patient_merchant_authorization(
         )
     actor_uuid = _to_uuid(raw_user_id)
     auth_uuid = _to_uuid(authorization_id)
-    headers = {
-        "X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET,
-        "X-User-Email": str(token_payload.get("email") or ""),
-        "X-Patient-Id": str(actor_uuid),
-    }
+    headers = _build_patient_internal_headers(token_payload, actor_uuid)
     try:
         with httpx.Client(timeout=20.0) as client:
             resp = client.delete(
@@ -658,11 +655,7 @@ async def create_patient_installment_plan_gateway(
             detail="Solo el paciente titular puede crear planes de financiamiento.",
         )
     actor_uuid = _to_uuid(raw_user_id)
-    headers = {
-        "X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET,
-        "X-User-Email": str(token_payload.get("email") or ""),
-        "X-Patient-Id": str(actor_uuid),
-    }
+    headers = _build_patient_internal_headers(token_payload, actor_uuid)
     body = await request.json()
     try:
         with httpx.Client(timeout=20.0) as client:
@@ -693,11 +686,7 @@ def get_patient_installment_plans_gateway(
     if not raw_user_id:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token inválido.")
     actor_uuid = _to_uuid(raw_user_id)
-    headers = {
-        "X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET,
-        "X-User-Email": str(token_payload.get("email") or ""),
-        "X-Patient-Id": str(actor_uuid),
-    }
+    headers = _build_patient_internal_headers(token_payload, actor_uuid)
     try:
         with httpx.Client(timeout=20.0) as client:
             resp = client.get(

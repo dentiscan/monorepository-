@@ -238,7 +238,8 @@ def get_budget(
                 detail = resp.text
             raise HTTPException(status_code=resp.status_code, detail=detail)
         bdata = resp.json()
-        if patient_id and str(bdata.get("patient_id")) != patient_id:
+        caller_allowed_ids = {str(patient_id or ""), str(token_payload.get("sub") or "")}
+        if patient_id and str(bdata.get("patient_id")) not in caller_allowed_ids:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No autorizado para ver este presupuesto.")
         return bdata
 
@@ -343,7 +344,8 @@ def update_budget_status(
             )
             if check_resp.status_code == 200:
                 bdata = check_resp.json()
-                if str(bdata.get("patient_id")) != str(patient_id):
+                caller_allowed_ids = {str(patient_id), str(token_payload.get("sub") or "")}
+                if str(bdata.get("patient_id")) not in caller_allowed_ids:
                     raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No autorizado.")
 
         resp = client.patch(
@@ -396,7 +398,8 @@ def get_current_budget_version_endpoint(
             )
             if check_resp.status_code == 200:
                 bdata = check_resp.json()
-                if str(bdata.get("patient_id")) != str(patient_id):
+                caller_allowed_ids = {str(patient_id), str(token_payload.get("sub") or "")}
+                if str(bdata.get("patient_id")) not in caller_allowed_ids:
                     raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No autorizado.")
 
         resp = client.get(

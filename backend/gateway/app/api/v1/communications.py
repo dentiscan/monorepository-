@@ -100,10 +100,26 @@ def _get_dentist_clinic_id(token_payload: dict, client: httpx.Client, headers: d
 def list_chat_threads(
     token_payload: dict = Depends(verify_bearer_token),
 ):
-    """HU0028 CA3: Listar hilos de conversación de la clínica con badges de no leídos."""
+    """HU0028 CA3: Listar hilos de conversación con badges de no leídos (DENTIST o PATIENT propio)."""
     headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
+    caller_role = (token_payload.get("role") or "DENTIST").upper()
+    user_id = str(token_payload.get("sub") or "")
     with httpx.Client(timeout=10.0) as client:
-        clinic_id, prof_id, prof_data, _ = _get_dentist_clinic_id(token_payload, client, headers)
+        allowed_patient_ids = None
+        if caller_role == "PATIENT":
+            pat_resp = client.get(
+                f"{settings.IDENTITY_SERVICE_URL}/internal/patients/by-user/{user_id}",
+                headers=headers,
+            )
+            if pat_resp.status_code != 200:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Perfil de paciente no encontrado.")
+            pdata = pat_resp.json()
+            clinic_id = pdata.get("clinic_id")
+            if not clinic_id:
+                return []
+            allowed_patient_ids = {str(pdata.get("id") or ""), user_id}
+        else:
+            clinic_id, prof_id, prof_data, _ = _get_dentist_clinic_id(token_payload, client, headers)
 
         resp = client.get(
             f"{settings.CLINIC_SERVICE_URL}/internal/clinics/{clinic_id}/chat/threads",
@@ -112,6 +128,8 @@ def list_chat_threads(
         if resp.status_code != 200:
             raise HTTPException(status_code=resp.status_code, detail=resp.text)
         threads = resp.json()
+        if allowed_patient_ids is not None:
+            threads = [th for th in threads if str(th.get("patient_id") or "") in allowed_patient_ids]
 
         # Asegurar que ningún hilo presente el nombre del odontólogo como patient_name
         for th in threads:
@@ -474,15 +492,34 @@ def mark_thread_as_read(
     thread_id: str,
     token_payload: dict = Depends(verify_bearer_token),
 ):
-    """HU0028 CA3: Marcar hilo como leído y limpiar globos de notificación."""
+    """HU0028 CA3: Marcar hilo como leído y limpiar globos de notificación (DENTIST y PATIENT)."""
     headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
+    caller_role = (token_payload.get("role") or "DENTIST").upper()
+    user_id = str(token_payload.get("sub") or "")
     with httpx.Client(timeout=10.0) as client:
-        clinic_id, _, _, _ = _get_dentist_clinic_id(token_payload, client, headers)
+        if caller_role == "PATIENT":
+            pat_resp = client.get(
+                f"{settings.IDENTITY_SERVICE_URL}/internal/patients/by-user/{user_id}",
+                headers=headers,
+            )
+            if pat_resp.status_code != 200:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Perfil de paciente no encontrado.")
+            pat_data = pat_resp.json()
+            clinic_id = pat_data.get("clinic_id")
+            if not clinic_id:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Paciente sin clínica vinculada.")
+            params = {
+                "reader_type": "PATIENT",
+                "actor_patient_id": str(pat_data.get("id") or user_id),
+            }
+        else:
+            clinic_id, _, _, _ = _get_dentist_clinic_id(token_payload, client, headers)
+            params = {"reader_type": "DENTIST"}
 
         resp = client.patch(
             f"{settings.CLINIC_SERVICE_URL}/internal/clinics/{clinic_id}/chat/threads/{thread_id}/read",
             headers=headers,
-            params={"reader_type": "DENTIST"},
+            params=params,
         )
         if resp.status_code != 200:
             raise HTTPException(status_code=resp.status_code, detail=resp.text)

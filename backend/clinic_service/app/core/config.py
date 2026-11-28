@@ -7,7 +7,9 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     DATABASE_URL: str
     INTERNAL_SERVICE_SECRET: str = "change_me_in_env_local"
+    IDENTITY_SERVICE_URL: str = "http://identity-service:8001"
     ALLOW_PAYMENT_SIMULATION: bool = False
+    REAL_PAYMENTS_ENABLED: bool = False
 
     # Culqi Sandbox Integration
     CULQI_ENVIRONMENT: str = "test"

@@ -97,22 +97,50 @@ def _enrich_ai_response_with_spanish(ai_response: Dict[str, Any]) -> Dict[str, A
     return ai_response
 
 
-def _anonymize_intraoral_bytes(raw_bytes: bytes, filename: str) -> tuple[bytes, str]:
-    """Eliminación estricta de metadatos EXIF / GPS / Fabricante del smartphone."""
-    try:
-        img = Image.open(io.BytesIO(raw_bytes))
-        img.verify()
+MAX_INTRAORAL_PIXELS = 36_000_000
 
-        # Reabrir tras verify() aplicando transposición EXIF para respetar la orientación anatómica original
+
+async def _read_intraoral_bounded(upload: UploadFile, max_bytes: int = MAX_FILE_SIZE) -> bytes:
+    chunk_size = 1024 * 1024  # 1 MiB
+    buf = bytearray()
+    while True:
+        chunk = await upload.read(chunk_size)
+        if not chunk:
+            break
+        if len(buf) + len(chunk) > max_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="Imagen excede el tamaño máximo permitido de 20 MB.",
+            )
+        buf.extend(chunk)
+    return bytes(buf)
+
+
+def _anonymize_intraoral_bytes(raw_bytes: bytes, filename: str) -> tuple[bytes, str]:
+    """Eliminación estricta de metadatos EXIF / GPS / Fabricante del smartphone sin pico de memoria."""
+    raw_img = None
+    transposed_img = None
+    converted_img = None
+    clean_img = None
+    prev_max_pixels = Image.MAX_IMAGE_PIXELS
+    Image.MAX_IMAGE_PIXELS = MAX_INTRAORAL_PIXELS
+    try:
         raw_img = Image.open(io.BytesIO(raw_bytes))
+        w, h = raw_img.size
+        if w <= 0 or h <= 0 or (w * h) > MAX_INTRAORAL_PIXELS:
+            raise ValueError("Resolución de fotografía intraoral fuera de límites seguros.")
+        raw_img.load()
         transposed_img = ImageOps.exif_transpose(raw_img)
-        img = transposed_img.convert("RGB")
-        clean_img = Image.new("RGB", img.size)
-        clean_img.putdata(list(img.getdata()))
+        converted_img = transposed_img.convert("RGB") if transposed_img.mode != "RGB" else transposed_img
+        tw, th = converted_img.size
+        pixel_bytes = converted_img.tobytes()
+        clean_img = Image.frombytes("RGB", (tw, th), pixel_bytes)
+        del pixel_bytes
 
         output_buffer = io.BytesIO()
         clean_img.save(output_buffer, format="PNG")
         clean_bytes = output_buffer.getvalue()
+        output_buffer.close()
 
         file_hash = hashlib.sha256(clean_bytes).hexdigest()[:16]
         anonymized_filename = f"anon_intra_{file_hash}_{uuid.uuid4().hex[:8]}.png"
@@ -123,6 +151,14 @@ def _anonymize_intraoral_bytes(raw_bytes: bytes, filename: str) -> tuple[bytes, 
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"Fotografía intraoral inválida o no procesable: {str(e)}. Se bloquea por seguridad."
         )
+    finally:
+        Image.MAX_IMAGE_PIXELS = prev_max_pixels
+        for handle in (clean_img, converted_img, transposed_img, raw_img):
+            if handle is not None:
+                try:
+                    handle.close()
+                except Exception:
+                    pass
 
 
 def _call_intraoral_ai_service(
@@ -286,14 +322,9 @@ async def create_patient_intraoral_evaluation(
         total_findings = 0
         total_teeth_segmented = 0
 
-        # 2. Procesar cada una de las 3 fotografías
+        # 2. Procesar cada una de las 3 fotografías (lectura por bloques para proteger RAM)
         for view_name, upload in incoming_files:
-            raw_content = await upload.read()
-            if len(raw_content) > MAX_FILE_SIZE:
-                raise HTTPException(
-                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                    detail=f"La fotografía {view_name} excede el límite de 20 MB."
-                )
+            raw_content = await _read_intraoral_bounded(upload, MAX_FILE_SIZE)
 
             clean_bytes, anon_filename = _anonymize_intraoral_bytes(raw_content, upload.filename or f"{view_name}.png")
             get_storage_adapter().save_bytes("intraoral", anon_filename, clean_bytes, content_type="image/png")
@@ -741,12 +772,7 @@ async def analyze_patient_intraoral_photo(
             detail="Formato no compatible. Solo se admiten archivos de imagen fotográfica (JPG, PNG)."
         )
 
-    raw_content = await file.read()
-    if len(raw_content) > MAX_FILE_SIZE:
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="El archivo excede el tamaño máximo permitido de 20 MB."
-        )
+    raw_content = await _read_intraoral_bounded(file, MAX_FILE_SIZE)
 
     headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
 
@@ -839,10 +865,49 @@ def serve_anonymized_intraoral_photo(
     filename: str,
     token_payload: Optional[dict] = Depends(verify_bearer_token_optional),
 ):
-    """Servicio de imágenes fotográficas intraorales anonimizadas."""
+    """Servicio de imágenes fotográficas intraorales anonimizadas (auth + propiedad clínica/paciente)."""
     require_media_access(token_payload)
+    safe_name = os.path.basename(filename)
+    if not safe_name or safe_name in (".", ".."):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Nombre de archivo intraoral invalido.")
+
+    if token_payload:
+        headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
+        with httpx.Client(timeout=5.0) as client:
+            ev_resp = client.get(
+                f"{settings.CLINIC_SERVICE_URL}/internal/clinical-events/by-media-filename/{safe_name}",
+                headers=headers,
+            )
+            if ev_resp.status_code == 404:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Fotografía no encontrada.")
+            if ev_resp.status_code != 200:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No autorizado para acceder a esta imagen intraoral.")
+            ev_data = ev_resp.json()
+            caller_role = (token_payload.get("role") or "DENTIST").upper()
+            caller_uid = str(token_payload.get("sub") or "")
+            if caller_role == "PATIENT":
+                pat_resp = client.get(
+                    f"{settings.IDENTITY_SERVICE_URL}/internal/patients/by-user/{caller_uid}",
+                    headers=headers,
+                )
+                caller_ids = {caller_uid}
+                if pat_resp.status_code == 200:
+                    pdata = pat_resp.json()
+                    if pdata.get("id"):
+                        caller_ids.add(str(pdata["id"]))
+                    if pdata.get("user_id"):
+                        caller_ids.add(str(pdata["user_id"]))
+                linked = {str(x) for x in (ev_data.get("linked_patient_ids") or [])}
+                linked.add(str(ev_data.get("patient_id") or ""))
+                if not (caller_ids & linked):
+                    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No autorizado para ver esta imagen.")
+            else:
+                clinic_id, _ = _get_dentist_clinic_id(token_payload, client, headers)
+                if str(ev_data.get("clinic_id")) != str(clinic_id):
+                    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No autorizado: imagen pertenece a otra clínica.")
+
     try:
-        data = get_storage_adapter().read_bytes("intraoral", filename)
+        data = get_storage_adapter().read_bytes("intraoral", safe_name)
     except StorageSecurityError:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Nombre de archivo intraoral invalido.")
     except StorageIntegrityError:

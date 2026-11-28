@@ -21,6 +21,13 @@ for svc in identity-service professional-service clinic-service subscription-ser
   docker compose -f "${COMPOSE_FILE}" --env-file "${ENV_FILE}" run --rm --no-deps --entrypoint "" "${svc}" alembic upgrade head
 done
 
+echo "==> [DentiScan Cloud DB] Aplicando permisos read-only cross-schema para clinic_user..."
+docker exec dentiscan-cloud-postgres psql -U "${POSTGRES_USER:-dentiscan_admin}" -d "${POSTGRES_DB:-dentiscan_cloud_db}" -v ON_ERROR_STOP=1 <<'SQL'
+GRANT USAGE ON SCHEMA identity_schema TO clinic_user;
+GRANT SELECT ON TABLE identity_schema.patient_profiles, identity_schema.users TO clinic_user;
+ALTER DEFAULT PRIVILEGES FOR ROLE identity_user IN SCHEMA identity_schema GRANT SELECT ON TABLES TO clinic_user;
+SQL
+
 echo "==> [DentiScan Cloud DB] Revisando revision final de clinic_schema:"
 docker exec dentiscan-cloud-postgres psql -U "${POSTGRES_USER:-dentiscan_admin}" -d "${POSTGRES_DB:-dentiscan_cloud_db}" \
   -At -c "SELECT version_num FROM clinic_schema.alembic_version;"

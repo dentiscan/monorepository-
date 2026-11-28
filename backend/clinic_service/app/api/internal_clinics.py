@@ -113,6 +113,11 @@ import os
 from types import SimpleNamespace
 import httpx
 from app.core.config import settings
+from app.core.identity_resolver import (
+    resolve_linked_patient_ids as _resolve_linked_ids,
+    resolve_patient_profile_map as _resolve_patient_profile_map,
+    resolve_clinic_patient_profiles as _resolve_clinic_patient_profiles,
+)
 
 router = APIRouter(prefix="/internal", tags=["Internal Clinic"], dependencies=[Depends(verify_internal_token)])
 
@@ -2915,20 +2920,18 @@ def enrich_appointments_clinical_tags(
     if not appointments:
         return []
 
-    # 1. Resolver equivalencias de IDs de pacientes en identity_schema
+    # 1. Resolver equivalencias de IDs de pacientes en identity_schema (SQL + Identity HTTP fallback)
     id_to_canonical = {}
-    try:
-        with db.begin_nested():
-            prof_rows = db.execute(
-                text("SELECT id, user_id FROM identity_schema.patient_profiles WHERE clinic_id = :cid"),
-                {"cid": clinic_id}
-            ).fetchall()
-            for pr in prof_rows:
-                id_to_canonical[pr.id] = pr.id
-                if pr.user_id:
-                    id_to_canonical[pr.user_id] = pr.id
-    except Exception:
-        pass
+    for prof in _resolve_clinic_patient_profiles(db, clinic_id):
+        try:
+            pid = uuid.UUID(str(prof["id"])) if prof.get("id") else None
+            uid = uuid.UUID(str(prof["user_id"])) if prof.get("user_id") else None
+        except (ValueError, TypeError):
+            continue
+        if pid:
+            id_to_canonical[pid] = pid
+            if uid:
+                id_to_canonical[uid] = pid
 
     # 2. Catálogo de procedimientos de la clínica
     clinic_procs = db.query(ClinicProcedure).filter(ClinicProcedure.clinic_id == clinic_id).all()
@@ -3790,6 +3793,7 @@ def mark_chat_thread_as_read(
     clinic_id: uuid.UUID,
     thread_id: uuid.UUID,
     reader_type: str = "DENTIST",  # DENTIST o PATIENT
+    actor_patient_id: Optional[uuid.UUID] = None,
     db: Session = Depends(get_db),
 ):
     """HU0028 CA3: Marcar mensajes del hilo como leídos y reiniciar contador de globos."""
@@ -3797,8 +3801,14 @@ def mark_chat_thread_as_read(
         ChatThread.id == thread_id,
         ChatThread.clinic_id == clinic_id,
     ).first()
+    if not thread and reader_type.upper() == "PATIENT":
+        thread = db.query(ChatThread).filter(ChatThread.id == thread_id).first()
     if not thread:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Hilo de chat no encontrado.")
+    if reader_type.upper() == "PATIENT" and actor_patient_id is not None:
+        allowed = set(_resolve_linked_ids(db, actor_patient_id))
+        if thread.patient_id not in allowed:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No autorizado para este hilo de chat.")
 
     now = datetime.now(timezone.utc)
     if reader_type == "DENTIST":
@@ -4444,18 +4454,9 @@ def sync_historical_clinic_notifications(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Clínica no encontrada.")
     prof_id = clinic.professional_id or clinic_id
 
-    # 0. Mapear nombres de pacientes (con savepoint si identity_schema esta aislado)
-    name_rows = []
-    try:
-        with db.begin_nested():
-            name_rows = db.execute(text("SELECT id, first_name, last_name FROM identity_schema.patient_profiles")).fetchall()
-    except Exception:
-        name_rows = []
-    name_map = {}
-    for r in name_rows:
-        fn = r[1] or ""
-        ln = r[2] or ""
-        name_map[str(r[0])] = f"{fn} {ln}".strip() or "Paciente"
+    # 0. Mapear nombres de pacientes via identity_resolver (SQL + Identity HTTP fallback)
+    prof_map = _resolve_patient_profile_map(db, clinic_id=clinic_id)
+    name_map = {k: v["resolved_name"] for k, v in prof_map.items()}
 
     # Obtener llaves ya existentes para el odontólogo
     existing = db.query(UserNotification).filter(
@@ -4789,9 +4790,10 @@ def get_patient_payments(
     db: Session = Depends(get_db),
 ):
     """HU0058 CA4: Historial de transacciones de pago del paciente."""
+    linked_ids = _resolve_linked_ids(db, patient_id)
     query = db.query(PaymentTransaction).filter(
         PaymentTransaction.clinic_id == clinic_id,
-        PaymentTransaction.patient_id == patient_id,
+        PaymentTransaction.patient_id.in_(linked_ids),
     )
     if payment_method:
         query = query.filter(PaymentTransaction.payment_method == payment_method.upper())
@@ -5066,28 +5068,6 @@ def get_clinic_patients_summary_internal(
             return "BAJA"
         return None
 
-    # 1. Resolver todos los perfiles de pacientes vinculados a la clínica en identity_schema
-    id_to_canonical = {}
-    canonical_profiles = {}
-    try:
-        with db.begin_nested():
-            prof_rows = db.execute(
-                text("SELECT id, user_id, full_name, priority FROM identity_schema.patient_profiles WHERE clinic_id = :cid"),
-                {"cid": clinic_id}
-            ).fetchall()
-            for pr in prof_rows:
-                can_id = pr.id
-                id_to_canonical[pr.id] = can_id
-                if pr.user_id:
-                    id_to_canonical[pr.user_id] = can_id
-                canonical_profiles[can_id] = {
-                    "user_id": pr.user_id,
-                    "full_name": pr.full_name,
-                    "priority": pr.priority,
-                }
-    except Exception:
-        pass
-
     # 2. Consultas con estricto aislamiento por clínica
     appts = db.query(Appointment).filter(Appointment.clinic_id == clinic_id).all()
     events = db.query(ClinicalEvent).filter(ClinicalEvent.clinic_id == clinic_id).all()
@@ -5099,6 +5079,35 @@ def get_clinic_patients_summary_internal(
     payments = db.query(PaymentTransaction).filter(PaymentTransaction.clinic_id == clinic_id).all()
     tooth_states = db.query(ToothState).filter(ToothState.clinic_id == clinic_id).all()
     records = db.query(PatientMedicalRecord).filter(PatientMedicalRecord.clinic_id == clinic_id).all()
+
+    # 1. Resolver todos los perfiles de pacientes vinculados a la clínica + históricos via identity_resolver
+    observed_pids = [
+        item.patient_id
+        for col in [appts, events, rads, orders, treatments, budgets, inst_plans, payments, tooth_states, records]
+        for item in col
+        if item.patient_id
+    ]
+    id_to_canonical = {}
+    canonical_profiles = {}
+    for prof in _resolve_clinic_patient_profiles(db, clinic_id, extra_patient_ids=observed_pids):
+        try:
+            can_id = uuid.UUID(str(prof["id"])) if prof.get("id") else None
+            uid = uuid.UUID(str(prof["user_id"])) if prof.get("user_id") else None
+        except (ValueError, TypeError):
+            continue
+        if not can_id:
+            continue
+        id_to_canonical[can_id] = can_id
+        if uid:
+            id_to_canonical[uid] = can_id
+        fn = (prof.get("first_name") or "").strip()
+        ln = (prof.get("last_name") or "").strip()
+        full_n = (prof.get("full_name") or "").strip() or f"{fn} {ln}".strip() or "Paciente"
+        canonical_profiles[can_id] = {
+            "user_id": uid,
+            "full_name": full_n,
+            "priority": prof.get("priority") or "NORMAL",
+        }
 
     # Consolidar todos los patient_ids observados
     all_canonical_pids = set(canonical_profiles.keys())
@@ -5346,40 +5355,40 @@ def get_clinic_financial_operations(
     now_lima = datetime.now(tz_lima)
     today_lima = now_lima.date()
 
-    # 1. Mapeo de perfiles de pacientes de la clínica
-    patient_map = {}
-    id_to_canonical = {}
-    try:
-        with db.begin_nested():
-            rows = db.execute(
-                text("SELECT id, user_id, full_name, phone FROM identity_schema.patient_profiles WHERE clinic_id = :cid"),
-                {"cid": clinic_id}
-            ).fetchall()
-            for r in rows:
-                can_id = str(r.id)
-                info = {
-                    "id": can_id,
-                    "name": r.full_name,
-                    "phone": r.phone,
-                    "user_id": str(r.user_id) if r.user_id else None,
-                }
-                patient_map[can_id] = info
-                id_to_canonical[can_id] = can_id
-                if r.user_id:
-                    uid = str(r.user_id)
-                    patient_map[uid] = info
-                    id_to_canonical[uid] = can_id
-    except Exception:
-        pass
-
     # 2. Consultar planes de cuotas, presupuestos y órdenes de la clínica
     plans = db.query(InstallmentPlan).filter(InstallmentPlan.clinic_id == clinic_id).all()
     budgets = db.query(TreatmentBudget).filter(TreatmentBudget.clinic_id == clinic_id).all()
     orders = db.query(ClinicalOrder).filter(ClinicalOrder.clinic_id == clinic_id).all()
     all_txs = db.query(PaymentTransaction).filter(PaymentTransaction.clinic_id == clinic_id).all()
 
+    # 1. Mapeo de perfiles de pacientes de la clínica + históricos via identity_resolver
+    observed_op_pids = (
+        [p.patient_id for p in plans if p.patient_id]
+        + [b.patient_id for b in budgets if b.patient_id]
+        + [o.patient_id for o in orders if o.patient_id]
+        + [tx.patient_id for tx in all_txs if tx.patient_id]
+    )
+    resolved_map = _resolve_patient_profile_map(db, clinic_id=clinic_id, patient_ids=observed_op_pids)
+    patient_map = {
+        k: {
+            "id": v.get("id") or k,
+            "name": v.get("resolved_name") or "Paciente",
+            "phone": v.get("phone"),
+            "user_id": v.get("user_id"),
+        }
+        for k, v in resolved_map.items()
+    }
+    id_to_canonical = {k: info["id"] for k, info in patient_map.items()}
+
     budgets_by_id = {b.id: b for b in budgets}
     plan_budget_ids = {p.budget_id for p in plans if p.budget_id}
+
+    from app.models.clinic import PatientPaymentMethod as PMModel
+    plan_pm_ids = [p.payment_method_id for p in plans if getattr(p, "payment_method_id", None)]
+    pm_type_map = {}
+    if plan_pm_ids:
+        for pm_row in db.query(PMModel).filter(PMModel.id.in_(plan_pm_ids)).all():
+            pm_type_map[pm_row.id] = pm_row.type
 
     operations: List[FinancialOperationItem] = []
 
@@ -5396,6 +5405,24 @@ def get_clinic_financial_operations(
         total_amt = float(plan.total_amount or 0.0)
         paid_amt = sum(float(ins.amount or 0.0) for ins in installments if ins.status == "PAID")
         pending_amt = max(0.0, total_amt - paid_amt)
+
+        inst_ids = {ins.id for ins in installments}
+        plan_txs = [
+            tx for tx in all_txs
+            if tx.status == "COMPLETED" and (
+                (plan.budget_id and tx.budget_id == plan.budget_id)
+                or (getattr(tx, "installment_id", None) in inst_ids)
+            )
+        ]
+        plan_txs.sort(key=lambda t: t.payment_date or datetime.min.replace(tzinfo=timezone.utc), reverse=True)
+        detected_method = plan_txs[0].payment_method if plan_txs else pm_type_map.get(getattr(plan, "payment_method_id", None))
+        if detected_method:
+            if total_installments <= 1:
+                display_method = detected_method.upper()
+            else:
+                display_method = f"Cuotas ({detected_method.title()})"
+        else:
+            display_method = "Pago Contado" if total_installments <= 1 else "Cuotas (Tarjeta)"
 
         has_overdue = False
         for ins in installments:
@@ -5431,7 +5458,7 @@ def get_clinic_financial_operations(
             total_amount=round(total_amt, 2),
             paid_amount=round(paid_amt, 2),
             pending_amount=round(pending_amt, 2),
-            payment_method="Cuotas (Tarjeta)",
+            payment_method=display_method,
             status=op_status,
             installment_progress=f"{paid_installments}/{total_installments}",
             paid_installments=paid_installments,
@@ -5705,26 +5732,16 @@ def get_patient_financial_profile(
     now_lima = datetime.now(tz_lima)
     today_lima = now_lima.date()
 
+    all_pids = _resolve_linked_ids(db, patient_id)
     can_id = str(patient_id)
     pat_name = "Paciente"
     phone = None
-    all_pids = [patient_id]
-
-    try:
-        with db.begin_nested():
-            row = db.execute(
-                text("SELECT id, user_id, full_name, phone FROM identity_schema.patient_profiles WHERE id = :pid OR user_id = :pid"),
-                {"pid": patient_id}
-            ).fetchone()
-            if row:
-                can_id = str(row.id)
-                pat_name = row.full_name
-                phone = row.phone
-                all_pids = [row.id]
-                if row.user_id:
-                    all_pids.append(row.user_id)
-    except Exception:
-        pass
+    pmap = _resolve_patient_profile_map(db, patient_ids=all_pids)
+    pentry = pmap.get(str(patient_id))
+    if pentry:
+        can_id = str(pentry.get("id") or patient_id)
+        pat_name = pentry.get("resolved_name") or "Paciente"
+        phone = pentry.get("phone")
 
     case_number = f"CC-{str(patient_id)[:6].upper()}"
 
@@ -5982,18 +5999,15 @@ def remind_payment(
     """Envía recordatorio de pago vía chat clínico y notificación al paciente."""
     pat_name = "Paciente"
     recipient_user_id = patient_id
-    try:
-        with db.begin_nested():
-            row = db.execute(
-                text("SELECT id, user_id, full_name FROM identity_schema.patient_profiles WHERE id = :pid OR user_id = :pid"),
-                {"pid": patient_id}
-            ).fetchone()
-            if row:
-                pat_name = row.full_name
-                if row.user_id:
-                    recipient_user_id = row.user_id
-    except Exception:
-        pass
+    pmap = _resolve_patient_profile_map(db, patient_ids=[patient_id])
+    pentry = pmap.get(str(patient_id))
+    if pentry:
+        pat_name = pentry.get("resolved_name") or "Paciente"
+        if pentry.get("user_id"):
+            try:
+                recipient_user_id = uuid.UUID(str(pentry["user_id"]))
+            except (ValueError, TypeError):
+                pass
 
     # Buscar o crear ChatThread
     thread = db.query(ChatThread).filter(
@@ -6500,6 +6514,107 @@ def get_clinic_incoming_cases_internal(
             "high_priority_cases": high_priority_cases,
         },
         "cases": filtered_cases,
+    }
+
+
+def _match_media_filename(url_or_path: Optional[str], target_filename: str) -> bool:
+    if not url_or_path or not target_filename:
+        return False
+    clean_target = os.path.basename(target_filename.strip().split("?")[0])
+    clean_url = str(url_or_path).strip().split("?")[0]
+    return os.path.basename(clean_url) == clean_target
+
+
+def _clinical_event_contains_media_filename(details_json: Optional[str], target_filename: str) -> bool:
+    if not details_json or not target_filename:
+        return False
+    try:
+        parsed = json.loads(details_json)
+    except Exception:
+        return False
+
+    def _scan(node: object) -> bool:
+        if isinstance(node, str):
+            return _match_media_filename(node, target_filename)
+        if isinstance(node, dict):
+            return any(_scan(v) for v in node.values())
+        if isinstance(node, list):
+            return any(_scan(v) for v in node)
+        return False
+
+    return _scan(parsed)
+
+
+@router.get("/radiographs/by-filename/{filename}")
+def get_radiograph_by_media_filename(
+    filename: str,
+    db: Session = Depends(get_db),
+):
+    """Resuelve propietario (clinic_id, patient_id, linked_patient_ids) de una radiografía anonimizada."""
+    safe_name = os.path.basename(filename.strip().split("?")[0])
+    if not safe_name or safe_name in (".", ".."):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Nombre de archivo inválido.")
+
+    candidates = (
+        db.query(PatientRadiograph)
+        .filter(
+            (PatientRadiograph.anonymized_filename == safe_name)
+            | (PatientRadiograph.image_url.ilike(f"%{safe_name}%"))
+            | (PatientRadiograph.original_filename == safe_name)
+        )
+        .order_by(PatientRadiograph.created_at.desc())
+        .all()
+    )
+    rad = next(
+        (
+            r
+            for r in candidates
+            if _match_media_filename(r.anonymized_filename, safe_name)
+            or _match_media_filename(r.image_url, safe_name)
+            or _match_media_filename(r.original_filename, safe_name)
+        ),
+        None,
+    )
+    if not rad:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Radiografía no encontrada.")
+
+    linked_ids = [str(uid) for uid in _resolve_linked_ids(db, rad.patient_id)]
+    return {
+        "id": str(rad.id),
+        "clinic_id": str(rad.clinic_id),
+        "patient_id": str(rad.patient_id),
+        "linked_patient_ids": linked_ids,
+        "status": rad.ai_status,
+    }
+
+
+@router.get("/clinical-events/by-media-filename/{filename}")
+def get_clinical_event_by_media_filename(
+    filename: str,
+    db: Session = Depends(get_db),
+):
+    """Resuelve propietario (clinic_id, patient_id, linked_patient_ids) de una imagen intraoral."""
+    safe_name = os.path.basename(filename.strip().split("?")[0])
+    if not safe_name or safe_name in (".", ".."):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Nombre de archivo inválido.")
+
+    candidates = (
+        db.query(ClinicalEvent)
+        .filter(ClinicalEvent.details_json.isnot(None))
+        .filter(ClinicalEvent.details_json.ilike(f"%{safe_name}%"))
+        .order_by(ClinicalEvent.created_at.desc())
+        .all()
+    )
+    ev = next((e for e in candidates if _clinical_event_contains_media_filename(e.details_json, safe_name)), None)
+    if not ev:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Imagen clínica no encontrada.")
+
+    linked_ids = [str(uid) for uid in _resolve_linked_ids(db, ev.patient_id)]
+    return {
+        "id": str(ev.id),
+        "clinic_id": str(ev.clinic_id),
+        "patient_id": str(ev.patient_id),
+        "linked_patient_ids": linked_ids,
     }
 
 

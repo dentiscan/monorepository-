@@ -1898,6 +1898,16 @@ ALTER DEFAULT PRIVILEGES FOR ROLE identity_user IN SCHEMA identity_schema GRANT 
 
 
 --
+-- Cross-schema read-only grants needed by clinic_service (V19)
+--
+
+GRANT USAGE ON SCHEMA identity_schema TO clinic_user;
+GRANT SELECT ON TABLE identity_schema.patient_profiles TO clinic_user;
+GRANT SELECT ON TABLE identity_schema.users TO clinic_user;
+ALTER DEFAULT PRIVILEGES FOR ROLE identity_user IN SCHEMA identity_schema GRANT SELECT ON TABLES TO clinic_user;
+
+
+--
 -- Name: DEFAULT PRIVILEGES FOR SEQUENCES; Type: DEFAULT ACL; Schema: professional_schema; Owner: prof_user
 --
 

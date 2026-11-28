@@ -102,8 +102,28 @@ class ReassignRadiographPayload(BaseModel):
     new_patient_id: str
 
 
+MAX_IMAGE_PIXELS = 36_000_000  # Defensa contra bombas de descompresión (hasta 36 MP)
+
+
+async def _read_upload_bounded(upload: UploadFile, max_bytes: int = MAX_FILE_SIZE) -> bytes:
+    """Lee un UploadFile por bloques sin materializar archivos arbitrariamente grandes en RAM."""
+    chunk_size = 1024 * 1024  # 1 MiB
+    buf = bytearray()
+    while True:
+        chunk = await upload.read(chunk_size)
+        if not chunk:
+            break
+        if len(buf) + len(chunk) > max_bytes:
+            raise HTTPException(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                detail="El archivo excede el tamaño máximo permitido de 20 MB. Seleccione un archivo más ligero o comprímalo.",
+            )
+        buf.extend(chunk)
+    return bytes(buf)
+
+
 def _anonymize_image_bytes(raw_bytes: bytes, filename: str) -> tuple[bytes, str, dict]:
-    """HU0007 CA1, CA2, CA3, CA4: Limpieza estructural de metadatos sensibles DICOM/EXIF."""
+    """HU0007 CA1, CA2, CA3, CA4: Limpieza estructural de metadatos sensibles DICOM/EXIF sin pico de memoria."""
     detected_fmt, err = detect_file_type(raw_bytes, filename)
     if err:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=err)
@@ -113,6 +133,9 @@ def _anonymize_image_bytes(raw_bytes: bytes, filename: str) -> tuple[bytes, str,
         "original_size": len(raw_bytes)
     }
 
+    clean_img = None
+    src_img = None
+    converted_img = None
     try:
         if detected_fmt == "DICOM":
             if not pydicom:
@@ -121,15 +144,34 @@ def _anonymize_image_bytes(raw_bytes: bytes, filename: str) -> tuple[bytes, str,
             metadata["modality"] = str(ds.get("Modality", "DX"))
             metadata["patient_name_tag"] = "REMOVED" if "PatientName" in ds else "NOT_PRESENT"
             metadata["patient_id_tag"] = "REMOVED" if "PatientID" in ds else "NOT_PRESENT"
-            arr = ds.pixel_array.astype(float)
-            # Normalización estándar para visualización y modelos IA (windowing adaptativo)
-            arr_norm = (arr - arr.min()) / (arr.max() - arr.min() + 1e-8) * 255.0
-            clean_img = Image.fromarray(arr_norm.astype(np.uint8))
+            arr = ds.pixel_array.astype(np.float32)
+            arr_min = float(arr.min())
+            arr_max = float(arr.max())
+            arr_norm = ((arr - arr_min) / (arr_max - arr_min + 1e-8) * 255.0).astype(np.uint8)
+            clean_img = Image.fromarray(arr_norm)
+            del arr, arr_norm
         else:
-            # Abre la imagen en memoria y extrae solo la matriz de píxeles sin tags EXIF
-            img = Image.open(io.BytesIO(raw_bytes))
-            clean_img = Image.new(img.mode if img.mode in ("RGB", "L") else "RGB", img.size)
-            clean_img.putdata(list(img.convert("RGB" if img.mode not in ("RGB", "L") else img.mode).getdata()))
+            # Abre la imagen y copia únicamente bytes crudos de píxeles (0 EXIF/headers, sin list(getdata()))
+            prev_max_pixels = Image.MAX_IMAGE_PIXELS
+            Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
+            try:
+                src_img = Image.open(io.BytesIO(raw_bytes))
+                w, h = src_img.size
+                if w <= 0 or h <= 0 or (w * h) > MAX_IMAGE_PIXELS:
+                    raise HTTPException(
+                        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                        detail="Resolución de imagen fuera de los límites seguros permitidos.",
+                    )
+                target_mode = src_img.mode if src_img.mode in ("RGB", "L") else "RGB"
+                src_img.load()
+                working = src_img if src_img.mode == target_mode else src_img.convert(target_mode)
+                if working is not src_img:
+                    converted_img = working
+                pixel_bytes = working.tobytes()
+                clean_img = Image.frombytes(target_mode, (w, h), pixel_bytes)
+                del pixel_bytes
+            finally:
+                Image.MAX_IMAGE_PIXELS = prev_max_pixels
 
         metadata["dimensions"] = [clean_img.width, clean_img.height]
 
@@ -137,6 +179,7 @@ def _anonymize_image_bytes(raw_bytes: bytes, filename: str) -> tuple[bytes, str,
         output_buffer = io.BytesIO()
         clean_img.save(output_buffer, format="PNG")
         clean_bytes = output_buffer.getvalue()
+        output_buffer.close()
 
         # Generar nombre anónimo neutral (HU0007 CA4)
         file_hash = hashlib.sha256(clean_bytes).hexdigest()[:16]
@@ -151,6 +194,13 @@ def _anonymize_image_bytes(raw_bytes: bytes, filename: str) -> tuple[bytes, str,
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"Archivo corrupto o no procesable para anonimización: {str(e)}. Se bloquea el procesamiento por seguridad."
         )
+    finally:
+        for handle in (clean_img, converted_img, src_img):
+            if handle is not None:
+                try:
+                    handle.close()
+                except Exception:
+                    pass
 
 
 @router.post("/radiographs/upload", status_code=status.HTTP_201_CREATED)
@@ -172,13 +222,8 @@ async def upload_radiograph(
             detail="Debe seleccionar un paciente asociado para la radiografía."
         )
 
-    # 1. HU0014 CA3: Validación de tamaño (máximo 20 MB)
-    raw_content = await file.read()
-    if len(raw_content) > MAX_FILE_SIZE:
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="El archivo excede el tamaño máximo permitido de 20 MB. Seleccione un archivo más ligero o comprímalo."
-        )
+    # 1. HU0014 CA3: Validación de tamaño por bloques (máximo 20 MB)
+    raw_content = await _read_upload_bounded(file, MAX_FILE_SIZE)
 
     # 2. HU0014 CA2: Validación estricta por contenido y formato compatible
     detected_fmt, err_fmt = detect_file_type(raw_content, file.filename or "")
@@ -272,12 +317,7 @@ async def preview_radiograph(
     Genera previsualización real decodificada en PNG y metadatos clínicos
     para cualquier formato compatible (DICOM, TIFF, BMP, WEBP, PNG, JPG).
     """
-    raw_content = await file.read()
-    if len(raw_content) > MAX_FILE_SIZE:
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="El archivo excede el tamaño máximo permitido de 20 MB. Seleccione un archivo más ligero o comprímalo."
-        )
+    raw_content = await _read_upload_bounded(file, MAX_FILE_SIZE)
 
     detected_fmt, err = detect_file_type(raw_content, file.filename or "")
     if err:
@@ -441,10 +481,28 @@ def serve_anonymized_radiograph(
     filename: str,
     token_payload: Optional[dict] = Depends(verify_bearer_token_optional),
 ):
-    """Servicio de imágenes radiográficas anonimizadas (Local o S3 privado autenticado)."""
+    """Servicio de imágenes radiográficas anonimizadas (auth + aislamiento clínico estricto)."""
     require_media_access(token_payload)
+    safe_name = os.path.basename(filename)
+    if not safe_name or safe_name in (".", ".."):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Nombre de radiografia invalido.")
+
+    if token_payload:
+        headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
+        with httpx.Client(timeout=5.0) as client:
+            rad_resp = client.get(
+                f"{settings.CLINIC_SERVICE_URL}/internal/radiographs/by-filename/{safe_name}",
+                headers=headers,
+            )
+            if rad_resp.status_code == 404:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Radiografía no encontrada.")
+            if rad_resp.status_code != 200:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No autorizado para acceder a esta radiografía.")
+            rad_meta = rad_resp.json()
+            _verify_radiograph_caller_access(str(rad_meta["id"]), token_payload, client, headers)
+
     try:
-        data = get_storage_adapter().read_bytes("radiographs", filename)
+        data = get_storage_adapter().read_bytes("radiographs", safe_name)
     except StorageSecurityError:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Nombre de radiografia invalido.")
     except StorageIntegrityError:
@@ -2259,9 +2317,7 @@ async def direct_panoramic_analysis(
     token_payload: dict = Depends(verify_bearer_token),
 ):
     """Endpoint de análisis panorámico directo con subida de archivo multipart."""
-    raw_bytes = await file.read()
-    if len(raw_bytes) > MAX_FILE_SIZE:
-        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Archivo excede 20 MB.")
+    raw_bytes = await _read_upload_bounded(file, MAX_FILE_SIZE)
 
     dentist_id = token_payload.get("sub")
     check_dentist_write_subscription(dentist_id)

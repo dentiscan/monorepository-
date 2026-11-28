@@ -124,6 +124,9 @@ services:
       CULQI_ENVIRONMENT: ${CULQI_ENVIRONMENT:-test}
       MERCADOPAGO_ENVIRONMENT: ${MERCADOPAGO_ENVIRONMENT:-test}
       ENVIRONMENT: ${ENVIRONMENT:-production}
+      IDENTITY_SERVICE_URL: http://identity-service:8001
+      ALLOW_PAYMENT_SIMULATION: "false"
+      REAL_PAYMENTS_ENABLED: ${REAL_PAYMENTS_ENABLED:-false}
     depends_on:
       postgres:
         condition: service_healthy

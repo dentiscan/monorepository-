@@ -86,18 +86,42 @@ def get_patient_payments(
     payment_method: Optional[str] = None,
     token_payload: dict = Depends(verify_bearer_token),
 ):
-    """HU0058 CA4: Historial de transacciones financieras del paciente."""
+    """HU0058 CA4: Historial de transacciones financieras del paciente (soporta DENTIST y PATIENT)."""
     headers = {"X-Internal-Service-Key": settings.INTERNAL_SERVICE_SECRET}
-    with httpx.Client() as client:
-        clinic_id, _ = _get_dentist_clinic_id(token_payload, client, headers)
-        _verify_patient_clinic_access(patient_id, clinic_id, client, headers)
+    params = {}
+    if payment_method:
+        params["payment_method"] = payment_method
 
-        params = {}
-        if payment_method:
-            params["payment_method"] = payment_method
+    with httpx.Client(timeout=8.0) as client:
+        caller_role = (token_payload.get("role") or "DENTIST").upper()
+        caller_user_id = str(token_payload.get("sub") or "")
+        if caller_role == "PATIENT":
+            pat_resp = client.get(
+                f"{settings.IDENTITY_SERVICE_URL}/internal/patients/{patient_id}",
+                headers=headers,
+            )
+            if pat_resp.status_code != 200:
+                pat_resp = client.get(
+                    f"{settings.IDENTITY_SERVICE_URL}/internal/patients/by-user/{caller_user_id}",
+                    headers=headers,
+                )
+            if pat_resp.status_code != 200:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Paciente no encontrado.")
+            pat_data = pat_resp.json()
+            allowed_ids = {str(pat_data.get("user_id") or ""), str(pat_data.get("id") or "")}
+            if caller_user_id not in allowed_ids or str(patient_id) not in allowed_ids:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No autorizado para consultar los pagos de otro paciente.")
+            clinic_id = pat_data.get("clinic_id")
+            if not clinic_id:
+                return []
+            target_patient_id = pat_data.get("id") or patient_id
+        else:
+            clinic_id, _ = _get_dentist_clinic_id(token_payload, client, headers)
+            _verify_patient_clinic_access(patient_id, clinic_id, client, headers)
+            target_patient_id = patient_id
 
         resp = client.get(
-            f"{settings.CLINIC_SERVICE_URL}/internal/clinics/{clinic_id}/patients/{patient_id}/payments",
+            f"{settings.CLINIC_SERVICE_URL}/internal/clinics/{clinic_id}/patients/{target_patient_id}/payments",
             headers=headers,
             params=params,
         )
